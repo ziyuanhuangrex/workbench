@@ -1,0 +1,161 @@
+/**
+ * ------------------------------------------------------------------
+ * File Name   : documentService.js
+ * Module      : Service Layer
+ * Description : 保留页面兼容调用的文档服务门面。
+ * Responsibilities :
+ *   - 向页面暴露原有 documentService 方法名。
+ *   - 将知识包、产品和文件操作转发到对应 Service。
+ *   - 为默认文件资料补充展示字段，保持旧页面调用兼容。
+ *
+ * Dependencies :
+ *   - knowledgePackageService
+ *   - productService
+ *   - fileService
+ *   - data dictionaries
+ *
+ * Future :
+ *   - 页面逐步迁移后可拆除旧命名方法，直接调用领域 Service。
+ *
+ * Author      : Ziyuan Huang
+ * Project     : Manufacturing Knowledge Workbench
+ * ------------------------------------------------------------------
+ */
+
+import { documentTypes } from '../data/documentTypes.js'
+import { ipsList } from '../data/ips.js'
+import { scenes } from '../data/scenes.js'
+import { workflowStages } from '../data/workflowStages.js'
+import { workflowTasks } from '../data/workflowTasks.js'
+import { fileService } from './fileService.js'
+import { knowledgePackageService } from './knowledgePackageService.js'
+import { productService } from './productService.js'
+
+function getDictionaries() {
+  return {
+    scenes,
+    ipsList,
+    products: productService.getProducts(),
+    documentTypes,
+    workflowStages,
+    workflowTasks,
+  }
+}
+
+function enrichDocument(document) {
+  const products = productService.getProducts()
+  const product = products.find((item) => item.id === document.productId)
+  const scene = scenes.find((item) => item.id === document.sceneId)
+  const documentType = documentTypes.find((item) => item.id === document.documentTypeId)
+  const workflowStage = workflowStages.find(
+    (item) => item.id === (document.workflowStageId ?? document.documentTypeId),
+  )
+  const workflowTask = workflowTasks.find((item) => item.id === document.workflowTaskId)
+  const ips = ipsList.find((item) => item.id === product?.ipsId)
+
+  return {
+    ...document,
+    product,
+    scene,
+    documentType,
+    ips,
+    productName: product?.name ?? '未知产品',
+    productGroupName: product?.groupName ?? '未分组',
+    sceneName: scene?.name ?? '未知场景',
+    documentTypeName: documentType?.name ?? '未知类型',
+    workflowStage,
+    workflowTask,
+    workflowStageId: document.workflowStageId ?? document.documentTypeId,
+    workflowTaskId: document.workflowTaskId ?? '',
+    workflowStageName: workflowStage?.name ?? documentType?.name ?? '未知阶段',
+    workflowTaskName: workflowTask?.name ?? '全部',
+    ipsName: ips?.name ?? '未知 IPS',
+    fileSource: document.fileSource ?? 'internal_link',
+    fileName: document.fileName ?? document.name,
+    fileSize: document.fileSize ?? '未配置',
+    fileFormat: document.fileFormat ?? 'link',
+    permissionLevel: document.permissionLevel ?? 'department',
+  }
+}
+
+export const documentService = {
+  getScenes() {
+    return scenes
+  },
+
+  getIps() {
+    return ipsList
+  },
+
+  getProducts() {
+    return productService.getProducts()
+  },
+
+  createProduct(payload) {
+    return productService.createProduct(payload)
+  },
+
+  updateProduct(id, payload) {
+    return productService.updateProduct(id, payload)
+  },
+
+  getProductTree() {
+    return productService.getProductTree()
+  },
+
+  getDocumentTypes() {
+    return documentTypes
+  },
+
+  getWorkflowStages() {
+    return workflowStages
+  },
+
+  getWorkflowTasks() {
+    return workflowTasks
+  },
+
+  getDocuments(filters = {}) {
+    return fileService.getDocuments(filters, getDictionaries()).map(enrichDocument)
+  },
+
+  getKnowledgePackages(filters = {}) {
+    return knowledgePackageService.getKnowledgePackages(filters)
+  },
+
+  uploadDocument(payload) {
+    return knowledgePackageService.createKnowledgePackage(payload)
+  },
+
+  uploadFile(file) {
+    return fileService.extractFileMetadata(file)
+  },
+
+  updateDocument(id, payload) {
+    return knowledgePackageService.updateKnowledgePackage(id, payload)
+  },
+
+  deleteDocument(id) {
+    return knowledgePackageService.deleteKnowledgePackage(id)
+  },
+
+  addFilesToKnowledgePack(packId, files) {
+    return knowledgePackageService.addFilesToKnowledgePackage(packId, files)
+  },
+
+  updateKnowledgeFile(packId, fileId, updates) {
+    return knowledgePackageService.updateKnowledgeFile(packId, fileId, updates)
+  },
+
+  deleteKnowledgeFile(packId, fileId) {
+    return knowledgePackageService.deleteKnowledgeFile(packId, fileId)
+  },
+
+  resetKnowledgePacks() {
+    return knowledgePackageService.resetKnowledgePackages()
+  },
+
+  subscribeKnowledgePacks(listener) {
+    return knowledgePackageService.subscribeKnowledgePackages(listener)
+  },
+}

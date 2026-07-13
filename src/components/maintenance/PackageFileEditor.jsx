@@ -1,0 +1,238 @@
+/**
+ * ------------------------------------------------------------------
+ * File Name   : PackageFileEditor.jsx
+ * Module      : UI 组件
+ * Description : 渲染资料维护详情中的包内文件管理 Tab。
+ * Responsibilities :
+ *   - 展示当前知识包的包内文件列表。
+ *   - 提供文件新增、编辑、删除和排序入口。
+ *   - 渲染本地多文件选择控件和文件草稿表单。
+ *
+ * Dependencies :
+ *   - fileUtils
+ *
+ * Author      : Ziyuan Huang
+ * Project     : Manufacturing Knowledge Workbench
+ * ------------------------------------------------------------------
+ */
+
+import { appConfig } from '../../config/appConfig.js'
+import { formatDisplayDate, formatDisplayFileSize, getFileSourceLabel } from '../../utils/fileUtils.js'
+
+export default function PackageFileEditor({
+  isPackageSaved,
+  editingPackage,
+  selectedPackage,
+  selectedPackageId,
+  editingFileId,
+  fileDraft,
+  onBackToBasic,
+  onNewFileDraft,
+  onAddFile,
+  onMoveFile,
+  onEditFile,
+  onRemoveFile,
+  onFileFieldChange,
+  onLocalFileSelect,
+}) {
+  if (!isPackageSaved) {
+    return (
+      <section className="maintenanceTabPanel packageFileEditor">
+        <div className="lockedFilePanel">
+          <strong>包内文件暂不可维护</strong>
+          <span>请先保存知识包基础信息，再上传包内文件。</span>
+          <button type="button" onClick={onBackToBasic}>返回基础信息</button>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <section className="maintenanceTabPanel packageFileEditor">
+      <div className="filePanelHeader">
+        <div>
+          <p className="eyebrow">即将上传至：{editingPackage.name || selectedPackage?.name}</p>
+          <h2>{editingPackage.name || selectedPackage?.name} · 包内文件</h2>
+        </div>
+        <div className="filePanelActions">
+          <button type="button" onClick={onNewFileDraft}>新建文件草稿</button>
+          <button type="button" onClick={onAddFile}>
+            {editingFileId ? '保存文件' : '新增包内文件'}
+          </button>
+        </div>
+      </div>
+
+      <div className="packageFileRows">
+        {editingPackage.documents.map((document, index) => (
+          <div key={document.id} className="packageFileRow">
+            <div>
+              <span>{document.title ?? document.name}</span>
+              <small>
+                {document.format || '未填写格式'} / {formatDisplayFileSize(document)} / {getFileSourceLabel(document.url, document.fileSource)}
+              </small>
+              <small>{formatDisplayDate(document.lastModified ?? document.updatedAt)} / {document.status}</small>
+              <small className="fileUrlText">{document.url || '未配置 URL'}</small>
+              {document.description && <small className="fileUrlText">描述：{document.description}</small>}
+              {document.tags?.length > 0 && (
+                <div className="adminProductBadges fileTagLine">
+                  {document.tags.map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="packageFileActions">
+              <button
+                type="button"
+                onClick={() => onMoveFile(document.id, -1)}
+                disabled={index === 0}
+              >
+                上移
+              </button>
+              <button
+                type="button"
+                onClick={() => onMoveFile(document.id, 1)}
+                disabled={index === editingPackage.documents.length - 1}
+              >
+                下移
+              </button>
+              <button type="button" onClick={() => onEditFile(document)}>编辑</button>
+              <button type="button" onClick={() => onRemoveFile(document.id)}>删除</button>
+            </div>
+          </div>
+        ))}
+        {editingPackage.documents.length === 0 && (
+          <div className="productEmpty">当前知识包暂无文件，可先选择本地文件或填写下方文件信息后新增。</div>
+        )}
+      </div>
+
+      <section className="fileDraftPanel">
+        <div className="sectionTitle compactTitle">
+          <div>
+            <p className="eyebrow">文件信息</p>
+            <h2>{editingFileId ? '编辑包内文件' : '新增包内文件'}</h2>
+          </div>
+          <span>{editingFileId ? '正在编辑' : `绑定到 ${selectedPackageId}`}</span>
+        </div>
+
+        <div className="formGrid">
+          <label>
+            文件标题
+            <input
+              value={fileDraft.title}
+              onChange={(event) => {
+                onFileFieldChange('title', event.target.value)
+                onFileFieldChange('name', event.target.value)
+              }}
+              placeholder="PPT / PDF / API 文档标题"
+            />
+          </label>
+          <label>
+            文件格式
+            <input
+              value={fileDraft.format}
+              onChange={(event) => onFileFieldChange('format', event.target.value)}
+              placeholder="pptx / pdf / docx / xlsx / api / video"
+            />
+          </label>
+        </div>
+
+        <label>
+          文件描述
+          <textarea
+            value={fileDraft.description}
+            onChange={(event) => onFileFieldChange('description', event.target.value)}
+            placeholder="说明该文件的适用场景、内容摘要或使用注意事项"
+          />
+        </label>
+
+        <label>
+          文件标签
+          <input
+            value={fileDraft.tags}
+            onChange={(event) => onFileFieldChange('tags', event.target.value)}
+            placeholder="多个标签用逗号分隔，例如 方案PPT、报价、验收"
+          />
+        </label>
+
+        <label>
+          文件 URL
+          <input
+            value={fileDraft.url}
+            onChange={(event) => onFileFieldChange('url', event.target.value)}
+            placeholder="https://intranet.example.com/file"
+          />
+        </label>
+
+        <div className="formGrid">
+          <label>
+            文件来源
+            <input value={getFileSourceLabel(fileDraft.url, fileDraft.fileSource)} readOnly />
+          </label>
+          <label>
+            权限等级
+            <select defaultValue="department" disabled>
+              <option value="department">部门可见</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="formGrid">
+          <label>
+            负责人
+            <input
+              value={fileDraft.owner}
+              onChange={(event) => onFileFieldChange('owner', event.target.value)}
+              placeholder="文件负责人"
+            />
+          </label>
+          <label>
+            更新时间
+            <input
+              type="date"
+              value={fileDraft.updatedAt}
+              onChange={(event) => onFileFieldChange('updatedAt', event.target.value)}
+            />
+          </label>
+        </div>
+
+        <div className="formGrid">
+          <label>
+            状态
+            <select
+              value={fileDraft.status}
+              onChange={(event) => onFileFieldChange('status', event.target.value)}
+            >
+              <option value="active">active</option>
+              <option value="archived">archived</option>
+              <option value="backup">backup</option>
+            </select>
+          </label>
+          <label>
+            选择资料
+            {appConfig.enableUpload ? (
+              <div className="localFilePicker">
+                <label className="localFileButton">
+                  选择文件
+                  <input
+                    type="file"
+                    multiple
+                    onChange={(event) => {
+                      onLocalFileSelect(event.target.files)
+                      event.target.value = ''
+                    }}
+                  />
+                </label>
+                <span>{fileDraft.title || '可一次选择多个本地文件'}</span>
+              </div>
+            ) : (
+              <div className="localFilePicker">
+                <span>当前环境暂未开放本地文件选择</span>
+              </div>
+            )}
+          </label>
+        </div>
+      </section>
+    </section>
+  )
+}

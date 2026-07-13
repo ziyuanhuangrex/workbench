@@ -1,0 +1,360 @@
+/**
+ * ------------------------------------------------------------------
+ * File Name   : main.jsx
+ * Module      : 应用入口
+ * Description : 启动 React 工作台，并管理跨页面共享状态。
+ * Responsibilities :
+ *   - 初始化 React 应用和 ErrorBoundary。
+ *   - 管理知识检索、资料维护和 AI 助手的全局状态。
+ *   - 连接页面组件与 documentService、recommendationService。
+ *
+ * Dependencies :
+ *   - React
+ *   - react-dom/client
+ *   - documentService
+ *   - recommendationService
+ *   - WorkbenchPage
+ *   - MaintenancePage
+ *   - TopHeader
+ *   - FloatingAssistant
+ *
+ * Author      : Ziyuan Huang
+ * Project     : Manufacturing Knowledge Workbench
+ * ------------------------------------------------------------------
+ */
+
+import React, { useEffect, useMemo, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import FloatingAssistant from './components/assistant/FloatingAssistant.jsx'
+import ErrorBoundary from './components/layout/ErrorBoundary.jsx'
+import TopHeader from './components/layout/TopHeader.jsx'
+import { appConfig } from './config/appConfig.js'
+import MaintenancePage from './pages/MaintenancePage.jsx'
+import WorkbenchPage from './pages/WorkbenchPage.jsx'
+import { documentService } from './services/documentService.js'
+import { recommendationService } from './services/recommendationService.js'
+import { handleOpenDocument } from './utils/documentViewUtils.js'
+import { addRecentUsage, clearRecentUsage, getRecentUsage } from './utils/recentUsage.js'
+import { createRecentFileItem, createRecentPackageItem } from './utils/recentUsageUtils.js'
+import './styles.css'
+
+const initialWorkbenchData = loadInitialWorkbenchData()
+const workScenes = initialWorkbenchData.workScenes
+const productCategories = initialWorkbenchData.productCategories
+const ipsItems = initialWorkbenchData.ipsItems
+const workflowStages = initialWorkbenchData.workflowStages
+const workflowTasks = initialWorkbenchData.workflowTasks
+
+function loadInitialWorkbenchData() {
+  try {
+    return {
+      workScenes: documentService.getScenes(),
+      productCategories: documentService.getProductTree(),
+      ipsItems: documentService.getIps(),
+      workflowStages: documentService.getWorkflowStages(),
+      workflowTasks: documentService.getWorkflowTasks(),
+      error: null,
+    }
+  } catch (error) {
+    return {
+      workScenes: [],
+      productCategories: [],
+      ipsItems: [],
+      workflowStages: [],
+      workflowTasks: [],
+      error,
+    }
+  }
+}
+
+function App() {
+  const [dataError, setDataError] = useState(initialWorkbenchData.error)
+  const [activePage, setActivePage] = useState('workbench')
+  const [activeScene, setActiveScene] = useState(null)
+  const [activeIps, setActiveIps] = useState(null)
+  const [activeProduct, setActiveProduct] = useState(null)
+  const [activeWorkflowStage, setActiveWorkflowStage] = useState(null)
+  const [activeWorkflowTask, setActiveWorkflowTask] = useState(null)
+  const [managedPackages, setManagedPackages] = useState(() => {
+    try {
+      return documentService.getKnowledgePackages({ status: null })
+    } catch {
+      return []
+    }
+  })
+  const [products, setProducts] = useState(() => {
+    try {
+      return documentService.getProducts()
+    } catch {
+      return []
+    }
+  })
+  const [recentUsage, setRecentUsage] = useState(() => getRecentUsage())
+  const [focusedPackageId, setFocusedPackageId] = useState(null)
+  const [query, setQuery] = useState('')
+  const [aiOpen, setAiOpen] = useState(false)
+  const [message, setMessage] = useState('')
+  const [chatMessages, setChatMessages] = useState([
+    { role: 'assistant', text: '你好，我是制造解决方案组 AI 助手。' },
+  ])
+
+  useEffect(() => {
+    return documentService.subscribeKnowledgePacks(() => {
+      try {
+        setManagedPackages(documentService.getKnowledgePackages({ status: null }))
+        setDataError(null)
+      } catch (error) {
+        setDataError(error)
+      }
+    })
+  }, [])
+
+  const visibleProducts = useMemo(() => {
+    if (!activeIps) return products
+    return products.filter((product) => product.ipsId === activeIps.id)
+  }, [activeIps, products])
+  const totalProductCount = products.length
+
+  const activeFilters = useMemo(
+    () => ({
+      sceneId: activeScene?.id,
+      ipsId: activeIps?.id,
+      productId: activeProduct?.id,
+      workflowStageId: activeWorkflowStage?.id,
+      workflowTaskId: activeWorkflowTask?.id,
+      query,
+      status: 'active',
+    }),
+    [activeScene, activeIps, activeProduct, activeWorkflowStage, activeWorkflowTask, query],
+  )
+
+  const hasAnyFilter = [
+    activeScene,
+    activeIps,
+    activeProduct,
+    activeWorkflowStage,
+    activeWorkflowTask,
+    query.trim(),
+  ].some(Boolean)
+
+  const resultState = useMemo(() => {
+    if (dataError) return { items: [], error: dataError }
+
+    try {
+      return {
+        items: documentService.getKnowledgePackages(activeFilters),
+        error: null,
+      }
+    } catch (error) {
+      return {
+        items: [],
+        error,
+      }
+    }
+  }, [activeFilters, dataError, managedPackages])
+
+  const activeResults = resultState.items
+  const currentDataError = dataError ?? resultState.error
+  const aiRecommendation = useMemo(
+    () => recommendationService.getRecommendations(query),
+    [managedPackages, query],
+  )
+
+  function handleSceneClick(scene) {
+    setActiveScene((current) => (current?.id === scene.id ? null : scene))
+    setActiveWorkflowStage(null)
+    setActiveWorkflowTask(null)
+  }
+
+  function handleIpsClick(ips) {
+    setActiveIps((current) => (current?.id === ips.id ? null : ips))
+    setActiveProduct(null)
+  }
+
+  function handleProductClick(product) {
+    setActiveProduct((current) => (current?.id === product.id ? null : product))
+  }
+
+  function handleWorkflowStageClick(workflowStage) {
+    setActiveWorkflowStage((current) => (current?.id === workflowStage.id ? null : workflowStage))
+    setActiveWorkflowTask(null)
+  }
+
+  function handleWorkflowTaskClick(workflowTask) {
+    if (!workflowTask) {
+      setActiveWorkflowTask(null)
+      return
+    }
+    setActiveWorkflowTask((current) => (current?.id === workflowTask.id ? null : workflowTask))
+  }
+
+  function handleClearScene() {
+    setActiveScene(null)
+    setActiveWorkflowStage(null)
+    setActiveWorkflowTask(null)
+  }
+
+  function handleClearIps() {
+    setActiveIps(null)
+    setActiveProduct(null)
+  }
+
+  function handleClearWorkflowStage() {
+    setActiveWorkflowStage(null)
+    setActiveWorkflowTask(null)
+  }
+
+  function handleClearAllFilters() {
+    setActiveScene(null)
+    setActiveIps(null)
+    setActiveProduct(null)
+    setActiveWorkflowStage(null)
+    setActiveWorkflowTask(null)
+    setQuery('')
+    setFocusedPackageId(null)
+  }
+
+  function handleApplyRecommendation(recommendation) {
+    if (!recommendation?.hasRecommendation) return
+
+    const nextScene = workScenes.find((scene) => scene.id === recommendation.scene?.id) ?? null
+    const nextIps = productCategories.find((ips) => ips.id === recommendation.ips?.id) ?? null
+    const nextProduct = products.find((product) => product.id === recommendation.product?.id) ?? null
+    const nextWorkflowStage =
+      workflowStages.find((workflowStage) => workflowStage.id === recommendation.workflowStage?.id) ?? null
+    const nextWorkflowTask =
+      workflowTasks.find((workflowTask) => workflowTask.id === recommendation.workflowTask?.id) ?? null
+
+    setActiveScene(nextScene)
+    setActiveIps(nextIps)
+    setActiveProduct(nextProduct)
+    setActiveWorkflowStage(nextWorkflowStage)
+    setActiveWorkflowTask(nextWorkflowTask)
+  }
+
+  function handlePackageUse(packageItem) {
+    setRecentUsage(addRecentUsage(createRecentPackageItem(packageItem)))
+  }
+
+  function handleDocumentUse(packageItem, documentItem) {
+    setRecentUsage(addRecentUsage(createRecentFileItem(packageItem, documentItem)))
+  }
+
+  function handleRecentUsageClick(item) {
+    setRecentUsage(addRecentUsage(item))
+
+    if (item.type === 'file') {
+      handleOpenDocument(item.url)
+      return
+    }
+
+    const nextScene = workScenes.find((scene) => scene.id === item.sceneId) ?? null
+    const nextProduct = products.find((product) => product.id === item.productId) ?? null
+    const nextIps = productCategories.find((ips) => ips.id === (item.ipsId ?? nextProduct?.ipsId)) ?? null
+    const nextWorkflowStage =
+      workflowStages.find((workflowStage) => workflowStage.id === item.workflowStageId) ?? null
+    const nextWorkflowTask =
+      workflowTasks.find((workflowTask) => workflowTask.id === item.workflowTaskId) ?? null
+
+    setActiveScene(nextScene)
+    setActiveIps(nextIps)
+    setActiveProduct(nextProduct)
+    setActiveWorkflowStage(nextWorkflowStage)
+    setActiveWorkflowTask(nextWorkflowTask)
+    setQuery('')
+    setFocusedPackageId(item.entityId)
+  }
+
+  function handleAsk() {
+    const text = message.trim()
+    if (!text) return
+    setChatMessages((current) => [
+      ...current,
+      { role: 'user', text },
+      { role: 'assistant', text: '已收到你的问题，后续将接入知识库和大模型能力。' },
+    ])
+    setMessage('')
+  }
+
+  return (
+    <main className="workspace">
+      <TopHeader activePage={activePage} onPageChange={setActivePage} />
+      {activePage === 'maintenance' ? (
+        <MaintenancePage
+          packages={managedPackages}
+          scenes={workScenes}
+          ipsItems={ipsItems}
+          products={products}
+          workflowStages={workflowStages}
+          workflowTasks={workflowTasks}
+          onPackagesChange={setManagedPackages}
+          onProductsChange={setProducts}
+          onResetKnowledgePacks={() => {
+            documentService.resetKnowledgePacks()
+            const refreshedPackages = documentService.getKnowledgePackages({ status: null })
+            setManagedPackages(refreshedPackages)
+            return refreshedPackages
+          }}
+          dataError={currentDataError}
+        />
+      ) : (
+        <WorkbenchPage
+          activeScene={activeScene}
+          activeIps={activeIps}
+          activeProduct={activeProduct}
+          activeWorkflowStage={activeWorkflowStage}
+          activeWorkflowTask={activeWorkflowTask}
+          activeResults={activeResults}
+          dataError={currentDataError}
+          aiRecommendation={aiRecommendation}
+          query={query}
+          onQueryChange={setQuery}
+          products={visibleProducts}
+          hasAnyFilter={hasAnyFilter}
+          totalProductCount={totalProductCount}
+          scenes={workScenes}
+          ipsItems={productCategories}
+          workflowStages={workflowStages}
+          workflowTasks={workflowTasks}
+          onSceneClick={handleSceneClick}
+          onIpsClick={handleIpsClick}
+          onProductClick={handleProductClick}
+          onWorkflowStageClick={handleWorkflowStageClick}
+          onWorkflowTaskClick={handleWorkflowTaskClick}
+          onApplyRecommendation={handleApplyRecommendation}
+          onClearScene={handleClearScene}
+          onClearIps={handleClearIps}
+          onClearProduct={() => setActiveProduct(null)}
+          onClearWorkflowStage={handleClearWorkflowStage}
+          onClearWorkflowTask={() => setActiveWorkflowTask(null)}
+          onClearQuery={() => setQuery('')}
+          onClearAllFilters={handleClearAllFilters}
+          recentUsage={recentUsage}
+          focusedPackageId={focusedPackageId}
+          onPackageUse={handlePackageUse}
+          onDocumentUse={handleDocumentUse}
+          onRecentUsageClick={handleRecentUsageClick}
+          onClearRecentUsage={() => setRecentUsage(clearRecentUsage())}
+        />
+      )}
+
+      {appConfig.enableAiAssistant && (
+        <FloatingAssistant
+          isOpen={aiOpen}
+          chatMessages={chatMessages}
+          message={message}
+          onToggle={() => setAiOpen((current) => !current)}
+          onClose={() => setAiOpen(false)}
+          onMessageChange={setMessage}
+          onSend={handleAsk}
+        />
+      )}
+    </main>
+  )
+}
+
+createRoot(document.getElementById('root')).render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>,
+)

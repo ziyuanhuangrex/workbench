@@ -1,0 +1,12 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# system files
+.DS_Store
+
+# local environment overrides
+.env.local
+.env.*.local
