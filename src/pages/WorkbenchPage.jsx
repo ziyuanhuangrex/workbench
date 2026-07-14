@@ -66,7 +66,7 @@ export default function WorkbenchPage({
   recentUsage,
   focusedPackageId,
   onPackageUse,
-  onDocumentUse,
+  onOpenDocument,
   onRecentUsageClick,
   onClearRecentUsage,
 }) {
@@ -158,7 +158,7 @@ export default function WorkbenchPage({
         query={query}
         focusedPackageId={focusedPackageId}
         onPackageUse={onPackageUse}
-        onDocumentUse={onDocumentUse}
+        onOpenDocument={onOpenDocument}
         onClearFilters={onClearAllFilters}
       />
     </section>

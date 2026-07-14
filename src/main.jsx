@@ -29,6 +29,7 @@ import FloatingAssistant from './components/assistant/FloatingAssistant.jsx'
 import ErrorBoundary from './components/layout/ErrorBoundary.jsx'
 import TopHeader from './components/layout/TopHeader.jsx'
 import { appConfig } from './config/appConfig.js'
+import { ConfirmDialogProvider, useConfirmDialog } from './hooks/useConfirmDialog.js'
 import MaintenancePage from './pages/MaintenancePage.jsx'
 import WorkbenchPage from './pages/WorkbenchPage.jsx'
 import { documentService } from './services/documentService.js'
@@ -68,6 +69,7 @@ function loadInitialWorkbenchData() {
 }
 
 function App() {
+  const confirm = useConfirmDialog()
   const [dataError, setDataError] = useState(initialWorkbenchData.error)
   const [activePage, setActivePage] = useState('workbench')
   const [activeScene, setActiveScene] = useState(null)
@@ -240,11 +242,18 @@ function App() {
     setRecentUsage(addRecentUsage(createRecentFileItem(packageItem, documentItem)))
   }
 
-  function handleRecentUsageClick(item) {
+  async function handleRecentUsageClick(item) {
     setRecentUsage(addRecentUsage(item))
 
     if (item.type === 'file') {
-      handleOpenDocument(item.url)
+      if (!handleOpenDocument(item.url)) {
+        await confirm({
+          title: '文件尚未配置访问链接',
+          description: '该文件尚未配置访问链接，当前仅登记了文件元数据。',
+          confirmText: '知道了',
+          cancelText: '',
+        })
+      }
       return
     }
 
@@ -274,6 +283,30 @@ function App() {
       { role: 'assistant', text: '已收到你的问题，后续将接入知识库和大模型能力。' },
     ])
     setMessage('')
+  }
+
+  async function handleOpenPackageDocument(packageItem, documentItem) {
+    handleDocumentUse(packageItem, documentItem)
+    if (!handleOpenDocument(documentItem.url)) {
+      await confirm({
+        title: '文件尚未配置访问链接',
+        description: '该文件尚未配置访问链接，当前仅登记了文件元数据。',
+        confirmText: '知道了',
+        cancelText: '',
+      })
+    }
+  }
+
+  async function handleClearRecentUsage() {
+    const ok = await confirm({
+      title: '确认删除？',
+      description: '此操作不可撤销，请确认是否继续。',
+      confirmText: '删除',
+      cancelText: '取消',
+      danger: true,
+    })
+    if (!ok) return
+    setRecentUsage(clearRecentUsage())
   }
 
   return (
@@ -332,9 +365,9 @@ function App() {
           recentUsage={recentUsage}
           focusedPackageId={focusedPackageId}
           onPackageUse={handlePackageUse}
-          onDocumentUse={handleDocumentUse}
+          onOpenDocument={handleOpenPackageDocument}
           onRecentUsageClick={handleRecentUsageClick}
-          onClearRecentUsage={() => setRecentUsage(clearRecentUsage())}
+          onClearRecentUsage={handleClearRecentUsage}
         />
       )}
 
@@ -355,6 +388,8 @@ function App() {
 
 createRoot(document.getElementById('root')).render(
   <ErrorBoundary>
-    <App />
+    <ConfirmDialogProvider>
+      <App />
+    </ConfirmDialogProvider>
   </ErrorBoundary>,
 )

@@ -22,6 +22,7 @@
 import { useMemo, useState } from 'react'
 import { documentService } from '../services/documentService.js'
 import { inferFileSource } from '../utils/fileUtils.js'
+import { useConfirmDialog } from './useConfirmDialog.js'
 import {
   createEmptyPackageFileForm,
   createEmptyPackageForm,
@@ -44,6 +45,7 @@ export function useMaintenanceController({
   onProductsChange,
   onResetKnowledgePacks,
 }) {
+  const confirm = useConfirmDialog()
   const [maintenanceMode, setMaintenanceMode] = useState('list')
   const [selectedPackageId, setSelectedPackageId] = useState(null)
   const [editingPackage, setEditingPackage] = useState(() =>
@@ -184,19 +186,37 @@ export function useMaintenanceController({
     setMaintenanceNotice(notice)
   }
 
-  function handlePackageSubmit(event) {
+  function showMessage(description) {
+    return confirm({
+      title: '提示',
+      description,
+      confirmText: '知道了',
+      cancelText: '',
+    })
+  }
+
+  async function handlePackageSubmit(event) {
     event.preventDefault()
     if (!editingPackage.productId) {
-      window.alert('请先选择产品，或新增产品后再保存知识包。')
+      await showMessage('请先选择产品，或新增产品后再保存知识包。')
       return
     }
 
     const payload = normalizePackagePayload(editingPackage)
     if (selectedPackageId) {
+      const ok = await confirm({
+        title: '确认覆盖已有数据？',
+        description: '覆盖后原有数据将被替换，且无法恢复。',
+        confirmText: '覆盖',
+        cancelText: '取消',
+        danger: true,
+      })
+      if (!ok) return
+
       const response = documentService.updateDocument(selectedPackageId, payload)
       response.success
         ? refreshPackage(response, '知识包已保存，知识检索页会同步更新。')
-        : window.alert(response.error ?? '知识包保存失败，请稍后重试。')
+        : await showMessage(response.error ?? '知识包保存失败，请稍后重试。')
       return
     }
 
@@ -210,11 +230,20 @@ export function useMaintenanceController({
       setMaintenanceMode('detail')
       setMaintenanceNotice('知识包已创建，请继续维护包内文件。')
     } else {
-      window.alert(response.error ?? '知识包创建失败，请检查信息后重试。')
+      await showMessage(response.error ?? '知识包创建失败，请检查信息后重试。')
     }
   }
 
-  function handleDeletePackage(id) {
+  async function handleDeletePackage(id) {
+    const ok = await confirm({
+      title: '确认删除知识包？',
+      description: '删除后：\n• 包内所有文件记录将一起删除\n• 检索页面将立即失效\n• 无法恢复',
+      confirmText: '删除知识包',
+      cancelText: '取消',
+      danger: true,
+    })
+    if (!ok) return
+
     const response = documentService.deleteDocument(id)
     if (response.success) {
       onPackagesChange((current) => current.filter((item) => item.id !== id))
@@ -223,15 +252,15 @@ export function useMaintenanceController({
     }
   }
 
-  function ensureSelectedPackage() {
+  async function ensureSelectedPackage() {
     if (selectedPackageId) return true
-    window.alert('请先保存知识包基础信息，再上传包内文件。')
+    await showMessage('请先保存知识包基础信息，再上传包内文件。')
     setActiveAdminTab('basic')
     return false
   }
 
-  function handleLocalFileSelect(fileList) {
-    if (!ensureSelectedPackage()) return
+  async function handleLocalFileSelect(fileList) {
+    if (!(await ensureSelectedPackage())) return
     const uploadedDocuments = Array.from(fileList ?? [])
       .map((file, index) => {
         const response = documentService.uploadFile(file)
@@ -243,7 +272,7 @@ export function useMaintenanceController({
     const response = documentService.addFilesToKnowledgePack(selectedPackageId, uploadedDocuments)
     response.success
       ? refreshPackage(response, '文件元数据已登记，知识检索页可立即检索。')
-      : window.alert(response.error ?? '文件元数据登记失败，请稍后重试。')
+      : await showMessage(response.error ?? '文件元数据登记失败，请稍后重试。')
     setEditingFileId(null)
     setFileDraft(createEmptyPackageFileForm())
     setActiveAdminTab('files')
@@ -272,9 +301,9 @@ export function useMaintenanceController({
     setProductForm((current) => ({ ...current, [field]: value }))
   }
 
-  function handleCreateProduct() {
+  async function handleCreateProduct() {
     if (!productForm.productName.trim() || !productForm.ipsId || !productForm.categoryName) {
-      window.alert('请填写产品名称，并选择 IPS 大类和一级属性。')
+      await showMessage('请填写产品名称，并选择 IPS 大类和一级属性。')
       return
     }
     const response = documentService.createProduct(productForm)
@@ -287,14 +316,25 @@ export function useMaintenanceController({
     setProductForm(createEmptyProductForm(createdProduct.ipsId))
   }
 
-  function handleAddFile() {
-    if (!ensureSelectedPackage()) return
+  async function handleAddFile() {
+    if (!(await ensureSelectedPackage())) return
+    if (editingFileId) {
+      const ok = await confirm({
+        title: '确认覆盖已有数据？',
+        description: '覆盖后原有数据将被替换，且无法恢复。',
+        confirmText: '覆盖',
+        cancelText: '取消',
+        danger: true,
+      })
+      if (!ok) return
+    }
+
     const nextFile = normalizePackageFilePayload(fileDraft, selectedPackageId)
     const response = editingFileId
       ? documentService.updateKnowledgeFile(selectedPackageId, editingFileId, nextFile)
       : documentService.addFilesToKnowledgePack(selectedPackageId, [nextFile])
     if (!response.success) {
-      window.alert(response.error ?? '文件保存失败，请稍后重试。')
+      await showMessage(response.error ?? '文件保存失败，请稍后重试。')
       return
     }
     refreshPackage(response, editingFileId ? '文件信息已保存。' : '文件已加入当前知识包。')
@@ -302,11 +342,20 @@ export function useMaintenanceController({
     setFileDraft(createEmptyPackageFileForm())
   }
 
-  function handleRemoveFile(fileId) {
-    if (!ensureSelectedPackage()) return
+  async function handleRemoveFile(fileId) {
+    if (!(await ensureSelectedPackage())) return
+    const ok = await confirm({
+      title: '确认删除文件？',
+      description: '该文件将从当前知识包移除。\n此操作不可撤销。',
+      confirmText: '删除文件',
+      cancelText: '取消',
+      danger: true,
+    })
+    if (!ok) return
+
     const response = documentService.deleteKnowledgeFile(selectedPackageId, fileId)
     if (!response.success) {
-      window.alert(response.error ?? '文件删除失败，请稍后重试。')
+      await showMessage(response.error ?? '文件删除失败，请稍后重试。')
       return
     }
     refreshPackage(response, '文件已从当前知识包中删除。')
@@ -335,8 +384,8 @@ export function useMaintenanceController({
     setActiveAdminTab('files')
   }
 
-  function handleMoveFile(fileId, direction) {
-    if (!ensureSelectedPackage()) return
+  async function handleMoveFile(fileId, direction) {
+    if (!(await ensureSelectedPackage())) return
     const currentIndex = editingPackage.documents.findIndex((document) => document.id === fileId)
     const nextIndex = currentIndex + direction
     if (currentIndex < 0 || nextIndex < 0 || nextIndex >= editingPackage.documents.length) return
@@ -351,7 +400,7 @@ export function useMaintenanceController({
     })
     response.success
       ? refreshPackage(response, '包内文件顺序已保存。')
-      : window.alert(response.error ?? '文件排序保存失败，请稍后重试。')
+      : await showMessage(response.error ?? '文件排序保存失败，请稍后重试。')
   }
 
   function getProductBadges(product) {
@@ -359,8 +408,16 @@ export function useMaintenanceController({
     return [ips?.name, product.categoryName || product.groupName, ...(product.tags ?? [])].filter(Boolean)
   }
 
-  function handleResetDemoData() {
-    if (!window.confirm('确定要重置演示数据吗？这会清除当前本地新增的知识包记录。')) return
+  async function handleResetDemoData() {
+    const ok = await confirm({
+      title: '确认重置演示数据？',
+      description: '将清除当前浏览器保存的所有演示数据，并恢复默认演示知识包。\n此操作不可撤销。',
+      confirmText: '重置',
+      cancelText: '取消',
+      danger: true,
+    })
+    if (!ok) return
+
     onPackagesChange(onResetKnowledgePacks())
     setMaintenanceNotice('演示数据已重置。')
     handleReturnToPackageList()

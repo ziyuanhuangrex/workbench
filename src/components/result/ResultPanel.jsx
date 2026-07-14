@@ -14,7 +14,6 @@
  *   - ResultEmptyState
  *   - recommendationUtils
  *   - pathUtils
- *   - documentViewUtils
  *
  * Author      : Ziyuan Huang
  * Project     : Manufacturing Knowledge Workbench
@@ -23,7 +22,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import RecommendationPanel from '../recommendation/RecommendationPanel.jsx'
-import { handleOpenDocument } from '../../utils/documentViewUtils.js'
 import { formatCurrentPath } from '../../utils/pathUtils.js'
 import { buildRecommendationGroups } from '../../utils/recommendationUtils.js'
 import ResultEmptyState from './ResultEmptyState.jsx'
@@ -40,7 +38,7 @@ export default function ResultPanel({
   query,
   focusedPackageId,
   onPackageUse,
-  onDocumentUse,
+  onOpenDocument,
   onClearFilters,
 }) {
   const [expandedPackageIds, setExpandedPackageIds] = useState([])
@@ -169,10 +167,8 @@ export default function ResultPanel({
                           )}
                         </div>
                         <button
-                          disabled={!document.url}
                           onClick={() => {
-                            onDocumentUse(item, document)
-                            handleOpenDocument(document.url)
+                            onOpenDocument(item, document)
                           }}
                         >
                           打开文件

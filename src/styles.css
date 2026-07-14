@@ -27,6 +27,108 @@ button {
   display:block
 }
 
+.confirmDialogOverlay {
+  z-index:1000;
+  background:#17203373;
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+  justify-content:center;
+  align-items:center;
+  padding:24px;
+  display:flex;
+  position:fixed;
+  inset:0
+}
+
+.confirmDialog {
+  background:#fff;
+  border:1px solid #dfe6f0;
+  border-radius:12px;
+  grid-template-columns:42px minmax(0,1fr);
+  gap:14px;
+  width:min(480px,100%);
+  padding:18px;
+  display:grid;
+  box-shadow:0 24px 70px #10182833
+}
+
+.confirmDialogIcon {
+  border-radius:999px;
+  justify-content:center;
+  align-items:center;
+  width:42px;
+  height:42px;
+  font-weight:800;
+  display:flex
+}
+
+.confirmDialogIcon.normal {
+  color:#2768c6;
+  background:#eef5ff
+}
+
+.confirmDialogIcon.danger {
+  color:#dc2626;
+  background:#fef2f2
+}
+
+.confirmDialogBody {
+  min-width:0
+}
+
+.confirmDialog h2 {
+  color:#1d2433;
+  margin:2px 0 8px;
+  font-size:18px
+}
+
+.confirmDialogDescription {
+  color:#607089;
+  font-size:14px;
+  line-height:1.65
+}
+
+.confirmDialogDescription p {
+  margin:0
+}
+
+.confirmDialogActions {
+  grid-column:1/-1;
+  justify-content:flex-end;
+  gap:10px;
+  margin-top:6px;
+  display:flex
+}
+
+.confirmDialogActions button {
+  border-radius:8px;
+  min-height:36px;
+  padding:0 16px;
+  font-weight:700
+}
+
+.confirmCancelButton {
+  color:#53647c;
+  background:#fff;
+  border:1px solid #dfe6f0
+}
+
+.confirmPrimaryButton {
+  color:#fff;
+  border:1px solid #2f7df0;
+  background:#2f7df0
+}
+
+.confirmPrimaryButton.danger {
+  border-color:#dc2626;
+  background:#dc2626
+}
+
+.confirmDialogActions button:disabled {
+  cursor:not-allowed;
+  opacity:.7
+}
+
 .appHeader {
   background:#fff;
   border-bottom:1px solid #dfe6f0;
