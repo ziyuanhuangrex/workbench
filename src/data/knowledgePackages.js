@@ -20,17 +20,36 @@
  */
 
 import { documents } from './documents.js'
+import { normalizeFile } from '../mappers/fileMapper.js'
 
 function toPackageDocument(document) {
-  return {
+  return normalizeFile({
     id: `${document.id}-file`,
+    fileAssetId: `${document.id}-asset`,
+    fileVersionId: `${document.id}-v1`,
     title: document.fileName ?? document.name,
+    name: document.fileName ?? document.name,
+    fileName: document.fileName ?? document.name,
+    originalFilename: document.fileName ?? document.name,
+    displayName: document.fileName ?? document.name,
     format: document.fileFormat ?? 'link',
+    extension: document.fileFormat ?? 'link',
+    materialTypeId: document.workflowTaskId ?? '',
     url: document.url,
+    downloadUrl: document.url,
     owner: document.owner,
+    uploadedBy: document.owner,
     updatedAt: document.updatedAt,
+    createdAt: document.updatedAt,
     status: document.status,
-  }
+    versionNo: 1,
+    uploadStatus: document.url ? 'ready' : 'pending',
+    previewStatus: 'unavailable',
+    virusScanStatus: 'skipped',
+    downloadPermission: document.permissionLevel ?? 'department',
+    storageProvider: document.url ? 'internal-link' : 'metadata-only',
+    storageStatus: document.url ? 'available' : 'metadata-only',
+  }, `pkg-${document.id}`)
 }
 
 export const knowledgePackages = documents.map((document) => ({

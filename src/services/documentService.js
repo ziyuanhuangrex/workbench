@@ -131,6 +131,58 @@ export const documentService = {
     return fileService.extractFileMetadata(file)
   },
 
+  listFiles(files = []) {
+    return fileService.listFiles(files)
+  },
+
+  getFileById(files = [], fileId) {
+    return fileService.getFileById(files, fileId)
+  },
+
+  createFileAsset(payload) {
+    return fileService.createFileAsset(payload)
+  },
+
+  updateFileAsset(file, updates) {
+    return fileService.updateFileAsset(file, updates)
+  },
+
+  deleteFileAsset(fileAssetId) {
+    return fileService.deleteFileAsset(fileAssetId)
+  },
+
+  listFileVersions(file) {
+    return fileService.listFileVersions(file)
+  },
+
+  createFileVersion(file, updates) {
+    return fileService.createFileVersion(file, updates)
+  },
+
+  deleteFileVersion(fileVersionId) {
+    return fileService.deleteFileVersion(fileVersionId)
+  },
+
+  initializeUpload(payload) {
+    return fileService.initializeUpload(payload)
+  },
+
+  confirmUpload(payload) {
+    return fileService.confirmUpload(payload)
+  },
+
+  cancelUpload(payload) {
+    return fileService.cancelUpload(payload)
+  },
+
+  getPreviewUrl(file) {
+    return fileService.getPreviewUrl(file)
+  },
+
+  requestDownload(file) {
+    return fileService.requestDownload(file)
+  },
+
   updateDocument(id, payload) {
     return knowledgePackageService.updateKnowledgePackage(id, payload)
   },
@@ -143,12 +195,24 @@ export const documentService = {
     return knowledgePackageService.addFilesToKnowledgePackage(packId, files)
   },
 
+  addFileToKnowledgePackage(packId, file) {
+    return knowledgePackageService.addFileToKnowledgePackage(packId, file)
+  },
+
   updateKnowledgeFile(packId, fileId, updates) {
     return knowledgePackageService.updateKnowledgeFile(packId, fileId, updates)
   },
 
   deleteKnowledgeFile(packId, fileId) {
-    return knowledgePackageService.deleteKnowledgeFile(packId, fileId)
+    return knowledgePackageService.removeFileFromKnowledgePackage(packId, fileId)
+  },
+
+  removeFileFromKnowledgePackage(packId, fileId) {
+    return knowledgePackageService.removeFileFromKnowledgePackage(packId, fileId)
+  },
+
+  reorderPackageFiles(packId, fileIds) {
+    return knowledgePackageService.reorderPackageFiles(packId, fileIds)
   },
 
   resetKnowledgePacks() {

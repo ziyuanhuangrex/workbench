@@ -19,7 +19,8 @@
  * ------------------------------------------------------------------
  */
 
-import { createId } from '../../mappers/fileMapper.js'
+import { createId, normalizeFile } from '../../mappers/fileMapper.js'
+import { repositorySuccess } from '../../errors/repositoryError.js'
 
 function formatFileSize(size) {
   if (size >= 1024 * 1024) return `${(size / 1024 / 1024).toFixed(2)} MB`
@@ -36,6 +37,136 @@ function slugify(value) {
 }
 
 export const localFileRepository = {
+  listFiles(files = []) {
+    return Array.isArray(files) ? files.map((file) => normalizeFile(file)) : []
+  },
+
+  getFileById(files = [], fileId) {
+    return this.listFiles(files).find((file) => file.id === fileId || file.fileAssetId === fileId) ?? null
+  },
+
+  createFileAsset(payload = {}) {
+    return repositorySuccess(normalizeFile({
+      ...payload,
+      fileAssetId: payload.fileAssetId ?? createId('file-asset'),
+      fileVersionId: payload.fileVersionId ?? createId('file-version'),
+      versionNo: payload.versionNo ?? 1,
+      uploadStatus: payload.uploadStatus ?? 'pending',
+      previewStatus: payload.previewStatus ?? 'unavailable',
+      storageProvider: payload.storageProvider ?? 'metadata-only',
+    }))
+  },
+
+  updateFileAsset(file, updates = {}) {
+    return repositorySuccess(normalizeFile({ ...file, ...updates, updatedAt: new Date().toISOString().slice(0, 10) }))
+  },
+
+  deleteFileAsset(fileAssetId) {
+    return repositorySuccess({ fileAssetId })
+  },
+
+  listFileVersions(file = {}) {
+    return Array.isArray(file.versions) ? file.versions : [normalizeFile(file)]
+  },
+
+  createFileVersion(file = {}, updates = {}) {
+    const current = normalizeFile(file)
+    const nextVersionNo = (Number(current.versionNo) || 1) + 1
+    const nextFileVersionId = createId('file-version')
+    const nextFile = normalizeFile({
+      ...current,
+      ...updates,
+      fileAssetId: current.fileAssetId,
+      fileVersionId: nextFileVersionId,
+      versionNo: nextVersionNo,
+      updatedAt: new Date().toISOString().slice(0, 10),
+      versions: [
+        ...(current.versions ?? []),
+        {
+          fileVersionId: nextFileVersionId,
+          versionNo: nextVersionNo,
+          fileName: updates.fileName ?? updates.name ?? current.fileName,
+          originalFilename: updates.originalFilename ?? current.originalFilename,
+          fileSize: updates.fileSize ?? updates.size ?? current.fileSize,
+          fileHash: updates.fileHash ?? '',
+          mimeType: updates.mimeType ?? current.mimeType,
+          extension: updates.extension ?? current.extension,
+          uploadStatus: updates.uploadStatus ?? 'pending',
+          previewStatus: updates.previewStatus ?? 'unavailable',
+          virusScanStatus: updates.virusScanStatus ?? 'skipped',
+          storageProvider: updates.storageProvider ?? 'metadata-only',
+          objectKey: updates.objectKey ?? '',
+          previewUrl: updates.previewUrl ?? '',
+          downloadUrl: updates.downloadUrl ?? updates.url ?? '',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString().slice(0, 10),
+          uploadedBy: updates.uploadedBy ?? updates.owner ?? current.uploadedBy,
+        },
+      ],
+    })
+    return repositorySuccess(nextFile)
+  },
+
+  deleteFileVersion(fileVersionId) {
+    return repositorySuccess({ fileVersionId })
+  },
+
+  initializeUpload(payload = {}) {
+    return repositorySuccess({
+      uploadId: createId('upload'),
+      uploadStatus: 'initializing',
+      uploadMode: 'metadata-only',
+      fileAssetId: payload.fileAssetId ?? createId('file-asset'),
+      fileVersionId: payload.fileVersionId ?? createId('file-version'),
+      objectKey: '',
+      temporaryUploadUrl: '',
+      expiresAt: '',
+    })
+  },
+
+  confirmUpload(payload = {}) {
+    return repositorySuccess({
+      ...payload,
+      uploadStatus: 'uploaded',
+      previewStatus: 'pending',
+      virusScanStatus: 'pending',
+    })
+  },
+
+  cancelUpload(payload = {}) {
+    return repositorySuccess({
+      ...payload,
+      uploadStatus: 'cancelled',
+    })
+  },
+
+  getPreviewUrl(file = {}) {
+    return repositorySuccess({
+      previewStatus: file.previewUrl ? 'ready' : 'unavailable',
+      previewUrl: file.previewUrl ?? '',
+    })
+  },
+
+  requestDownload(file = {}) {
+    return repositorySuccess({
+      downloadPermission: file.downloadPermission ?? file.permissionLevel ?? 'department',
+      downloadUrl: file.downloadUrl ?? file.url ?? '',
+      storageStatus: file.storageStatus ?? 'metadata-only',
+    })
+  },
+
+  addFileToKnowledgePackage(packageId, file) {
+    return repositorySuccess(normalizeFile(file, packageId))
+  },
+
+  removeFileFromKnowledgePackage(packageId, fileId) {
+    return repositorySuccess({ packageId, fileId })
+  },
+
+  reorderPackageFiles(packageId, fileIds = []) {
+    return repositorySuccess({ packageId, fileIds })
+  },
+
   extractMetadata(file) {
     const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : ''
     const lastModifiedDate = file.lastModified
@@ -46,17 +177,37 @@ export const localFileRepository = {
       success: true,
       data: {
         id: `local-file-${Date.now()}-${slugify(file.name) || createId('file')}`,
+        fileAssetId: createId('file-asset'),
+        fileVersionId: createId('file-version'),
         name: file.name,
         fileName: file.name,
+        originalFilename: file.name,
+        displayName: file.name,
         size: file.size,
-        fileSize: formatFileSize(file.size),
+        fileSize: file.size,
+        fileHash: '',
+        mimeType: file.type ?? '',
+        extension,
+        fileSizeLabel: formatFileSize(file.size),
         format: extension || 'file',
         fileFormat: extension,
+        materialTypeId: '',
+        versionNo: 1,
+        uploadStatus: 'pending',
+        previewStatus: 'unavailable',
+        virusScanStatus: 'skipped',
+        downloadPermission: 'department',
         lastModified: lastModifiedDate,
+        createdAt: lastModifiedDate,
         updatedAt: lastModifiedDate.slice(0, 10),
+        uploadedBy: '',
         description: '',
         fileSource: 'uploaded_file',
         url: '',
+        storageProvider: 'metadata-only',
+        objectKey: '',
+        previewUrl: '',
+        downloadUrl: '',
         storageStatus: 'metadata-only',
         status: 'active',
       },

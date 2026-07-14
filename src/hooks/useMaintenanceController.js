@@ -21,6 +21,7 @@
 
 import { useMemo, useState } from 'react'
 import { documentService } from '../services/documentService.js'
+import { createId } from '../mappers/fileMapper.js'
 import { inferFileSource } from '../utils/fileUtils.js'
 import { useConfirmDialog } from './useConfirmDialog.js'
 import {
@@ -205,9 +206,9 @@ export function useMaintenanceController({
     const payload = normalizePackagePayload(editingPackage)
     if (selectedPackageId) {
       const ok = await confirm({
-        title: '确认覆盖已有数据？',
-        description: '覆盖后原有数据将被替换，且无法恢复。',
-        confirmText: '覆盖',
+        title: '确认替换为新版本？',
+        description: '系统将保留文件资产标识，并登记一个新的文件版本。\n历史版本当前仅保留结构占位，真实版本回溯需后端支持。',
+        confirmText: '上传新版本',
         cancelText: '取消',
         danger: true,
       })
@@ -345,9 +346,9 @@ export function useMaintenanceController({
   async function handleRemoveFile(fileId) {
     if (!(await ensureSelectedPackage())) return
     const ok = await confirm({
-      title: '确认删除文件？',
-      description: '该文件将从当前知识包移除。\n此操作不可撤销。',
-      confirmText: '删除文件',
+      title: '确认从知识包移除文件？',
+      description: '该文件将从当前知识包移除，但不会代表真实文件资产或历史版本已被删除。\n此操作不可撤销。',
+      confirmText: '移除文件',
       cancelText: '取消',
       danger: true,
     })
@@ -358,7 +359,7 @@ export function useMaintenanceController({
       await showMessage(response.error ?? '文件删除失败，请稍后重试。')
       return
     }
-    refreshPackage(response, '文件已从当前知识包中删除。')
+    refreshPackage(response, '文件已从当前知识包中移除。')
     if (editingFileId === fileId) {
       setEditingFileId(null)
       setFileDraft(createEmptyPackageFileForm())
@@ -377,6 +378,25 @@ export function useMaintenanceController({
       tags: Array.isArray(document.tags) ? document.tags.join(', ') : document.tags ?? '',
       fileSource: document.fileSource ?? inferFileSource(document.url),
       url: document.url ?? '',
+      fileAssetId: document.fileAssetId ?? '',
+      fileVersionId: createId('file-version'),
+      originalFilename: document.originalFilename ?? document.fileName ?? document.name ?? document.title ?? '',
+      displayName: document.displayName ?? document.title ?? document.name ?? '',
+      mimeType: document.mimeType ?? '',
+      extension: document.extension ?? document.format ?? '',
+      fileSize: document.fileSize ?? document.size ?? '',
+      fileHash: '',
+      materialTypeId: document.materialTypeId ?? '',
+      versionNo: (Number(document.versionNo) || 1) + 1,
+      uploadStatus: 'pending',
+      previewStatus: 'unavailable',
+      virusScanStatus: 'skipped',
+      downloadPermission: document.downloadPermission ?? document.permissionLevel ?? 'department',
+      storageProvider: document.storageProvider ?? 'metadata-only',
+      objectKey: document.objectKey ?? '',
+      previewUrl: document.previewUrl ?? '',
+      downloadUrl: document.downloadUrl ?? document.url ?? '',
+      uploadedBy: document.uploadedBy ?? document.owner ?? '',
       owner: document.owner ?? '',
       updatedAt: document.updatedAt ?? document.lastModified?.slice(0, 10) ?? new Date().toISOString().slice(0, 10),
       status: document.status ?? 'active',

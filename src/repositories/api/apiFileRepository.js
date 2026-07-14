@@ -22,6 +22,22 @@
 import { REPOSITORY_ERROR_CODES, repositoryFailure } from '../../errors/repositoryError.js'
 
 export const apiFileRepository = {
+  listFiles() { return [] },
+  getFileById() { return null },
+  createFileAsset() { return notConfigured() },
+  updateFileAsset() { return notConfigured() },
+  deleteFileAsset() { return notConfigured() },
+  listFileVersions() { return [] },
+  createFileVersion() { return notConfigured() },
+  deleteFileVersion() { return notConfigured() },
+  initializeUpload() { return notConfigured() },
+  confirmUpload() { return notConfigured() },
+  cancelUpload() { return notConfigured() },
+  getPreviewUrl() { return notConfigured() },
+  requestDownload() { return notConfigured() },
+  addFileToKnowledgePackage() { return notConfigured() },
+  removeFileFromKnowledgePackage() { return notConfigured() },
+  reorderPackageFiles() { return notConfigured() },
   extractMetadata() {
     return repositoryFailure(REPOSITORY_ERROR_CODES.API_NOT_CONFIGURED, 'API repository is not configured')
   },

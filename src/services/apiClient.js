@@ -34,6 +34,7 @@ import { documentTypes } from '../data/documentTypes.js'
 import { workflowStages } from '../data/workflowStages.js'
 import { workflowTasks } from '../data/workflowTasks.js'
 import { documents } from '../data/documents.js'
+import { createId } from '../mappers/fileMapper.js'
 import { knowledgeBaseStore } from './knowledgeBaseStore.js'
 
 function slugify(value) {
@@ -167,17 +168,37 @@ export const apiClient = {
       success: true,
       data: {
         id: `local-file-${Date.now()}-${slugify(file.name)}`,
+        fileAssetId: createId('file-asset'),
+        fileVersionId: createId('file-version'),
         name: file.name,
         fileName: file.name,
+        originalFilename: file.name,
+        displayName: file.name,
         size: file.size,
-        fileSize: formatFileSize(file.size),
+        fileSize: file.size,
+        fileSizeLabel: formatFileSize(file.size),
+        fileHash: '',
+        mimeType: file.type ?? '',
+        extension,
         format: extension || 'file',
         fileFormat: extension,
+        materialTypeId: '',
+        versionNo: 1,
+        uploadStatus: 'pending',
+        previewStatus: 'unavailable',
+        virusScanStatus: 'skipped',
+        downloadPermission: 'department',
         lastModified: lastModifiedDate,
+        createdAt: lastModifiedDate,
         updatedAt: lastModifiedDate.slice(0, 10),
+        uploadedBy: '',
         description: '',
         fileSource: 'uploaded_file',
         url: '',
+        storageProvider: 'metadata-only',
+        objectKey: '',
+        previewUrl: '',
+        downloadUrl: '',
         storageStatus: 'metadata-only',
         status: 'active',
       },

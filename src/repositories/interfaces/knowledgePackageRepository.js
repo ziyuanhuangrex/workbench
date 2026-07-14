@@ -27,6 +27,9 @@ export class KnowledgePackageRepository {
   delete() { throw new Error('Not implemented') }
   addFiles() { throw new Error('Not implemented') }
   updateFile() { throw new Error('Not implemented') }
+  addFileToKnowledgePackage() { throw new Error('Not implemented') }
+  removeFileFromKnowledgePackage() { throw new Error('Not implemented') }
+  reorderPackageFiles() { throw new Error('Not implemented') }
   deleteFile() { throw new Error('Not implemented') }
   reset() { throw new Error('Not implemented') }
   subscribe() { throw new Error('Not implemented') }

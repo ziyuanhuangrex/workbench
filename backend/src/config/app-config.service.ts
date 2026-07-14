@@ -1,0 +1,32 @@
+import { Injectable } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import type { ApplicationConfig } from './application/application.config'
+import type { CorsConfig } from './cors/cors.config'
+import type { LoggingConfig } from './logging/logging.config'
+import type { ServerConfig } from './server/server.config'
+import type { BackendAppConfig, BackendConfiguration } from './configuration'
+
+@Injectable()
+export class AppConfigService {
+  constructor(private readonly configService: ConfigService<BackendConfiguration, true>) {}
+
+  get app(): BackendAppConfig {
+    return this.configService.get('app', { infer: true })
+  }
+
+  get application(): ApplicationConfig {
+    return this.configService.get('application', { infer: true })
+  }
+
+  get server(): ServerConfig {
+    return this.configService.get('server', { infer: true })
+  }
+
+  get cors(): CorsConfig {
+    return this.configService.get('cors', { infer: true })
+  }
+
+  get logging(): LoggingConfig {
+    return this.configService.get('logging', { infer: true })
+  }
+}

@@ -31,6 +31,58 @@ export const fileService = {
     return filterDocuments(documents, filters, dictionaries)
   },
 
+  listFiles(files = []) {
+    return fileRepository.listFiles(files)
+  },
+
+  getFileById(files = [], fileId) {
+    return fileRepository.getFileById(files, fileId)
+  },
+
+  createFileAsset(payload) {
+    return fileRepository.createFileAsset(payload)
+  },
+
+  updateFileAsset(file, updates) {
+    return fileRepository.updateFileAsset(file, updates)
+  },
+
+  deleteFileAsset(fileAssetId) {
+    return fileRepository.deleteFileAsset(fileAssetId)
+  },
+
+  listFileVersions(file) {
+    return fileRepository.listFileVersions(file)
+  },
+
+  createFileVersion(file, updates) {
+    return fileRepository.createFileVersion(file, updates)
+  },
+
+  deleteFileVersion(fileVersionId) {
+    return fileRepository.deleteFileVersion(fileVersionId)
+  },
+
+  initializeUpload(payload) {
+    return fileRepository.initializeUpload(payload)
+  },
+
+  confirmUpload(payload) {
+    return fileRepository.confirmUpload(payload)
+  },
+
+  cancelUpload(payload) {
+    return fileRepository.cancelUpload(payload)
+  },
+
+  getPreviewUrl(file) {
+    return fileRepository.getPreviewUrl(file)
+  },
+
+  requestDownload(file) {
+    return fileRepository.requestDownload(file)
+  },
+
   extractFileMetadata(file) {
     return fileRepository.extractMetadata(file)
   },

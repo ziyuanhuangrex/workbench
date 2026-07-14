@@ -146,12 +146,24 @@ export const knowledgePackageService = {
     return knowledgePackageRepository.addFiles(packId, files)
   },
 
+  addFileToKnowledgePackage(packId, file) {
+    return knowledgePackageRepository.addFileToKnowledgePackage(packId, file)
+  },
+
   updateKnowledgeFile(packId, fileId, updates) {
     return knowledgePackageRepository.updateFile(packId, fileId, updates)
   },
 
   deleteKnowledgeFile(packId, fileId) {
-    return knowledgePackageRepository.deleteFile(packId, fileId)
+    return knowledgePackageRepository.removeFileFromKnowledgePackage(packId, fileId)
+  },
+
+  removeFileFromKnowledgePackage(packId, fileId) {
+    return knowledgePackageRepository.removeFileFromKnowledgePackage(packId, fileId)
+  },
+
+  reorderPackageFiles(packId, fileIds) {
+    return knowledgePackageRepository.reorderPackageFiles(packId, fileIds)
   },
 
   resetKnowledgePackages() {

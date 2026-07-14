@@ -1,0 +1,37 @@
+import { ApplicationConfig, loadApplicationConfig } from './application/application.config'
+import { CorsConfig, loadCorsConfig } from './cors/cors.config'
+import { loadLoggingConfig, LoggingConfig } from './logging/logging.config'
+import { loadServerConfig, ServerConfig } from './server/server.config'
+
+export interface BackendAppConfig extends ApplicationConfig, ServerConfig {
+  logLevel: LoggingConfig['level']
+  corsOrigins: CorsConfig['origins']
+}
+
+export interface BackendConfiguration {
+  application: ApplicationConfig
+  server: ServerConfig
+  cors: CorsConfig
+  logging: LoggingConfig
+  app: BackendAppConfig
+}
+
+export function configuration(): BackendConfiguration {
+  const application = loadApplicationConfig(process.env)
+  const server = loadServerConfig(process.env)
+  const cors = loadCorsConfig(process.env)
+  const logging = loadLoggingConfig(process.env)
+
+  return {
+    application,
+    server,
+    cors,
+    logging,
+    app: {
+      ...application,
+      ...server,
+      logLevel: logging.level,
+      corsOrigins: cors.origins,
+    },
+  }
+}

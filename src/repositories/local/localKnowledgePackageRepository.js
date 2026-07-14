@@ -61,6 +61,31 @@ function updatePackages(updater) {
   return writePackages(nextPackages) ? nextPackages : null
 }
 
+function createVersionSnapshot(file) {
+  return {
+    fileVersionId: file.fileVersionId,
+    versionNo: file.versionNo,
+    fileName: file.fileName,
+    originalFilename: file.originalFilename,
+    displayName: file.displayName,
+    fileSize: file.fileSize,
+    fileHash: file.fileHash,
+    mimeType: file.mimeType,
+    extension: file.extension,
+    uploadStatus: file.uploadStatus,
+    previewStatus: file.previewStatus,
+    virusScanStatus: file.virusScanStatus,
+    downloadPermission: file.downloadPermission,
+    storageProvider: file.storageProvider,
+    objectKey: file.objectKey,
+    previewUrl: file.previewUrl,
+    downloadUrl: file.downloadUrl,
+    createdAt: file.createdAt,
+    updatedAt: file.updatedAt,
+    uploadedBy: file.uploadedBy,
+  }
+}
+
 export const localKnowledgePackageRepository = {
   getAll() {
     return readPackages()
@@ -128,6 +153,10 @@ export const localKnowledgePackageRepository = {
       : repositoryFailure(REPOSITORY_ERROR_CODES.PACKAGE_NOT_FOUND, '未找到知识包')
   },
 
+  addFileToKnowledgePackage(packageId, file) {
+    return this.addFiles(packageId, [file])
+  },
+
   updateFile(packageId, fileId, updates) {
     let updatedPackage = null
     let fileExists = false
@@ -138,7 +167,24 @@ export const localKnowledgePackageRepository = {
         documents: (pack.documents ?? []).map((file) => {
           if (file.id !== fileId) return file
           fileExists = true
-          return normalizeFile({ ...file, ...updates, id: fileId, updatedAt: new Date().toISOString() }, packageId)
+          const normalizedFile = normalizeFile(file, packageId)
+          const normalizedNextFile = normalizeFile({
+            ...normalizedFile,
+            ...updates,
+            id: fileId,
+            updatedAt: new Date().toISOString().slice(0, 10),
+          }, packageId)
+          const shouldAppendVersion = normalizedNextFile.fileVersionId !== normalizedFile.fileVersionId
+            || normalizedNextFile.versionNo !== normalizedFile.versionNo
+          return shouldAppendVersion
+            ? {
+                ...normalizedNextFile,
+                versions: [
+                  ...(normalizedFile.versions ?? [createVersionSnapshot(normalizedFile)]),
+                  createVersionSnapshot(normalizedNextFile),
+                ],
+              }
+            : normalizedNextFile
         }),
         updatedAt: new Date().toISOString(),
       })
@@ -153,6 +199,10 @@ export const localKnowledgePackageRepository = {
   },
 
   deleteFile(packageId, fileId) {
+    return this.removeFileFromKnowledgePackage(packageId, fileId)
+  },
+
+  removeFileFromKnowledgePackage(packageId, fileId) {
     let updatedPackage = null
     const nextPackages = updatePackages((packages) => packages.map((pack) => {
       if (pack.id !== packageId) return pack
@@ -165,6 +215,28 @@ export const localKnowledgePackageRepository = {
     }))
 
     if (!nextPackages) return repositoryFailure(REPOSITORY_ERROR_CODES.STORAGE_WRITE_FAILED, '文件删除失败')
+    return updatedPackage
+      ? repositorySuccess(updatedPackage)
+      : repositoryFailure(REPOSITORY_ERROR_CODES.PACKAGE_NOT_FOUND, '未找到知识包')
+  },
+
+  reorderPackageFiles(packageId, fileIds = []) {
+    let updatedPackage = null
+    const nextPackages = updatePackages((packages) => packages.map((pack) => {
+      if (pack.id !== packageId) return pack
+      const currentFiles = pack.documents ?? []
+      const fileById = new Map(currentFiles.map((file) => [file.id, file]))
+      const orderedFiles = fileIds.map((id) => fileById.get(id)).filter(Boolean)
+      const restFiles = currentFiles.filter((file) => !fileIds.includes(file.id))
+      updatedPackage = normalizeKnowledgePackage({
+        ...pack,
+        documents: [...orderedFiles, ...restFiles],
+        updatedAt: new Date().toISOString(),
+      })
+      return updatedPackage
+    }))
+
+    if (!nextPackages) return repositoryFailure(REPOSITORY_ERROR_CODES.STORAGE_WRITE_FAILED, '文件排序失败')
     return updatedPackage
       ? repositorySuccess(updatedPackage)
       : repositoryFailure(REPOSITORY_ERROR_CODES.PACKAGE_NOT_FOUND, '未找到知识包')

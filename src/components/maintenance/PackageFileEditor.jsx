@@ -5,7 +5,7 @@
  * Description : 渲染资料维护详情中的包内文件管理 Tab。
  * Responsibilities :
  *   - 展示当前知识包的包内文件列表。
- *   - 提供文件新增、编辑、删除和排序入口。
+ *   - 提供文件新增、替换新版本、移除和排序入口。
  *   - 渲染本地多文件选择控件和文件草稿表单。
  *
  * Dependencies :
@@ -57,7 +57,7 @@ export default function PackageFileEditor({
         <div className="filePanelActions">
           <button type="button" onClick={onNewFileDraft}>新建文件草稿</button>
           <button type="button" onClick={onAddFile}>
-            {editingFileId ? '保存文件' : '新增包内文件'}
+            {editingFileId ? '替换为新版本' : '新增包内文件'}
           </button>
         </div>
       </div>
@@ -97,7 +97,7 @@ export default function PackageFileEditor({
                 下移
               </button>
               <button type="button" onClick={() => onEditFile(document)}>编辑</button>
-              <button type="button" onClick={() => onRemoveFile(document.id)}>删除</button>
+              <button type="button" onClick={() => onRemoveFile(document.id)}>移除</button>
             </div>
           </div>
         ))}
@@ -110,7 +110,7 @@ export default function PackageFileEditor({
         <div className="sectionTitle compactTitle">
           <div>
             <p className="eyebrow">文件信息</p>
-            <h2>{editingFileId ? '编辑包内文件' : '新增包内文件'}</h2>
+            <h2>{editingFileId ? '替换为新版本' : '新增包内文件'}</h2>
           </div>
           <span>{editingFileId ? '正在编辑' : `绑定到 ${selectedPackageId}`}</span>
         </div>
