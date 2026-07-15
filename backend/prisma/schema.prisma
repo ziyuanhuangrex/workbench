@@ -101,6 +101,7 @@ model KnowledgePackage {
   businessStage   BusinessStage @relation(fields: [businessStageId], references: [id])
   product         Product       @relation(fields: [productId], references: [id])
   materialType    MaterialType  @relation(fields: [materialTypeId], references: [id])
+  packageFiles    PackageFile[]
 
   @@index([deletedAt, sortOrder])
   @@index([deletedAt, status])
@@ -130,9 +131,60 @@ model FileAsset {
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime?
   version          Int       @default(1)
+  versions         FileVersion[]
+  packageFiles     PackageFile[]
 
   @@index([deletedAt, createdAt])
   @@index([deletedAt, status])
   @@index([deletedAt, isEnabled])
   @@map("file_assets")
+}
+
+model FileVersion {
+  id               String    @id @default(uuid()) @db.Uuid
+  fileAssetId      String    @db.Uuid
+  versionNumber    Int
+  originalFilename String    @db.VarChar(255)
+  extension        String    @db.VarChar(32)
+  mimeType         String    @db.VarChar(128)
+  size             BigInt    @default(0) @db.BigInt
+  storageType      String    @db.VarChar(32)
+  storageKey       String    @unique @db.VarChar(512)
+  checksum         String?   @db.VarChar(128)
+  changeLog        String?   @db.VarChar(1000)
+  isCurrent        Boolean   @default(false)
+  createdBy        String    @db.VarChar(128)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+  version          Int       @default(1)
+  fileAsset        FileAsset @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+
+  @@unique([fileAssetId, versionNumber])
+  @@index([fileAssetId, deletedAt])
+  @@index([fileAssetId, isCurrent, deletedAt])
+  @@index([deletedAt, createdAt])
+  @@map("file_versions")
+}
+
+model PackageFile {
+  id                 String           @id @default(uuid()) @db.Uuid
+  knowledgePackageId String           @db.Uuid
+  fileAssetId        String           @db.Uuid
+  displayName        String?          @db.VarChar(255)
+  sortOrder          Int              @default(0)
+  isRequired         Boolean          @default(false)
+  note               String?          @db.VarChar(1000)
+  createdBy          String           @db.VarChar(128)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+  version            Int              @default(1)
+  knowledgePackage   KnowledgePackage @relation(fields: [knowledgePackageId], references: [id], onDelete: Restrict)
+  fileAsset          FileAsset        @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+
+  @@index([knowledgePackageId, deletedAt, sortOrder])
+  @@index([fileAssetId, deletedAt])
+  @@index([deletedAt, createdAt])
+  @@map("package_files")
 }
