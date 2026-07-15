@@ -1,0 +1,40 @@
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common'
+import { KnowledgePackage } from '@prisma/client'
+import { PaginatedResponse } from '../../common/response/pagination'
+import { CreateKnowledgePackageDto } from './dto/create-knowledge-package.dto'
+import { DeleteKnowledgePackageQueryDto } from './dto/delete-knowledge-package-query.dto'
+import { KnowledgePackageParamDto } from './dto/knowledge-package-param.dto'
+import { ListKnowledgePackagesQueryDto } from './dto/list-knowledge-packages-query.dto'
+import { UpdateKnowledgePackageDto } from './dto/update-knowledge-package.dto'
+import { KnowledgePackageService } from './knowledge-package.service'
+
+@Controller('knowledge-packages')
+export class KnowledgePackageController {
+  constructor(private readonly knowledgePackageService: KnowledgePackageService) {}
+
+  @Get()
+  list(@Query() query: ListKnowledgePackagesQueryDto): Promise<PaginatedResponse<KnowledgePackage>> {
+    return this.knowledgePackageService.list(query)
+  }
+
+  @Get(':id')
+  findById(@Param() params: KnowledgePackageParamDto): Promise<KnowledgePackage> {
+    return this.knowledgePackageService.findById(params.id)
+  }
+
+  @Post()
+  create(@Body() dto: CreateKnowledgePackageDto): Promise<KnowledgePackage> {
+    return this.knowledgePackageService.create(dto)
+  }
+
+  @Put(':id')
+  update(@Param() params: KnowledgePackageParamDto, @Body() dto: UpdateKnowledgePackageDto): Promise<KnowledgePackage> {
+    return this.knowledgePackageService.update(params.id, dto)
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(@Param() params: KnowledgePackageParamDto, @Query() query: DeleteKnowledgePackageQueryDto): Promise<void> {
+    await this.knowledgePackageService.delete(params.id, query.version)
+  }
+}

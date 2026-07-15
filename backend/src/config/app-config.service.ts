@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import type { ApplicationConfig } from './application/application.config'
 import type { CorsConfig } from './cors/cors.config'
+import type { DatabaseConfig } from './database/database.config'
 import type { LoggingConfig } from './logging/logging.config'
 import type { ServerConfig } from './server/server.config'
 import type { BackendAppConfig, BackendConfiguration } from './configuration'
@@ -24,6 +25,10 @@ export class AppConfigService {
 
   get cors(): CorsConfig {
     return this.configService.get('cors', { infer: true })
+  }
+
+  get database(): DatabaseConfig {
+    return this.configService.get('database', { infer: true })
   }
 
   get logging(): LoggingConfig {

@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common'
 import { BackendConfigModule } from '../config/backend-config.module'
-import { BackendLoggerService } from './logger/backend-logger.service'
+import { DatabaseModule } from './database/database.module'
+import { BackendLoggerModule } from './logger/backend-logger.module'
 
 @Module({
-  imports: [BackendConfigModule],
-  providers: [BackendLoggerService],
-  exports: [BackendConfigModule, BackendLoggerService],
+  imports: [BackendConfigModule, BackendLoggerModule, DatabaseModule],
+  exports: [BackendConfigModule, BackendLoggerModule, DatabaseModule],
 })
 export class BackendInfrastructureModule {}

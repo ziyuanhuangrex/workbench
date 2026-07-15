@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model BusinessScene {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique @db.VarChar(64)
+  name        String    @db.VarChar(120)
+  description String?   @db.VarChar(500)
+  sortOrder   Int       @default(0)
+  isEnabled   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  version     Int       @default(1)
+  packages    KnowledgePackage[]
+
+  @@index([deletedAt, sortOrder])
+  @@map("business_scenes")
+}
+
+model BusinessStage {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique @db.VarChar(64)
+  name        String    @db.VarChar(120)
+  description String?   @db.VarChar(500)
+  sortOrder   Int       @default(0)
+  isEnabled   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  version     Int       @default(1)
+  packages    KnowledgePackage[]
+
+  @@index([deletedAt, sortOrder])
+  @@index([deletedAt, isEnabled])
+  @@map("business_stages")
+}
+
+model MaterialType {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique @db.VarChar(64)
+  name        String    @db.VarChar(120)
+  description String?   @db.VarChar(500)
+  sortOrder   Int       @default(0)
+  isEnabled   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  version     Int       @default(1)
+  packages    KnowledgePackage[]
+
+  @@index([deletedAt, sortOrder])
+  @@index([deletedAt, isEnabled])
+  @@map("material_types")
+}
+
+model Product {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique @db.VarChar(64)
+  name        String    @db.VarChar(120)
+  category    String    @db.VarChar(64)
+  description String?   @db.VarChar(500)
+  sortOrder   Int       @default(0)
+  isEnabled   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  version     Int       @default(1)
+  packages    KnowledgePackage[]
+
+  @@index([deletedAt, sortOrder])
+  @@index([deletedAt, isEnabled])
+  @@index([category, deletedAt])
+  @@map("products")
+}
+
+model KnowledgePackage {
+  id              String        @id @default(uuid()) @db.Uuid
+  code            String        @unique @db.VarChar(64)
+  name            String        @db.VarChar(160)
+  description     String?       @db.VarChar(1000)
+  owner           String        @db.VarChar(120)
+  status          String        @default("DRAFT") @db.VarChar(32)
+  sortOrder       Int           @default(0)
+  isEnabled       Boolean       @default(true)
+  businessSceneId String        @db.Uuid
+  businessStageId String        @db.Uuid
+  productId       String        @db.Uuid
+  materialTypeId  String        @db.Uuid
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+  version         Int           @default(1)
+  businessScene   BusinessScene @relation(fields: [businessSceneId], references: [id])
+  businessStage   BusinessStage @relation(fields: [businessStageId], references: [id])
+  product         Product       @relation(fields: [productId], references: [id])
+  materialType    MaterialType  @relation(fields: [materialTypeId], references: [id])
+
+  @@index([deletedAt, sortOrder])
+  @@index([deletedAt, status])
+  @@index([deletedAt, isEnabled])
+  @@index([businessSceneId, deletedAt])
+  @@index([businessStageId, deletedAt])
+  @@index([productId, deletedAt])
+  @@index([materialTypeId, deletedAt])
+  @@map("knowledge_packages")
+}
+
+model FileAsset {
+  id               String    @id @default(uuid()) @db.Uuid
+  name             String    @db.VarChar(160)
+  originalFilename String    @db.VarChar(255)
+  extension        String    @db.VarChar(32)
+  mimeType         String    @db.VarChar(120)
+  size             Int       @default(0)
+  storageType      String    @db.VarChar(32)
+  storageKey       String    @unique @db.VarChar(500)
+  checksum         String?   @db.VarChar(128)
+  status           String    @default("ACTIVE") @db.VarChar(32)
+  owner            String    @db.VarChar(120)
+  description      String?   @db.VarChar(1000)
+  isEnabled        Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+  version          Int       @default(1)
+
+  @@index([deletedAt, createdAt])
+  @@index([deletedAt, status])
+  @@index([deletedAt, isEnabled])
+  @@map("file_assets")
+}

@@ -32,5 +32,9 @@ export function validateEnvironment(env: Record<string, unknown>): Record<string
     throw new Error('Invalid configuration: LOG_LEVEL must be one of error, warn, log, debug, verbose')
   }
 
+  if (env.DATABASE_URL !== undefined && typeof env.DATABASE_URL !== 'string') {
+    throw new Error('Invalid configuration: DATABASE_URL must be a string when provided')
+  }
+
   return env
 }
