@@ -103,6 +103,7 @@ model KnowledgePackage {
   materialType    MaterialType  @relation(fields: [materialTypeId], references: [id])
   packageFiles    PackageFile[]
   favorites       Favorite[]
+  recentUsages    RecentUsage[]
 
   @@index([deletedAt, sortOrder])
   @@index([deletedAt, status])
@@ -128,6 +129,48 @@ model Favorite {
   @@index([knowledgePackageId, deletedAt])
   @@index([deletedAt, createdAt])
   @@map("favorites")
+}
+
+model RecentUsage {
+  id                 String           @id @default(uuid()) @db.Uuid
+  userKey            String           @db.VarChar(128)
+  knowledgePackageId String           @db.Uuid
+  lastUsedAt         DateTime         @default(now())
+  useCount           Int              @default(1)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+  version            Int              @default(1)
+  knowledgePackage   KnowledgePackage @relation(fields: [knowledgePackageId], references: [id], onDelete: Restrict)
+
+  @@index([userKey, deletedAt, lastUsedAt])
+  @@index([knowledgePackageId, deletedAt])
+  @@index([deletedAt, lastUsedAt])
+  @@map("recent_usages")
+}
+
+model Department {
+  id          String       @id @default(uuid()) @db.Uuid
+  code        String       @unique @db.VarChar(64)
+  name        String       @db.VarChar(128)
+  description String?      @db.VarChar(1000)
+  parentId    String?      @db.Uuid
+  path        String       @db.VarChar(2000)
+  level       Int
+  sortOrder   Int          @default(0)
+  isEnabled   Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deletedAt   DateTime?
+  version     Int          @default(1)
+  parent      Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Department[] @relation("DepartmentHierarchy")
+
+  @@index([parentId, deletedAt, sortOrder])
+  @@index([deletedAt, isEnabled])
+  @@index([path])
+  @@index([deletedAt, createdAt])
+  @@map("departments")
 }
 
 model FileAsset {
