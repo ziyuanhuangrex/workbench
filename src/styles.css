@@ -2525,6 +2525,59 @@ h2 {
   align-self:flex-end
 }
 
+.devIdentitySwitcher {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:#64748b;
+  font-size:12px
+}
+
+.devIdentitySwitcher select {
+  min-height:34px;
+  border:1px solid #d7deea;
+  border-radius:8px;
+  background:#fff;
+  color:#1f2a44;
+  padding:0 10px;
+  outline:0
+}
+
+.devIdentitySwitcher small {
+  color:#94a3b8
+}
+
+.authStatePanel {
+  width:min(760px,calc(100% - 48px));
+  margin:48px auto;
+  padding:28px;
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:12px;
+  box-shadow:0 12px 28px rgba(15,23,42,.06)
+}
+
+.authStatePanel h2 {
+  margin:0 0 10px;
+  font-size:20px;
+  color:#1f2a44
+}
+
+.authStatePanel p {
+  margin:0 0 18px;
+  color:#64748b;
+  line-height:1.6
+}
+
+.authStatePanel button {
+  border:0;
+  border-radius:8px;
+  background:#2f7df0;
+  color:#fff;
+  min-height:38px;
+  padding:0 16px
+}
+
 @media (width<=1100px) {
   .flowGrid,.dimensionGrid,.filterLayoutGrid,.recentUsagePanel {
     grid-template-columns:1fr
@@ -2581,6 +2634,10 @@ h2 {
 
   .searchBox {
     width:100%
+  }
+
+  .devIdentitySwitcher {
+    justify-content:flex-start
   }
 
   .filterSummaryBar,.filterSummaryContent {

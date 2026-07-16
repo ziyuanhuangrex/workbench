@@ -148,7 +148,7 @@ export async function seedAuthorizationData(client: PrismaClient): Promise<SeedS
         },
         update: {
           displayName: user.displayName,
-          userType: 'DEVELOPMENT',
+          userType: user.userType,
           status: user.status,
           isSystem: true,
           deletedAt: null,
@@ -156,7 +156,7 @@ export async function seedAuthorizationData(client: PrismaClient): Promise<SeedS
         create: {
           username: user.username,
           displayName: user.displayName,
-          userType: 'DEVELOPMENT',
+          userType: user.userType,
           status: user.status,
           isSystem: true,
         },

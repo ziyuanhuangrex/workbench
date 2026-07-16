@@ -10,6 +10,8 @@ export interface RoleSeedDefinition {
   permissionCodes: readonly string[]
 }
 
+const DEVELOPMENT_USER_TYPE = 'INTERNAL'
+
 const businessConfigurationPermissions = [
   ...Object.values(PERMISSIONS.BUSINESS_SCENE),
   ...Object.values(PERMISSIONS.BUSINESS_STAGE),
@@ -83,36 +85,42 @@ export const DEVELOPMENT_USER_SEEDS = [
   {
     username: 'dev-system-admin',
     displayName: '开发系统管理员',
+    userType: DEVELOPMENT_USER_TYPE,
     status: 'ACTIVE',
     roleCodes: ['system-admin'],
   },
   {
     username: 'dev-knowledge-admin',
     displayName: '开发知识管理员',
+    userType: DEVELOPMENT_USER_TYPE,
     status: 'ACTIVE',
     roleCodes: ['knowledge-admin'],
   },
   {
     username: 'dev-knowledge-user',
     displayName: '开发知识使用者',
+    userType: DEVELOPMENT_USER_TYPE,
     status: 'ACTIVE',
     roleCodes: ['knowledge-user'],
   },
   {
     username: 'dev-no-permission',
     displayName: '开发无权限用户',
+    userType: DEVELOPMENT_USER_TYPE,
     status: 'ACTIVE',
     roleCodes: [],
   },
   {
     username: 'dev-disabled-user',
     displayName: '开发禁用用户',
+    userType: DEVELOPMENT_USER_TYPE,
     status: 'DISABLED',
     roleCodes: [],
   },
   {
     username: 'dev-locked-user',
     displayName: '开发锁定用户',
+    userType: DEVELOPMENT_USER_TYPE,
     status: 'LOCKED',
     roleCodes: [],
   },

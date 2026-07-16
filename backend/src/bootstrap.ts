@@ -47,6 +47,7 @@ export function configureApp(app: INestApplication): void {
 
   app.enableCors({
     origin: corsConfig.origins,
+    allowedHeaders: corsConfig.allowedHeaders,
     credentials: false,
   })
 }

@@ -27,6 +27,12 @@
  */
 
 import { appConfig } from '../config/appConfig.js'
+import {
+  ApiForbiddenError,
+  ApiNetworkError,
+  ApiRequestError,
+  ApiUnauthorizedError,
+} from '../api/apiErrors.js'
 import { scenes } from '../data/scenes.js'
 import { ipsList } from '../data/ips.js'
 import { products, productGroups } from '../data/products.js'
@@ -35,6 +41,7 @@ import { workflowStages } from '../data/workflowStages.js'
 import { workflowTasks } from '../data/workflowTasks.js'
 import { documents } from '../data/documents.js'
 import { createId } from '../mappers/fileMapper.js'
+import { getDevelopmentAuthHeaders } from '../auth/developmentIdentityProvider.js'
 import { knowledgeBaseStore } from './knowledgeBaseStore.js'
 
 function slugify(value) {
@@ -53,7 +60,188 @@ function mockDisabledResponse(action) {
   }
 }
 
+export function createRequestClient({
+  baseUrl = appConfig.apiBaseUrl,
+  authHeadersProvider = getDevelopmentAuthHeaders,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  async function request(path, options = {}) {
+    const method = options.method ?? 'GET'
+    const headers = {
+      Accept: 'application/json',
+      ...authHeadersProvider(),
+      ...(options.headers ?? {}),
+    }
+
+    const init = {
+      method,
+      headers,
+    }
+
+    if (options.body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+      init.body = JSON.stringify(options.body)
+    }
+
+    let response
+    try {
+      response = await fetchImpl(buildUrl(path, baseUrl), init)
+    } catch (error) {
+      throw new ApiNetworkError(undefined, {
+        details: error instanceof Error ? error.message : undefined,
+      })
+    }
+
+    const payload = await parsePayload(response)
+    const requestId = readRequestId(response, payload)
+
+    if (!response.ok) {
+      throw toApiError(response, payload, requestId)
+    }
+
+    if (payload && typeof payload === 'object' && 'data' in payload) {
+      return payload.data
+    }
+
+    return payload
+  }
+
+  return {
+    request,
+    get(path, options) {
+      return request(path, {
+        ...options,
+        method: 'GET',
+      })
+    },
+    post(path, body, options) {
+      return request(path, {
+        ...options,
+        method: 'POST',
+        body,
+      })
+    },
+    put(path, body, options) {
+      return request(path, {
+        ...options,
+        method: 'PUT',
+        body,
+      })
+    },
+    patch(path, body, options) {
+      return request(path, {
+        ...options,
+        method: 'PATCH',
+        body,
+      })
+    },
+    delete(path, options) {
+      return request(path, {
+        ...options,
+        method: 'DELETE',
+      })
+    },
+  }
+}
+
+async function request(path, options = {}) {
+  return defaultRequestClient.request(path, options)
+}
+
+const defaultRequestClient = createRequestClient()
+
+function buildUrl(path, baseUrl) {
+  const normalizedPath = String(path ?? '').startsWith('/') ? String(path) : `/${path}`
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl
+  return `${normalizedBase}${normalizedPath}`
+}
+
+async function parsePayload(response) {
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!contentType.includes('application/json')) return null
+
+  try {
+    return await response.json()
+  } catch {
+    return null
+  }
+}
+
+function readRequestId(response, payload) {
+  return (
+    response.headers.get('x-request-id') ??
+    (payload && typeof payload === 'object' ? payload.requestId : '') ??
+    ''
+  )
+}
+
+function toApiError(response, payload, requestId) {
+  const message =
+    payload && typeof payload === 'object' && typeof payload.message === 'string'
+      ? payload.message
+      : response.statusText || '请求失败'
+  const code =
+    payload && typeof payload === 'object' && typeof payload.code === 'string'
+      ? payload.code
+      : `HTTP_${response.status}`
+  const options = {
+    status: response.status,
+    code,
+    requestId,
+  }
+
+  if (response.status === 401) {
+    return new ApiUnauthorizedError(message, options)
+  }
+
+  if (response.status === 403) {
+    return new ApiForbiddenError(message, options)
+  }
+
+  return new ApiRequestError(message, options)
+}
+
 export const apiClient = {
+  request,
+
+  get(path, options) {
+    return request(path, {
+      ...options,
+      method: 'GET',
+    })
+  },
+
+  post(path, body, options) {
+    return request(path, {
+      ...options,
+      method: 'POST',
+      body,
+    })
+  },
+
+  put(path, body, options) {
+    return request(path, {
+      ...options,
+      method: 'PUT',
+      body,
+    })
+  },
+
+  patch(path, body, options) {
+    return request(path, {
+      ...options,
+      method: 'PATCH',
+      body,
+    })
+  },
+
+  delete(path, options) {
+    return request(path, {
+      ...options,
+      method: 'DELETE',
+    })
+  },
+
   getScenes() {
     return scenes
   },

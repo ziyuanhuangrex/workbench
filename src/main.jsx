@@ -25,6 +25,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import AuthProvider from './auth/AuthProvider.jsx'
+import { AUTH_STATUS, useAuth } from './auth/AuthContext.jsx'
 import FloatingAssistant from './components/assistant/FloatingAssistant.jsx'
 import ErrorBoundary from './components/layout/ErrorBoundary.jsx'
 import TopHeader from './components/layout/TopHeader.jsx'
@@ -69,6 +71,7 @@ function loadInitialWorkbenchData() {
 }
 
 function App() {
+  const auth = useAuth()
   const confirm = useConfirmDialog()
   const [dataError, setDataError] = useState(initialWorkbenchData.error)
   const [activePage, setActivePage] = useState('workbench')
@@ -309,6 +312,34 @@ function App() {
     setRecentUsage(clearRecentUsage())
   }
 
+  if (auth.authRequired && [AUTH_STATUS.IDLE, AUTH_STATUS.LOADING].includes(auth.status)) {
+    return (
+      <main className="workspace">
+        <TopHeader activePage={activePage} onPageChange={setActivePage} />
+        <section className="authStatePanel">
+          <h2>正在验证开发身份……</h2>
+          <p>请稍候，系统正在获取当前开发用户。</p>
+        </section>
+      </main>
+    )
+  }
+
+  if (
+    auth.authRequired &&
+    [AUTH_STATUS.UNAUTHORIZED, AUTH_STATUS.FORBIDDEN, AUTH_STATUS.ERROR].includes(auth.status)
+  ) {
+    return (
+      <main className="workspace">
+        <TopHeader activePage={activePage} onPageChange={setActivePage} />
+        <section className="authStatePanel">
+          <h2>{getAuthStateTitle(auth.status)}</h2>
+          <p>{auth.error}</p>
+          <button onClick={auth.refreshCurrentUser}>重试</button>
+        </section>
+      </main>
+    )
+  }
+
   return (
     <main className="workspace">
       <TopHeader activePage={activePage} onPageChange={setActivePage} />
@@ -389,7 +420,15 @@ function App() {
 createRoot(document.getElementById('root')).render(
   <ErrorBoundary>
     <ConfirmDialogProvider>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </ConfirmDialogProvider>
   </ErrorBoundary>,
 )
+
+function getAuthStateTitle(status) {
+  if (status === AUTH_STATUS.UNAUTHORIZED) return '身份验证失败'
+  if (status === AUTH_STATUS.FORBIDDEN) return '当前开发账号不可用'
+  return '后端服务暂不可用'
+}

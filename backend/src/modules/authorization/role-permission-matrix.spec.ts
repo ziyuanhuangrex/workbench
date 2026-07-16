@@ -57,4 +57,20 @@ describe('role permission matrix', () => {
     expect(DEVELOPMENT_USER_SEEDS.find((user) => user.username === 'dev-disabled-user')?.status).toBe('DISABLED')
     expect(DEVELOPMENT_USER_SEEDS.find((user) => user.username === 'dev-locked-user')?.status).toBe('LOCKED')
   })
+
+  it('uses valid User.userType values for development test users', () => {
+    const allowedUserTypes = ['INTERNAL', 'EXTERNAL', 'SERVICE']
+
+    expect(DEVELOPMENT_USER_SEEDS).toHaveLength(6)
+    expect(DEVELOPMENT_USER_SEEDS.every((user) => allowedUserTypes.includes(user.userType))).toBe(true)
+    expect(DEVELOPMENT_USER_SEEDS.every((user) => user.userType === 'INTERNAL')).toBe(true)
+    expect(DEVELOPMENT_USER_SEEDS.map((user) => user.userType)).not.toContain('DEVELOPMENT')
+    expect(DEVELOPMENT_USER_SEEDS.find((user) => user.username === 'dev-system-admin')?.status).toBe('ACTIVE')
+    expect(DEVELOPMENT_USER_SEEDS.find((user) => user.username === 'dev-knowledge-admin')?.roleCodes).toEqual([
+      'knowledge-admin',
+    ])
+    expect(DEVELOPMENT_USER_SEEDS.find((user) => user.username === 'dev-knowledge-user')?.roleCodes).toEqual([
+      'knowledge-user',
+    ])
+  })
 })

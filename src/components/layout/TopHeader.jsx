@@ -15,6 +15,8 @@
  * ------------------------------------------------------------------
  */
 
+import DevelopmentIdentitySwitcher from '../development/DevelopmentIdentitySwitcher.jsx'
+
 export default function TopHeader({ activePage, onPageChange }) {
   return (
     <header className="appHeader">
@@ -37,6 +39,7 @@ export default function TopHeader({ activePage, onPageChange }) {
             资料维护
           </button>
         </nav>
+        <DevelopmentIdentitySwitcher />
       </div>
     </header>
   )
