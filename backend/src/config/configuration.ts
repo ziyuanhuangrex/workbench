@@ -1,4 +1,5 @@
 import { ApplicationConfig, loadApplicationConfig } from './application/application.config'
+import { AuthConfig, loadAuthConfig } from './auth/auth.config'
 import { CorsConfig, loadCorsConfig } from './cors/cors.config'
 import { DatabaseConfig, loadDatabaseConfig } from './database/database.config'
 import { loadLoggingConfig, LoggingConfig } from './logging/logging.config'
@@ -15,6 +16,7 @@ export interface BackendConfiguration {
   cors: CorsConfig
   database: DatabaseConfig
   logging: LoggingConfig
+  auth: AuthConfig
   app: BackendAppConfig
 }
 
@@ -24,6 +26,7 @@ export function configuration(): BackendConfiguration {
   const cors = loadCorsConfig(process.env)
   const database = loadDatabaseConfig(process.env)
   const logging = loadLoggingConfig(process.env)
+  const auth = loadAuthConfig(process.env)
 
   return {
     application,
@@ -31,6 +34,7 @@ export function configuration(): BackendConfiguration {
     cors,
     database,
     logging,
+    auth,
     app: {
       ...application,
       ...server,

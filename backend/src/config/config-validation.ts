@@ -1,4 +1,5 @@
 const VALID_LOG_LEVELS = new Set(['error', 'warn', 'log', 'debug', 'verbose'])
+const VALID_AUTH_PROVIDERS = new Set(['development', 'baidu-sso'])
 
 function requireString(value: unknown, fieldName: string): void {
   if (typeof value !== 'string' || !value.trim()) {
@@ -34,6 +35,10 @@ export function validateEnvironment(env: Record<string, unknown>): Record<string
 
   if (env.DATABASE_URL !== undefined && typeof env.DATABASE_URL !== 'string') {
     throw new Error('Invalid configuration: DATABASE_URL must be a string when provided')
+  }
+
+  if (!VALID_AUTH_PROVIDERS.has(String(env.AUTH_PROVIDER ?? 'development'))) {
+    throw new Error('Invalid configuration: AUTH_PROVIDER must be one of development, baidu-sso')
   }
 
   return env

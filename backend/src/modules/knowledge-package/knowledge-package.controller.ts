@@ -7,32 +7,39 @@ import { KnowledgePackageParamDto } from './dto/knowledge-package-param.dto'
 import { ListKnowledgePackagesQueryDto } from './dto/list-knowledge-packages-query.dto'
 import { UpdateKnowledgePackageDto } from './dto/update-knowledge-package.dto'
 import { KnowledgePackageService } from './knowledge-package.service'
+import { PERMISSIONS } from '../authorization/authorization.constants'
+import { RequirePermissions } from '../authorization/decorators/require-permissions.decorator'
 
 @Controller('knowledge-packages')
 export class KnowledgePackageController {
   constructor(private readonly knowledgePackageService: KnowledgePackageService) {}
 
   @Get()
+  @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.READ] })
   list(@Query() query: ListKnowledgePackagesQueryDto): Promise<PaginatedResponse<KnowledgePackage>> {
     return this.knowledgePackageService.list(query)
   }
 
   @Get(':id')
+  @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.READ] })
   findById(@Param() params: KnowledgePackageParamDto): Promise<KnowledgePackage> {
     return this.knowledgePackageService.findById(params.id)
   }
 
   @Post()
+  @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.CREATE] })
   create(@Body() dto: CreateKnowledgePackageDto): Promise<KnowledgePackage> {
     return this.knowledgePackageService.create(dto)
   }
 
   @Put(':id')
+  @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.UPDATE] })
   update(@Param() params: KnowledgePackageParamDto, @Body() dto: UpdateKnowledgePackageDto): Promise<KnowledgePackage> {
     return this.knowledgePackageService.update(params.id, dto)
   }
 
   @Delete(':id')
+  @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.DELETE] })
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param() params: KnowledgePackageParamDto, @Query() query: DeleteKnowledgePackageQueryDto): Promise<void> {
     await this.knowledgePackageService.delete(params.id, query.version)

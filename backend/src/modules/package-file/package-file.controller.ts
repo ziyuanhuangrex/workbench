@@ -8,37 +8,45 @@ import { PackageFileParamDto } from './dto/package-file-param.dto'
 import { ReorderPackageFileDto } from './dto/reorder-package-file.dto'
 import { UpdatePackageFileDto } from './dto/update-package-file.dto'
 import { PackageFileService } from './package-file.service'
+import { PERMISSIONS } from '../authorization/authorization.constants'
+import { RequirePermissions } from '../authorization/decorators/require-permissions.decorator'
 
 @Controller('package-files')
 export class PackageFileController {
   constructor(private readonly packageFileService: PackageFileService) {}
 
   @Get()
+  @RequirePermissions({ permissions: [PERMISSIONS.PACKAGE_FILE.READ] })
   list(@Query() query: ListPackageFilesQueryDto): Promise<PaginatedResponse<PackageFile>> {
     return this.packageFileService.list(query)
   }
 
   @Get(':id')
+  @RequirePermissions({ permissions: [PERMISSIONS.PACKAGE_FILE.READ] })
   findById(@Param() params: PackageFileParamDto): Promise<PackageFile> {
     return this.packageFileService.findById(params.id)
   }
 
   @Post()
+  @RequirePermissions({ permissions: [PERMISSIONS.PACKAGE_FILE.CREATE] })
   create(@Body() dto: CreatePackageFileDto): Promise<PackageFile> {
     return this.packageFileService.create(dto)
   }
 
   @Put(':id')
+  @RequirePermissions({ permissions: [PERMISSIONS.PACKAGE_FILE.UPDATE] })
   update(@Param() params: PackageFileParamDto, @Body() dto: UpdatePackageFileDto): Promise<PackageFile> {
     return this.packageFileService.update(params.id, dto)
   }
 
   @Patch(':id/sort-order')
+  @RequirePermissions({ permissions: [PERMISSIONS.PACKAGE_FILE.UPDATE] })
   reorder(@Param() params: PackageFileParamDto, @Body() dto: ReorderPackageFileDto): Promise<PackageFile> {
     return this.packageFileService.reorder(params.id, dto)
   }
 
   @Delete(':id')
+  @RequirePermissions({ permissions: [PERMISSIONS.PACKAGE_FILE.DELETE] })
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param() params: PackageFileParamDto, @Query() query: DeletePackageFileQueryDto): Promise<void> {
     await this.packageFileService.delete(params.id, query.version)

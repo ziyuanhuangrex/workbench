@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import type { ApplicationConfig } from './application/application.config'
+import type { AuthConfig } from './auth/auth.config'
 import type { CorsConfig } from './cors/cors.config'
 import type { DatabaseConfig } from './database/database.config'
 import type { LoggingConfig } from './logging/logging.config'
@@ -33,5 +34,9 @@ export class AppConfigService {
 
   get logging(): LoggingConfig {
     return this.configService.get('logging', { infer: true })
+  }
+
+  get auth(): AuthConfig {
+    return this.configService.get('auth', { infer: true })
   }
 }

@@ -165,12 +165,130 @@ model Department {
   version     Int          @default(1)
   parent      Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
   children    Department[] @relation("DepartmentHierarchy")
+  users       User[]
 
   @@index([parentId, deletedAt, sortOrder])
   @@index([deletedAt, isEnabled])
   @@index([path])
   @@index([deletedAt, createdAt])
   @@map("departments")
+}
+
+model User {
+  id             String      @id @default(uuid()) @db.Uuid
+  externalId     String?     @unique @db.VarChar(128)
+  username       String      @unique @db.VarChar(128)
+  displayName    String      @db.VarChar(128)
+  email          String?     @unique @db.VarChar(255)
+  phone          String?     @db.VarChar(32)
+  employeeNumber String?     @unique @db.VarChar(64)
+  departmentId   String?     @db.Uuid
+  userType       String      @default("INTERNAL") @db.VarChar(32)
+  status         String      @default("ACTIVE") @db.VarChar(32)
+  isSystem       Boolean     @default(false)
+  lastLoginAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  deletedAt      DateTime?
+  version        Int         @default(1)
+  department     Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  userRoles      UserRole[]
+
+  @@index([departmentId, deletedAt])
+  @@index([deletedAt, status])
+  @@index([deletedAt, userType])
+  @@index([deletedAt, createdAt])
+  @@map("users")
+}
+
+model Role {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique @db.VarChar(64)
+  name        String    @db.VarChar(128)
+  description String?   @db.VarChar(1000)
+  roleType    String    @default("CUSTOM") @db.VarChar(32)
+  isSystem    Boolean   @default(false)
+  isEnabled   Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  version     Int       @default(1)
+  rolePermissions RolePermission[]
+  userRoles   UserRole[]
+
+  @@index([deletedAt, isEnabled])
+  @@index([deletedAt, roleType])
+  @@index([deletedAt, sortOrder])
+  @@index([deletedAt, createdAt])
+  @@map("roles")
+}
+
+model UserRole {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  roleId    String    @db.Uuid
+  assignedBy String   @db.VarChar(128)
+  note      String?   @db.VarChar(1000)
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  version   Int       @default(1)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role      Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@index([userId, deletedAt, createdAt])
+  @@index([roleId, deletedAt])
+  @@index([deletedAt, expiresAt])
+  @@index([deletedAt, createdAt])
+  @@map("user_roles")
+}
+
+model Permission {
+  id             String    @id @default(uuid()) @db.Uuid
+  code           String    @unique @db.VarChar(128)
+  name           String    @db.VarChar(128)
+  description    String?   @db.VarChar(1000)
+  module         String    @db.VarChar(64)
+  action         String    @db.VarChar(64)
+  scope          String    @default("GLOBAL") @db.VarChar(32)
+  permissionType String    @default("API") @db.VarChar(32)
+  isSystem       Boolean   @default(false)
+  isEnabled      Boolean   @default(true)
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+  version        Int       @default(1)
+  rolePermissions RolePermission[]
+
+  @@unique([module, action])
+  @@index([deletedAt, module])
+  @@index([deletedAt, permissionType])
+  @@index([deletedAt, scope])
+  @@index([deletedAt, isEnabled])
+  @@index([deletedAt, sortOrder])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String     @id @default(uuid()) @db.Uuid
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  grantedBy    String     @db.VarChar(128)
+  note         String?    @db.VarChar(1000)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+  version      Int        @default(1)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@index([roleId, deletedAt])
+  @@index([permissionId, deletedAt])
+  @@index([deletedAt, createdAt])
+  @@map("role_permissions")
 }
 
 model FileAsset {
