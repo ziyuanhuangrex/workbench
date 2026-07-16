@@ -23,7 +23,7 @@
  * ------------------------------------------------------------------
  */
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import AuthProvider from './auth/AuthProvider.jsx'
 import { AUTH_STATUS, useAuth } from './auth/AuthContext.jsx'
@@ -35,7 +35,9 @@ import { ConfirmDialogProvider, useConfirmDialog } from './hooks/useConfirmDialo
 import MaintenancePage from './pages/MaintenancePage.jsx'
 import WorkbenchPage from './pages/WorkbenchPage.jsx'
 import { documentService } from './services/documentService.js'
+import { knowledgePackageDetailService } from './services/knowledgePackageDetailService.js'
 import { recommendationService } from './services/recommendationService.js'
+import { searchService } from './services/searchService.js'
 import { handleOpenDocument } from './utils/documentViewUtils.js'
 import { addRecentUsage, clearRecentUsage, getRecentUsage } from './utils/recentUsage.js'
 import { createRecentFileItem, createRecentPackageItem } from './utils/recentUsageUtils.js'
@@ -47,6 +49,7 @@ const productCategories = initialWorkbenchData.productCategories
 const ipsItems = initialWorkbenchData.ipsItems
 const workflowStages = initialWorkbenchData.workflowStages
 const workflowTasks = initialWorkbenchData.workflowTasks
+const SEARCH_PAGE_SIZE = 20
 
 function loadInitialWorkbenchData() {
   try {
@@ -97,6 +100,20 @@ function App() {
   const [recentUsage, setRecentUsage] = useState(() => getRecentUsage())
   const [focusedPackageId, setFocusedPackageId] = useState(null)
   const [query, setQuery] = useState('')
+  const [searchPage, setSearchPage] = useState(1)
+  const [searchReloadKey, setSearchReloadKey] = useState(0)
+  const searchRequestSeq = useRef(0)
+  const [searchState, setSearchState] = useState({
+    status: 'idle',
+    items: [],
+    error: null,
+    pagination: {
+      page: 1,
+      pageSize: SEARCH_PAGE_SIZE,
+      total: 0,
+      totalPages: 0,
+    },
+  })
   const [aiOpen, setAiOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [chatMessages, setChatMessages] = useState([
@@ -145,25 +162,78 @@ function App() {
   const resultState = useMemo(() => {
     if (dataError) return { items: [], error: dataError }
 
-    try {
-      return {
-        items: documentService.getKnowledgePackages(activeFilters),
-        error: null,
-      }
-    } catch (error) {
-      return {
-        items: [],
-        error,
-      }
+    return {
+      items: searchState.items,
+      error: searchState.error,
     }
-  }, [activeFilters, dataError, managedPackages])
+  }, [dataError, searchState])
 
   const activeResults = resultState.items
-  const currentDataError = dataError ?? resultState.error
+  const currentDataError = dataError
   const aiRecommendation = useMemo(
     () => recommendationService.getRecommendations(query),
     [managedPackages, query],
   )
+
+  useEffect(() => {
+    setSearchPage(1)
+  }, [activeScene, activeIps, activeProduct, activeWorkflowStage, activeWorkflowTask, query])
+
+  useEffect(() => {
+    if (searchService.isApiMode() && auth.status !== AUTH_STATUS.AUTHENTICATED) {
+      setSearchState((current) => ({
+        ...current,
+        status: auth.status === AUTH_STATUS.FORBIDDEN ? 'forbidden' : auth.status,
+        items: [],
+        error: auth.error,
+        pagination: {
+          page: 1,
+          pageSize: SEARCH_PAGE_SIZE,
+          total: 0,
+          totalPages: 0,
+        },
+      }))
+      return
+    }
+
+    const requestSeq = searchRequestSeq.current + 1
+    searchRequestSeq.current = requestSeq
+
+    setSearchState((current) => ({
+      ...current,
+      status: 'loading',
+      error: null,
+    }))
+
+    void searchService
+      .searchKnowledgePackages(activeFilters, {
+        page: searchPage,
+        pageSize: SEARCH_PAGE_SIZE,
+      })
+      .then((result) => {
+        if (searchRequestSeq.current !== requestSeq) return
+        setSearchState({
+          status: result.items.length > 0 ? 'success' : 'empty',
+          items: result.items,
+          error: null,
+          pagination: result.pagination,
+        })
+      })
+      .catch((error) => {
+        if (searchRequestSeq.current !== requestSeq) return
+        setSearchState({
+          status: getSearchStatusFromError(error),
+          items: [],
+          error,
+          pagination: {
+            page: searchPage,
+            pageSize: SEARCH_PAGE_SIZE,
+            total: 0,
+            totalPages: 0,
+          },
+        })
+      })
+  }, [activeFilters, auth.error, auth.status, auth.currentUser?.id, managedPackages, searchPage, searchReloadKey])
 
   function handleSceneClick(scene) {
     setActiveScene((current) => (current?.id === scene.id ? null : scene))
@@ -239,6 +309,10 @@ function App() {
 
   function handlePackageUse(packageItem) {
     setRecentUsage(addRecentUsage(createRecentPackageItem(packageItem)))
+  }
+
+  function handleLoadPackageDetail(packageItem) {
+    return knowledgePackageDetailService.getKnowledgePackageDetail(packageItem?.id)
   }
 
   function handleDocumentUse(packageItem, documentItem) {
@@ -370,6 +444,9 @@ function App() {
           activeWorkflowTask={activeWorkflowTask}
           activeResults={activeResults}
           dataError={currentDataError}
+          searchStatus={searchState.status}
+          searchError={resultState.error}
+          pagination={searchState.pagination}
           aiRecommendation={aiRecommendation}
           query={query}
           onQueryChange={setQuery}
@@ -396,9 +473,13 @@ function App() {
           recentUsage={recentUsage}
           focusedPackageId={focusedPackageId}
           onPackageUse={handlePackageUse}
+          onLoadPackageDetail={handleLoadPackageDetail}
+          detailReloadKey={`${auth.status}:${auth.currentUser?.id ?? ''}`}
           onOpenDocument={handleOpenPackageDocument}
           onRecentUsageClick={handleRecentUsageClick}
           onClearRecentUsage={handleClearRecentUsage}
+          onPageChange={setSearchPage}
+          onReloadSearch={() => setSearchReloadKey((current) => current + 1)}
         />
       )}
 
@@ -431,4 +512,11 @@ function getAuthStateTitle(status) {
   if (status === AUTH_STATUS.UNAUTHORIZED) return '身份验证失败'
   if (status === AUTH_STATUS.FORBIDDEN) return '当前开发账号不可用'
   return '后端服务暂不可用'
+}
+
+function getSearchStatusFromError(error) {
+  if (error?.status === 401 || error?.name === 'ApiUnauthorizedError') return 'unauthorized'
+  if (error?.status === 403 || error?.name === 'ApiForbiddenError') return 'forbidden'
+  if (error?.name === 'ApiNetworkError') return 'network-error'
+  return 'error'
 }

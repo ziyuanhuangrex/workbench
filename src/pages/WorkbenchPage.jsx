@@ -40,6 +40,9 @@ export default function WorkbenchPage({
   activeWorkflowTask,
   activeResults,
   dataError,
+  searchStatus,
+  searchError,
+  pagination,
   aiRecommendation,
   query,
   onQueryChange,
@@ -66,9 +69,13 @@ export default function WorkbenchPage({
   recentUsage,
   focusedPackageId,
   onPackageUse,
+  onLoadPackageDetail,
+  detailReloadKey,
   onOpenDocument,
   onRecentUsageClick,
   onClearRecentUsage,
+  onPageChange,
+  onReloadSearch,
 }) {
   return (
     <section className="mainPanel">
@@ -120,7 +127,7 @@ export default function WorkbenchPage({
       <MetricBar
         productCount={totalProductCount}
         workflowStageCount={workflowStages.length}
-        stageEntryCount={activeResults.length}
+        stageEntryCount={pagination?.total ?? activeResults.length}
       />
 
       <section className="filterLayoutGrid">
@@ -154,12 +161,19 @@ export default function WorkbenchPage({
         activeWorkflowTask={activeWorkflowTask}
         activeResults={activeResults}
         dataError={dataError}
+        searchStatus={searchStatus}
+        searchError={searchError}
+        pagination={pagination}
         hasAnyFilter={hasAnyFilter}
         query={query}
         focusedPackageId={focusedPackageId}
         onPackageUse={onPackageUse}
+        onLoadPackageDetail={onLoadPackageDetail}
+        detailReloadKey={detailReloadKey}
         onOpenDocument={onOpenDocument}
         onClearFilters={onClearAllFilters}
+        onPageChange={onPageChange}
+        onReloadSearch={onReloadSearch}
       />
     </section>
   )

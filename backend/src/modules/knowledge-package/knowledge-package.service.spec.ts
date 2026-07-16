@@ -2,7 +2,7 @@ import { HttpStatus } from '@nestjs/common'
 import { BusinessScene, BusinessStage, KnowledgePackage, MaterialType, Product } from '@prisma/client'
 import { ERROR_CODES } from '../../common/constants/error-codes'
 import { BusinessException } from '../../common/exceptions/business.exception'
-import { KnowledgePackageRepository } from './knowledge-package.repository'
+import { KnowledgePackageDetailRecord, KnowledgePackageRepository } from './knowledge-package.repository'
 import { KnowledgePackageService } from './knowledge-package.service'
 
 const relationIds = {
@@ -49,6 +49,66 @@ function createRelation(): BusinessScene & BusinessStage & Product & MaterialTyp
   }
 }
 
+function createPackageDetailRecord(overrides: Partial<KnowledgePackageDetailRecord> = {}): KnowledgePackageDetailRecord {
+  const now = new Date('2026-07-15T00:00:00.000Z')
+
+  return {
+    id: '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e',
+    code: 'qianfan-solution-package',
+    name: '千帆方案知识包',
+    description: '千帆方案材料集合',
+    owner: '解决方案组',
+    status: 'ACTIVE',
+    sortOrder: 10,
+    isEnabled: true,
+    createdAt: now,
+    updatedAt: now,
+    version: 1,
+    businessScene: { id: relationIds.businessSceneId, code: 'rd', name: '研发域' },
+    businessStage: { id: relationIds.businessStageId, code: 'solution', name: '方案设计' },
+    product: { id: relationIds.productId, code: 'qianfan', name: '千帆', category: 'AI引擎' },
+    materialType: { id: relationIds.materialTypeId, code: 'ppt', name: '方案PPT' },
+    packageFiles: [
+      {
+        id: '5e2b6c25-022e-4755-abd4-e1935e4aa501',
+        displayName: '千帆方案PPT',
+        sortOrder: 2,
+        isRequired: true,
+        note: '售前使用',
+        createdAt: now,
+        fileAsset: {
+          id: 'b17f19b7-f13a-48a0-b63e-e7bfc687f8d6',
+          name: '千帆方案PPT',
+          originalFilename: 'qianfan.pptx',
+          extension: 'pptx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          size: 2048,
+          status: 'ACTIVE',
+          isEnabled: true,
+          description: '客户汇报材料',
+          owner: '解决方案组',
+          updatedAt: now,
+          versions: [
+            {
+              id: '91b30f02-eea3-49ab-bf1c-3a40240b32e3',
+              versionNumber: 3,
+              originalFilename: 'qianfan-v3.pptx',
+              extension: 'pptx',
+              mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+              size: BigInt('9007199254740993'),
+              checksum: null,
+              changeLog: '更新行业案例',
+              createdBy: 'dev-system-admin',
+              createdAt: now,
+            },
+          ],
+        },
+      },
+    ],
+    ...overrides,
+  }
+}
+
 describe('KnowledgePackageService', () => {
   let repository: jest.Mocked<KnowledgePackageRepository>
   let service: KnowledgePackageService
@@ -58,6 +118,7 @@ describe('KnowledgePackageService', () => {
       count: jest.fn(),
       findMany: jest.fn(),
       findActiveById: jest.fn(),
+      findActiveDetailById: jest.fn(),
       findByCode: jest.fn(),
       findActiveBusinessSceneById: jest.fn(),
       findActiveBusinessStageById: jest.fn(),
@@ -284,5 +345,51 @@ describe('KnowledgePackageService', () => {
       expect(error).toBeInstanceOf(BusinessException)
       expect((error as BusinessException).getStatus()).toBe(HttpStatus.NOT_FOUND)
     }
+  })
+
+  it('returns knowledge package detail with relation summaries, file count and string sizes', async () => {
+    const detailRecord = createPackageDetailRecord()
+    repository.findActiveDetailById.mockResolvedValue(detailRecord)
+
+    const result = await service.findDetailById(detailRecord.id)
+
+    expect(result.businessScene).toEqual({ id: relationIds.businessSceneId, code: 'rd', name: '研发域' })
+    expect(result.businessStage).toEqual({ id: relationIds.businessStageId, code: 'solution', name: '方案设计' })
+    expect(result.product).toEqual({ id: relationIds.productId, code: 'qianfan', name: '千帆', category: 'AI引擎' })
+    expect(result.materialType).toEqual({ id: relationIds.materialTypeId, code: 'ppt', name: '方案PPT' })
+    expect(result.fileCount).toBe(1)
+    expect(result.files[0].fileAsset.size).toBe('2048')
+    expect(result.files[0].currentVersion?.size).toBe('9007199254740993')
+    expect(result.files[0].currentVersion?.changeLog).toBe('更新行业案例')
+    expect(repository.findActiveDetailById).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns currentVersion null safely when a file asset has no current version', async () => {
+    const detailRecord = createPackageDetailRecord({
+      packageFiles: [
+        {
+          ...createPackageDetailRecord().packageFiles[0],
+          fileAsset: {
+            ...createPackageDetailRecord().packageFiles[0].fileAsset,
+            versions: [],
+          },
+        },
+      ],
+    })
+    repository.findActiveDetailById.mockResolvedValue(detailRecord)
+
+    const result = await service.findDetailById(detailRecord.id)
+
+    expect(result.files[0].currentVersion).toBeNull()
+    expect(result.fileCount).toBe(1)
+  })
+
+  it('returns not found for missing or soft deleted detail', async () => {
+    repository.findActiveDetailById.mockResolvedValue(null)
+
+    await expect(service.findDetailById('6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e')).rejects.toMatchObject({
+      code: ERROR_CODES.NOT_FOUND,
+      message: 'Knowledge package not found',
+    })
   })
 })

@@ -2278,6 +2278,36 @@ h2 {
   display:grid
 }
 
+.packageDetailStatus,.packageDocumentEmpty {
+  color:#607089;
+  background:#f8fafc;
+  border:1px solid #e4eaf3;
+  border-radius:8px;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:44px;
+  padding:10px 12px;
+  font-size:13px;
+  display:flex
+}
+
+.packageDetailStatus.warning {
+  color:#8a5a00;
+  background:#fff8e8;
+  border-color:#f4dfad
+}
+
+.packageDetailStatus button {
+  color:#fff;
+  white-space:nowrap;
+  background:#2f7df0;
+  border:0;
+  border-radius:8px;
+  min-height:30px;
+  padding:0 10px
+}
+
 .packageDocumentItem strong,.packageDocumentItem span {
   display:block
 }
@@ -2576,6 +2606,63 @@ h2 {
   color:#fff;
   min-height:38px;
   padding:0 16px
+}
+
+.resultLoading {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:12px 0;
+  padding:12px 14px;
+  color:#4f5f7a;
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:8px
+}
+
+.resultLoading span {
+  width:14px;
+  height:14px;
+  border:2px solid #cbd5e1;
+  border-top-color:#2f7df0;
+  border-radius:999px;
+  animation:spin .8s linear infinite
+}
+
+.resultLoading p {
+  margin:0;
+  font-size:14px
+}
+
+.resultPagination {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:12px;
+  margin-top:16px;
+  color:#64748b;
+  font-size:14px
+}
+
+.resultPagination button {
+  min-height:34px;
+  border:1px solid #d7deea;
+  border-radius:8px;
+  padding:0 12px;
+  background:#fff;
+  color:#1f2a44
+}
+
+.resultPagination button:disabled {
+  cursor:not-allowed;
+  color:#94a3b8;
+  background:#f8fafc
+}
+
+@keyframes spin {
+  to {
+    transform:rotate(360deg)
+  }
 }
 
 @media (width<=1100px) {

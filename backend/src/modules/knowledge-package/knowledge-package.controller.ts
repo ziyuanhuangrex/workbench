@@ -6,7 +6,7 @@ import { DeleteKnowledgePackageQueryDto } from './dto/delete-knowledge-package-q
 import { KnowledgePackageParamDto } from './dto/knowledge-package-param.dto'
 import { ListKnowledgePackagesQueryDto } from './dto/list-knowledge-packages-query.dto'
 import { UpdateKnowledgePackageDto } from './dto/update-knowledge-package.dto'
-import { KnowledgePackageService } from './knowledge-package.service'
+import { KnowledgePackageDetailResponse, KnowledgePackageService } from './knowledge-package.service'
 import { PERMISSIONS } from '../authorization/authorization.constants'
 import { RequirePermissions } from '../authorization/decorators/require-permissions.decorator'
 
@@ -22,8 +22,8 @@ export class KnowledgePackageController {
 
   @Get(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.READ] })
-  findById(@Param() params: KnowledgePackageParamDto): Promise<KnowledgePackage> {
-    return this.knowledgePackageService.findById(params.id)
+  findById(@Param() params: KnowledgePackageParamDto): Promise<KnowledgePackageDetailResponse> {
+    return this.knowledgePackageService.findDetailById(params.id)
   }
 
   @Post()

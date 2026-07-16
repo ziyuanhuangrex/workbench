@@ -7,7 +7,71 @@ import { BackendLoggerService } from '../../infrastructure/logger/backend-logger
 import { CreateKnowledgePackageDto } from './dto/create-knowledge-package.dto'
 import { ListKnowledgePackagesQueryDto } from './dto/list-knowledge-packages-query.dto'
 import { UpdateKnowledgePackageDto } from './dto/update-knowledge-package.dto'
-import { KnowledgePackageRepository } from './knowledge-package.repository'
+import { KnowledgePackageDetailRecord, KnowledgePackageRepository } from './knowledge-package.repository'
+
+interface SummaryResponse {
+  id: string
+  code: string
+  name: string
+}
+
+interface ProductSummaryResponse extends SummaryResponse {
+  category: string
+}
+
+interface KnowledgePackageDetailFileResponse {
+  packageFileId: string
+  displayName: string | null
+  sortOrder: number
+  isRequired: boolean
+  note: string | null
+  createdAt: Date
+  fileAsset: {
+    id: string
+    name: string
+    originalFilename: string
+    extension: string
+    mimeType: string
+    size: string
+    status: string
+    isEnabled: boolean
+    description: string | null
+    owner: string
+    updatedAt: Date
+  }
+  currentVersion: {
+    id: string
+    versionNumber: number
+    originalFilename: string
+    extension: string
+    mimeType: string
+    size: string
+    checksum: string | null
+    changeLog: string | null
+    createdBy: string
+    createdAt: Date
+  } | null
+}
+
+export interface KnowledgePackageDetailResponse {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  owner: string
+  status: string
+  sortOrder: number
+  isEnabled: boolean
+  createdAt: Date
+  updatedAt: Date
+  version: number
+  businessScene: SummaryResponse
+  businessStage: SummaryResponse
+  product: ProductSummaryResponse
+  materialType: SummaryResponse
+  files: KnowledgePackageDetailFileResponse[]
+  fileCount: number
+}
 
 @Injectable()
 export class KnowledgePackageService {
@@ -39,6 +103,16 @@ export class KnowledgePackageService {
     }
 
     return knowledgePackage
+  }
+
+  async findDetailById(id: string): Promise<KnowledgePackageDetailResponse> {
+    const knowledgePackage = await this.knowledgePackageRepository.findActiveDetailById(id)
+
+    if (!knowledgePackage) {
+      throw this.notFoundException(id)
+    }
+
+    return this.toDetailResponse(knowledgePackage)
   }
 
   async create(dto: CreateKnowledgePackageDto): Promise<KnowledgePackage> {
@@ -212,6 +286,68 @@ export class KnowledgePackageService {
     ]
 
     return where
+  }
+
+  private toDetailResponse(record: KnowledgePackageDetailRecord): KnowledgePackageDetailResponse {
+    const files = record.packageFiles.map((packageFile) => {
+      const currentVersion = packageFile.fileAsset.versions[0] ?? null
+
+      return {
+        packageFileId: packageFile.id,
+        displayName: packageFile.displayName,
+        sortOrder: packageFile.sortOrder,
+        isRequired: packageFile.isRequired,
+        note: packageFile.note,
+        createdAt: packageFile.createdAt,
+        fileAsset: {
+          id: packageFile.fileAsset.id,
+          name: packageFile.fileAsset.name,
+          originalFilename: packageFile.fileAsset.originalFilename,
+          extension: packageFile.fileAsset.extension,
+          mimeType: packageFile.fileAsset.mimeType,
+          size: packageFile.fileAsset.size.toString(),
+          status: packageFile.fileAsset.status,
+          isEnabled: packageFile.fileAsset.isEnabled,
+          description: packageFile.fileAsset.description,
+          owner: packageFile.fileAsset.owner,
+          updatedAt: packageFile.fileAsset.updatedAt,
+        },
+        currentVersion: currentVersion
+          ? {
+              id: currentVersion.id,
+              versionNumber: currentVersion.versionNumber,
+              originalFilename: currentVersion.originalFilename,
+              extension: currentVersion.extension,
+              mimeType: currentVersion.mimeType,
+              size: currentVersion.size.toString(),
+              checksum: currentVersion.checksum,
+              changeLog: currentVersion.changeLog,
+              createdBy: currentVersion.createdBy,
+              createdAt: currentVersion.createdAt,
+            }
+          : null,
+      }
+    })
+
+    return {
+      id: record.id,
+      code: record.code,
+      name: record.name,
+      description: record.description,
+      owner: record.owner,
+      status: record.status,
+      sortOrder: record.sortOrder,
+      isEnabled: record.isEnabled,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+      version: record.version,
+      businessScene: record.businessScene,
+      businessStage: record.businessStage,
+      product: record.product,
+      materialType: record.materialType,
+      files,
+      fileCount: files.length,
+    }
   }
 
   private async ensureCodeIsAvailable(code: string, currentId?: string): Promise<void> {

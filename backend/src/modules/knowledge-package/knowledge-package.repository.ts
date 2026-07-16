@@ -2,6 +2,114 @@ import { Injectable } from '@nestjs/common'
 import { BusinessScene, BusinessStage, KnowledgePackage, MaterialType, Prisma, Product } from '@prisma/client'
 import { DatabaseService } from '../../infrastructure/database/database.service'
 
+export const knowledgePackageDetailSelect = {
+  id: true,
+  code: true,
+  name: true,
+  description: true,
+  owner: true,
+  status: true,
+  sortOrder: true,
+  isEnabled: true,
+  createdAt: true,
+  updatedAt: true,
+  version: true,
+  businessScene: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+    },
+  },
+  businessStage: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+    },
+  },
+  product: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      category: true,
+    },
+  },
+  materialType: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+    },
+  },
+  packageFiles: {
+    where: {
+      deletedAt: null,
+      fileAsset: {
+        deletedAt: null,
+      },
+    },
+    orderBy: [
+      {
+        sortOrder: 'asc',
+      },
+      {
+        createdAt: 'asc',
+      },
+    ],
+    select: {
+      id: true,
+      displayName: true,
+      sortOrder: true,
+      isRequired: true,
+      note: true,
+      createdAt: true,
+      fileAsset: {
+        select: {
+          id: true,
+          name: true,
+          originalFilename: true,
+          extension: true,
+          mimeType: true,
+          size: true,
+          status: true,
+          isEnabled: true,
+          description: true,
+          owner: true,
+          updatedAt: true,
+          versions: {
+            where: {
+              deletedAt: null,
+              isCurrent: true,
+            },
+            take: 1,
+            orderBy: {
+              createdAt: 'desc',
+            },
+            select: {
+              id: true,
+              versionNumber: true,
+              originalFilename: true,
+              extension: true,
+              mimeType: true,
+              size: true,
+              checksum: true,
+              changeLog: true,
+              createdBy: true,
+              createdAt: true,
+            },
+          },
+        },
+      },
+    },
+  },
+} satisfies Prisma.KnowledgePackageSelect
+
+export type KnowledgePackageDetailRecord = Prisma.KnowledgePackageGetPayload<{
+  select: typeof knowledgePackageDetailSelect
+}>
+
 @Injectable()
 export class KnowledgePackageRepository {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -25,6 +133,16 @@ export class KnowledgePackageRepository {
         id,
         deletedAt: null,
       },
+    })
+  }
+
+  async findActiveDetailById(id: string): Promise<KnowledgePackageDetailRecord | null> {
+    return this.databaseService.knowledgePackage.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+      },
+      select: knowledgePackageDetailSelect,
     })
   }
 

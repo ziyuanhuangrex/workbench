@@ -4,11 +4,12 @@
  * Module      : Repository Layer
  * Description : 预留内网 API 知识包仓储实现。
  * Responsibilities :
- *   - 提供与本地知识包仓储一致的方法签名。
+ *   - 提供知识包详情只读 API 访问方法。
  *   - 在未配置 API 时明确返回未启用错误。
  *   - 不影响当前 local 数据源路径。
  *
  * Dependencies :
+ *   - apiClient
  *   - repositoryError
  *
  * Future :
@@ -20,6 +21,8 @@
  */
 
 import { REPOSITORY_ERROR_CODES, repositoryFailure } from '../../errors/repositoryError.js'
+import { ApiRequestError } from '../../api/apiErrors.js'
+import { apiClient } from '../../services/apiClient.js'
 
 function notConfigured() {
   return repositoryFailure(REPOSITORY_ERROR_CODES.API_NOT_CONFIGURED, 'API repository is not configured')
@@ -28,6 +31,9 @@ function notConfigured() {
 export const apiKnowledgePackageRepository = {
   getAll() { return [] },
   getById() { return null },
+  getKnowledgePackageDetail(id) {
+    return getKnowledgePackageDetail(id)
+  },
   create() { return notConfigured() },
   update() { return notConfigured() },
   delete() { return notConfigured() },
@@ -39,4 +45,24 @@ export const apiKnowledgePackageRepository = {
   deleteFile() { return notConfigured() },
   reset() { return [] },
   subscribe() { return () => {} },
+}
+
+export function createKnowledgePackageApiRepository({ client = apiClient } = {}) {
+  return {
+    getKnowledgePackageDetail(id) {
+      return getKnowledgePackageDetail(id, client)
+    },
+  }
+}
+
+export function getKnowledgePackageDetail(id, client = apiClient) {
+  const normalizedId = String(id ?? '').trim()
+
+  if (!normalizedId) {
+    throw new ApiRequestError('Knowledge package id is required', {
+      code: 'INVALID_KNOWLEDGE_PACKAGE_ID',
+    })
+  }
+
+  return client.get(`/knowledge-packages/${encodeURIComponent(normalizedId)}`)
 }
