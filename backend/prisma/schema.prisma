@@ -8,16 +8,16 @@ datasource db {
 }
 
 model BusinessScene {
-  id          String    @id @default(uuid()) @db.Uuid
-  code        String    @unique @db.VarChar(64)
-  name        String    @db.VarChar(120)
-  description String?   @db.VarChar(500)
-  sortOrder   Int       @default(0)
-  isEnabled   Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id          String             @id @default(uuid()) @db.Uuid
+  code        String             @unique @db.VarChar(64)
+  name        String             @db.VarChar(120)
+  description String?            @db.VarChar(500)
+  sortOrder   Int                @default(0)
+  isEnabled   Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
   deletedAt   DateTime?
-  version     Int       @default(1)
+  version     Int                @default(1)
   packages    KnowledgePackage[]
 
   @@index([deletedAt, sortOrder])
@@ -25,16 +25,16 @@ model BusinessScene {
 }
 
 model BusinessStage {
-  id          String    @id @default(uuid()) @db.Uuid
-  code        String    @unique @db.VarChar(64)
-  name        String    @db.VarChar(120)
-  description String?   @db.VarChar(500)
-  sortOrder   Int       @default(0)
-  isEnabled   Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id          String             @id @default(uuid()) @db.Uuid
+  code        String             @unique @db.VarChar(64)
+  name        String             @db.VarChar(120)
+  description String?            @db.VarChar(500)
+  sortOrder   Int                @default(0)
+  isEnabled   Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
   deletedAt   DateTime?
-  version     Int       @default(1)
+  version     Int                @default(1)
   packages    KnowledgePackage[]
 
   @@index([deletedAt, sortOrder])
@@ -43,16 +43,16 @@ model BusinessStage {
 }
 
 model MaterialType {
-  id          String    @id @default(uuid()) @db.Uuid
-  code        String    @unique @db.VarChar(64)
-  name        String    @db.VarChar(120)
-  description String?   @db.VarChar(500)
-  sortOrder   Int       @default(0)
-  isEnabled   Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id          String             @id @default(uuid()) @db.Uuid
+  code        String             @unique @db.VarChar(64)
+  name        String             @db.VarChar(120)
+  description String?            @db.VarChar(500)
+  sortOrder   Int                @default(0)
+  isEnabled   Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
   deletedAt   DateTime?
-  version     Int       @default(1)
+  version     Int                @default(1)
   packages    KnowledgePackage[]
 
   @@index([deletedAt, sortOrder])
@@ -61,17 +61,17 @@ model MaterialType {
 }
 
 model Product {
-  id          String    @id @default(uuid()) @db.Uuid
-  code        String    @unique @db.VarChar(64)
-  name        String    @db.VarChar(120)
-  category    String    @db.VarChar(64)
-  description String?   @db.VarChar(500)
-  sortOrder   Int       @default(0)
-  isEnabled   Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id          String             @id @default(uuid()) @db.Uuid
+  code        String             @unique @db.VarChar(64)
+  name        String             @db.VarChar(120)
+  category    String             @db.VarChar(64)
+  description String?            @db.VarChar(500)
+  sortOrder   Int                @default(0)
+  isEnabled   Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
   deletedAt   DateTime?
-  version     Int       @default(1)
+  version     Int                @default(1)
   packages    KnowledgePackage[]
 
   @@index([deletedAt, sortOrder])
@@ -202,20 +202,20 @@ model User {
 }
 
 model Role {
-  id          String    @id @default(uuid()) @db.Uuid
-  code        String    @unique @db.VarChar(64)
-  name        String    @db.VarChar(128)
-  description String?   @db.VarChar(1000)
-  roleType    String    @default("CUSTOM") @db.VarChar(32)
-  isSystem    Boolean   @default(false)
-  isEnabled   Boolean   @default(true)
-  sortOrder   Int       @default(0)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  deletedAt   DateTime?
-  version     Int       @default(1)
+  id              String           @id @default(uuid()) @db.Uuid
+  code            String           @unique @db.VarChar(64)
+  name            String           @db.VarChar(128)
+  description     String?          @db.VarChar(1000)
+  roleType        String           @default("CUSTOM") @db.VarChar(32)
+  isSystem        Boolean          @default(false)
+  isEnabled       Boolean          @default(true)
+  sortOrder       Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+  version         Int              @default(1)
   rolePermissions RolePermission[]
-  userRoles   UserRole[]
+  userRoles       UserRole[]
 
   @@index([deletedAt, isEnabled])
   @@index([deletedAt, roleType])
@@ -225,18 +225,18 @@ model Role {
 }
 
 model UserRole {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
-  roleId    String    @db.Uuid
-  assignedBy String   @db.VarChar(128)
-  note      String?   @db.VarChar(1000)
-  expiresAt DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-  version   Int       @default(1)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  role      Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  roleId     String    @db.Uuid
+  assignedBy String    @db.VarChar(128)
+  note       String?   @db.VarChar(1000)
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+  version    Int       @default(1)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role       Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
 
   @@index([userId, deletedAt, createdAt])
   @@index([roleId, deletedAt])
@@ -246,21 +246,21 @@ model UserRole {
 }
 
 model Permission {
-  id             String    @id @default(uuid()) @db.Uuid
-  code           String    @unique @db.VarChar(128)
-  name           String    @db.VarChar(128)
-  description    String?   @db.VarChar(1000)
-  module         String    @db.VarChar(64)
-  action         String    @db.VarChar(64)
-  scope          String    @default("GLOBAL") @db.VarChar(32)
-  permissionType String    @default("API") @db.VarChar(32)
-  isSystem       Boolean   @default(false)
-  isEnabled      Boolean   @default(true)
-  sortOrder      Int       @default(0)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  deletedAt      DateTime?
-  version        Int       @default(1)
+  id              String           @id @default(uuid()) @db.Uuid
+  code            String           @unique @db.VarChar(128)
+  name            String           @db.VarChar(128)
+  description     String?          @db.VarChar(1000)
+  module          String           @db.VarChar(64)
+  action          String           @db.VarChar(64)
+  scope           String           @default("GLOBAL") @db.VarChar(32)
+  permissionType  String           @default("API") @db.VarChar(32)
+  isSystem        Boolean          @default(false)
+  isEnabled       Boolean          @default(true)
+  sortOrder       Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+  version         Int              @default(1)
   rolePermissions RolePermission[]
 
   @@unique([module, action])
@@ -292,25 +292,26 @@ model RolePermission {
 }
 
 model FileAsset {
-  id               String    @id @default(uuid()) @db.Uuid
-  name             String    @db.VarChar(160)
-  originalFilename String    @db.VarChar(255)
-  extension        String    @db.VarChar(32)
-  mimeType         String    @db.VarChar(120)
-  size             Int       @default(0)
-  storageType      String    @db.VarChar(32)
-  storageKey       String    @unique @db.VarChar(500)
-  checksum         String?   @db.VarChar(128)
-  status           String    @default("ACTIVE") @db.VarChar(32)
-  owner            String    @db.VarChar(120)
-  description      String?   @db.VarChar(1000)
-  isEnabled        Boolean   @default(true)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  id               String        @id @default(uuid()) @db.Uuid
+  name             String        @db.VarChar(160)
+  originalFilename String        @db.VarChar(255)
+  extension        String        @db.VarChar(32)
+  mimeType         String        @db.VarChar(120)
+  size             Int           @default(0)
+  storageType      String        @db.VarChar(32)
+  storageKey       String        @unique @db.VarChar(500)
+  checksum         String?       @db.VarChar(128)
+  status           String        @default("ACTIVE") @db.VarChar(32)
+  owner            String        @db.VarChar(120)
+  description      String?       @db.VarChar(1000)
+  isEnabled        Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
   deletedAt        DateTime?
-  version          Int       @default(1)
+  version          Int           @default(1)
   versions         FileVersion[]
   packageFiles     PackageFile[]
+  accessLogs       FileAccessLog[]
 
   @@index([deletedAt, createdAt])
   @@index([deletedAt, status])
@@ -337,12 +338,61 @@ model FileVersion {
   deletedAt        DateTime?
   version          Int       @default(1)
   fileAsset        FileAsset @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+  accessLogs       FileAccessLog[]
 
   @@unique([fileAssetId, versionNumber])
   @@index([fileAssetId, deletedAt])
   @@index([fileAssetId, isCurrent, deletedAt])
   @@index([deletedAt, createdAt])
   @@map("file_versions")
+}
+
+model FileAccessLog {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @db.Uuid
+  fileAssetId   String      @db.Uuid
+  fileVersionId String      @db.Uuid
+  action        String      @db.VarChar(32)
+  requestId     String?     @db.VarChar(128)
+  success       Boolean     @default(true)
+  failureCode   String?     @db.VarChar(64)
+  createdAt     DateTime    @default(now())
+  fileAsset     FileAsset   @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+  fileVersion   FileVersion @relation(fields: [fileVersionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([fileAssetId, createdAt])
+  @@index([fileVersionId, createdAt])
+  @@index([action, createdAt])
+  @@map("file_access_logs")
+}
+
+model UploadSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  uploaderId       String    @db.Uuid
+  originalFilename String    @db.VarChar(255)
+  displayName      String?   @db.VarChar(160)
+  description      String?   @db.VarChar(1000)
+  extension        String    @db.VarChar(32)
+  mimeType         String    @db.VarChar(128)
+  expectedSize     Int
+  actualSize       Int?
+  checksum         String?   @db.VarChar(128)
+  status           String    @default("PENDING") @db.VarChar(32)
+  storageType      String    @db.VarChar(32)
+  storageKey       String    @unique @db.VarChar(512)
+  fileAssetId      String?   @db.Uuid
+  fileVersionId    String?   @db.Uuid
+  expiresAt        DateTime
+  completedAt      DateTime?
+  failureReason    String?   @db.VarChar(500)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([uploaderId, status])
+  @@index([status, expiresAt])
+  @@index([fileAssetId])
+  @@map("upload_sessions")
 }
 
 model PackageFile {

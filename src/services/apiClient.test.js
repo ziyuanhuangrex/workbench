@@ -85,6 +85,26 @@ test('serializes POST and PATCH JSON requests', async () => {
   assert.equal(calls[2].init.body, undefined)
 })
 
+test('sends FormData without forcing multipart Content-Type boundary', async () => {
+  const calls = []
+  const client = createRequestClient({
+    baseUrl: '/api/v1',
+    authHeadersProvider: () => ({}),
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init })
+      return createJsonResponse(200, { data: { ok: true } })
+    },
+  })
+  const formData = new FormData()
+  formData.append('file', new Blob(['x']), 'demo.pdf')
+
+  await client.put('/file-uploads/session-1/content', formData)
+
+  assert.equal(calls[0].init.method, 'PUT')
+  assert.equal(calls[0].init.body, formData)
+  assert.equal(calls[0].init.headers['Content-Type'], undefined)
+})
+
 test('maps 401, 403, 404, 500 and network failures to stable error classes', async () => {
   await assert.rejects(
     createFailingClient(401).get('/auth/me'),

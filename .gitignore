@@ -10,3 +10,7 @@ dist/
 # local environment overrides
 .env.local
 .env.*.local
+
+# local backend upload storage
+backend/var/uploads/
+backend/var/uploads.tmp/

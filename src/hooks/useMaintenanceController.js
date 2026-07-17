@@ -131,6 +131,37 @@ function normalizeFileAssetCreatePayload(draft) {
   }
 }
 
+function createEmptyFileUploadDraft() {
+  return {
+    file: null,
+    displayName: '',
+    description: '',
+  }
+}
+
+function validateFileUploadDraft(draft) {
+  const file = draft.file
+  if (!file) return '请选择一个要上传的文件。'
+  if (!file.name || file.name.includes('/') || file.name.includes('\\') || file.name.includes('..')) return '文件名不合法。'
+  if (file.size <= 0) return '不允许上传空文件。'
+  if (file.size > appConfig.maxUploadSize) return `文件大小不能超过 ${Math.round(appConfig.maxUploadSize / 1024 / 1024)} MB。`
+  if (!inferExtensionFromFilename(file.name)) return '文件必须包含扩展名。'
+  return ''
+}
+
+function normalizeFileUploadMetadata(draft) {
+  const file = draft.file
+  const extension = inferExtensionFromFilename(file.name)
+  return {
+    originalFilename: file.name,
+    displayName: String(draft.displayName || file.name).trim(),
+    description: String(draft.description ?? '').trim(),
+    extension,
+    mimeType: file.type || inferMimeTypeFromExtension(extension),
+    size: file.size,
+  }
+}
+
 export function useMaintenanceController({
   packages,
   scenes,
@@ -171,6 +202,10 @@ export function useMaintenanceController({
   const [fileAssetCreateDraft, setFileAssetCreateDraft] = useState(() => createEmptyFileAssetCreateDraft())
   const [fileAssetCreateLoading, setFileAssetCreateLoading] = useState(false)
   const [fileAssetCreateError, setFileAssetCreateError] = useState('')
+  const [fileUploadOpen, setFileUploadOpen] = useState(false)
+  const [fileUploadDraft, setFileUploadDraft] = useState(() => createEmptyFileUploadDraft())
+  const [fileUploadStage, setFileUploadStage] = useState('idle')
+  const [fileUploadError, setFileUploadError] = useState('')
   const [productForm, setProductForm] = useState(() =>
     createEmptyProductForm(ipsItems[0]?.id ?? ''),
   )
@@ -325,6 +360,10 @@ export function useMaintenanceController({
     setFileAssetCreateOpen(false)
     setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
     setFileAssetCreateError('')
+    setFileUploadOpen(false)
+    setFileUploadDraft(createEmptyFileUploadDraft())
+    setFileUploadStage('idle')
+    setFileUploadError('')
     setSelectedFileAssetId('')
     setFileAssetSearch('')
     setFileAssetPage(1)
@@ -360,6 +399,10 @@ export function useMaintenanceController({
     setFileAssetCreateOpen(false)
     setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
     setFileAssetCreateError('')
+    setFileUploadOpen(false)
+    setFileUploadDraft(createEmptyFileUploadDraft())
+    setFileUploadStage('idle')
+    setFileUploadError('')
     setSelectedFileAssetId('')
     setFileAssetSearch('')
     setFileAssetPage(1)
@@ -708,6 +751,108 @@ export function useMaintenanceController({
     }
   }
 
+  function handleOpenFileUpload() {
+    if (appConfig.dataSource !== 'api') {
+      setFileUploadError('localStorage 模式不支持真实文件上传，请切换 API 模式。')
+      setFileUploadOpen(true)
+      return
+    }
+
+    setFileUploadDraft(createEmptyFileUploadDraft())
+    setFileUploadStage('idle')
+    setFileUploadError('')
+    setFileUploadOpen(true)
+  }
+
+  function handleCloseFileUpload() {
+    if (['initializing', 'uploading', 'completing'].includes(fileUploadStage)) return
+    setFileUploadOpen(false)
+    setFileUploadDraft(createEmptyFileUploadDraft())
+    setFileUploadStage('idle')
+    setFileUploadError('')
+  }
+
+  function handleFileUploadFieldChange(field, value) {
+    setFileUploadDraft((current) => {
+      const next = {
+        ...current,
+        [field]: value,
+      }
+
+      if (field === 'file' && value && !current.displayName) {
+        next.displayName = value.name
+      }
+
+      return next
+    })
+    setFileUploadError('')
+  }
+
+  async function handleUploadFileAsset() {
+    if (['initializing', 'uploading', 'completing'].includes(fileUploadStage)) return
+
+    const validationError = validateFileUploadDraft(fileUploadDraft)
+    if (validationError) {
+      setFileUploadError(validationError)
+      return
+    }
+
+    if (appConfig.dataSource !== 'api') {
+      setFileUploadError('localStorage 模式不支持真实文件上传，请切换 API 模式。')
+      return
+    }
+
+    try {
+      setFileUploadStage('initializing')
+      setFileUploadError('')
+      const initiateResponse = await fileService.initializeUpload(normalizeFileUploadMetadata(fileUploadDraft))
+      if (!initiateResponse.success) {
+        setFileUploadError(initiateResponse.error ?? '上传初始化失败。')
+        setFileUploadStage('failed')
+        return
+      }
+
+      const sessionId = initiateResponse.data.uploadSessionId
+      setFileUploadStage('uploading')
+      const uploadResponse = await fileService.uploadFileContent(sessionId, fileUploadDraft.file)
+      if (!uploadResponse.success) {
+        setFileUploadError(uploadResponse.error ?? '文件内容上传失败。')
+        setFileUploadStage('failed')
+        return
+      }
+
+      setFileUploadStage('completing')
+      const completeResponse = await fileService.completeFileUpload(sessionId)
+      if (!completeResponse.success) {
+        setFileUploadError(completeResponse.error ?? '上传完成确认失败。')
+        setFileUploadStage('failed')
+        return
+      }
+
+      const uploadedAsset = completeResponse.data.fileAsset
+      setFileUploadStage('completed')
+      setFileUploadOpen(false)
+      setFileUploadDraft(createEmptyFileUploadDraft())
+      setFileAssetSearch('')
+      setFileAssetPage(1)
+      setFileAssetSelectorOpen(true)
+      setSelectedFileAssetId(uploadedAsset.id)
+      setFileAssetResult((current) => ({
+        ...current,
+        page: 1,
+        items: [
+          uploadedAsset,
+          ...current.items.filter((item) => item.id !== uploadedAsset.id),
+        ],
+        total: Math.max(current.total, current.items.length + 1),
+      }))
+      setMaintenanceNotice('文件上传完成，请确认后将文件加入当前知识包。')
+    } catch (error) {
+      setFileUploadStage('failed')
+      setFileUploadError(error?.message ?? '文件上传失败，请稍后重试。')
+    }
+  }
+
   async function handleRemoveFile(fileId) {
     if (!(await ensureSelectedPackage())) return
     const targetFile = editingPackage.documents.find((document) => document.id === fileId)
@@ -849,6 +994,10 @@ export function useMaintenanceController({
     fileAssetCreateError,
     fileAssetCreateLoading,
     fileAssetCreateOpen,
+    fileUploadDraft,
+    fileUploadError,
+    fileUploadOpen,
+    fileUploadStage,
     filteredPackages,
     filteredProducts,
     getProductBadges,
@@ -865,17 +1014,21 @@ export function useMaintenanceController({
     handleCreateFileAsset,
     handleFileAssetCreateFieldChange,
     handleFileAssetSearchChange,
+    handleFileUploadFieldChange,
     handleIpsChange,
     handleLocalFileSelect,
     handleMoveFile,
     handleOpenFileAssetCreate,
     handleOpenFileAssetSelector,
+    handleOpenFileUpload,
     handleOpenPackage,
     handlePackageSubmit,
     handleProductSelect,
     handleRemoveFile,
     handleResetDemoData,
     handleReturnToPackageList,
+    handleCloseFileUpload,
+    handleUploadFileAsset,
     isPackageSaved,
     maintenanceMode,
     maintenanceNotice,

@@ -44,6 +44,10 @@ export default function MaintenanceEditor(props) {
     getProductBadges,
     ipsItems,
     isPackageSaved,
+    fileUploadDraft,
+    fileUploadError,
+    fileUploadOpen,
+    fileUploadStage,
     maintenanceNotice,
     productForm,
     productFormOpen,
@@ -59,11 +63,13 @@ export default function MaintenanceEditor(props) {
     onCloseFileAssetSelector,
     onConfirmFileAssetSelection,
     onCloseFileAssetCreate,
+    onCloseFileUpload,
     onCreateFileAsset,
     onCloseProductForm,
     onCreateProduct,
     onFileAssetSearchChange,
     onFileAssetCreateFieldChange,
+    onFileUploadFieldChange,
     onFileFieldChange,
     onFormSceneChange,
     onFormWorkflowStageChange,
@@ -73,6 +79,7 @@ export default function MaintenanceEditor(props) {
     onNewFileDraft,
     onOpenFileAssetCreate,
     onOpenFileAssetSelector,
+    onOpenFileUpload,
     onPackageSubmit,
     onProductFormFieldChange,
     onProductSearchChange,
@@ -83,6 +90,7 @@ export default function MaintenanceEditor(props) {
     onSetActiveAdminTab,
     onSetFileAssetPage,
     onSelectFileAsset,
+    onUploadFileAsset,
     onUpdateField,
     selectedFileAssetId,
   } = props
@@ -316,15 +324,21 @@ export default function MaintenanceEditor(props) {
             fileAssetCreateError={fileAssetCreateError}
             fileAssetCreateLoading={fileAssetCreateLoading}
             fileAssetCreateOpen={fileAssetCreateOpen}
+            fileUploadDraft={fileUploadDraft}
+            fileUploadError={fileUploadError}
+            fileUploadOpen={fileUploadOpen}
+            fileUploadStage={fileUploadStage}
             onBackToBasic={() => onSetActiveAdminTab('basic')}
             onNewFileDraft={onNewFileDraft}
             onAddFile={onAddFile}
             onCloseFileAssetCreate={onCloseFileAssetCreate}
+            onCloseFileUpload={onCloseFileUpload}
             onCloseFileAssetSelector={onCloseFileAssetSelector}
             onConfirmFileAssetSelection={onConfirmFileAssetSelection}
             onCreateFileAsset={onCreateFileAsset}
             onFileAssetCreateFieldChange={onFileAssetCreateFieldChange}
             onFileAssetSearchChange={onFileAssetSearchChange}
+            onFileUploadFieldChange={onFileUploadFieldChange}
             onMoveFile={onMoveFile}
             onEditFile={onEditFile}
             onRemoveFile={onRemoveFile}
@@ -332,8 +346,10 @@ export default function MaintenanceEditor(props) {
             onLocalFileSelect={onLocalFileSelect}
             onOpenFileAssetCreate={onOpenFileAssetCreate}
             onOpenFileAssetSelector={onOpenFileAssetSelector}
+            onOpenFileUpload={onOpenFileUpload}
             onSetFileAssetPage={onSetFileAssetPage}
             onSelectFileAsset={onSelectFileAsset}
+            onUploadFileAsset={onUploadFileAsset}
             selectedFileAssetId={selectedFileAssetId}
           />
         )}

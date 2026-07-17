@@ -1,12 +1,15 @@
 import { Module } from '@nestjs/common'
 import { BackendInfrastructureModule } from '../../infrastructure/backend-infrastructure.module'
+import { LocalStorageAdapter } from '../../adapters/storage/local-storage.adapter'
 import { FileAssetController } from './file-asset.controller'
+import { FileAssetAccessRepository } from './file-asset-access.repository'
+import { FileAssetAccessService } from './file-asset-access.service'
 import { FileAssetRepository } from './file-asset.repository'
 import { FileAssetService } from './file-asset.service'
 
 @Module({
   imports: [BackendInfrastructureModule],
   controllers: [FileAssetController],
-  providers: [FileAssetRepository, FileAssetService],
+  providers: [FileAssetRepository, FileAssetService, FileAssetAccessRepository, FileAssetAccessService, LocalStorageAdapter],
 })
 export class FileAssetModule {}

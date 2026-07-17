@@ -8,6 +8,7 @@ import { DepartmentModule } from './modules/department/department.module'
 import { FileAssetModule } from './modules/file-asset/file-asset.module'
 import { FavoriteModule } from './modules/favorite/favorite.module'
 import { FileVersionModule } from './modules/file-version/file-version.module'
+import { FileUploadModule } from './modules/file-upload/file-upload.module'
 import { HealthModule } from './modules/health/health.module'
 import { KnowledgePackageModule } from './modules/knowledge-package/knowledge-package.module'
 import { MaterialTypeModule } from './modules/material-type/material-type.module'
@@ -35,6 +36,7 @@ import { UserRoleModule } from './modules/user-role/user-role.module'
     MaterialTypeModule,
     KnowledgePackageModule,
     FileAssetModule,
+    FileUploadModule,
     FavoriteModule,
     FileVersionModule,
     PackageFileModule,

@@ -68,7 +68,31 @@ export const fileService = {
   },
 
   initializeUpload(payload) {
+    if (typeof fileRepository.initiateFileUpload === 'function') {
+      return fileRepository.initiateFileUpload(payload)
+    }
+
     return fileRepository.initializeUpload(payload)
+  },
+
+  uploadFileContent(sessionId, file, onProgress) {
+    if (typeof fileRepository.uploadFileContent !== 'function') {
+      return {
+        success: false,
+        error: 'localStorage 模式不支持真实文件上传，请切换 API 模式。',
+        data: null,
+      }
+    }
+
+    return fileRepository.uploadFileContent(sessionId, file, onProgress)
+  },
+
+  completeFileUpload(sessionId) {
+    if (typeof fileRepository.completeFileUpload === 'function') {
+      return fileRepository.completeFileUpload(sessionId)
+    }
+
+    return fileRepository.confirmUpload({ uploadSessionId: sessionId })
   },
 
   confirmUpload(payload) {

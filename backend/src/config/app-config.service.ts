@@ -6,6 +6,7 @@ import type { CorsConfig } from './cors/cors.config'
 import type { DatabaseConfig } from './database/database.config'
 import type { LoggingConfig } from './logging/logging.config'
 import type { ServerConfig } from './server/server.config'
+import type { UploadConfig } from './upload/upload.config'
 import type { BackendAppConfig, BackendConfiguration } from './configuration'
 
 @Injectable()
@@ -38,5 +39,9 @@ export class AppConfigService {
 
   get auth(): AuthConfig {
     return this.configService.get('auth', { infer: true })
+  }
+
+  get upload(): UploadConfig {
+    return this.configService.get('upload', { infer: true })
   }
 }

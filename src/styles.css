@@ -1629,6 +1629,17 @@ h2 {
   font-size:12px
 }
 
+.uploadFileSummary {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:10px 12px;
+  border-radius:10px;
+  background:#f8fafc;
+  color:#475569;
+  font-size:13px
+}
+
 .localFilePicker {
   background:#fff;
   border:1px solid #d7deea;

@@ -134,3 +134,67 @@ test('propagates FileAsset create API errors without fake success', async () => 
     (error) => error === expectedError,
   )
 })
+
+test('runs upload session API flow through unified apiClient without fake storage keys', async () => {
+  const calls = []
+  const repository = createFileAssetApiRepository({
+    client: {
+      post(path, body) {
+        calls.push({ method: 'POST', path, body })
+        if (path === '/file-uploads/initiate') {
+          return Promise.resolve({
+            uploadSessionId: 'session-1',
+            status: 'PENDING',
+            uploadMethod: 'multipart',
+          })
+        }
+        return Promise.resolve({
+          uploadSessionId: 'session-1',
+          status: 'COMPLETED',
+          fileAsset: {
+            id: 'asset-uploaded',
+            name: '上传文件.pdf',
+            originalFilename: '上传文件.pdf',
+            extension: 'pdf',
+            size: 4,
+            status: 'ACTIVE',
+          },
+          fileVersion: {
+            id: 'version-uploaded',
+            size: '4',
+          },
+        })
+      },
+      put(path, body) {
+        calls.push({ method: 'PUT', path, body })
+        return Promise.resolve({
+          uploadSessionId: 'session-1',
+          status: 'UPLOADING',
+          checksum: 'server-sha256',
+        })
+      },
+    },
+  })
+
+  const initiateResponse = await repository.initiateFileUpload({
+    originalFilename: '上传文件.pdf',
+    mimeType: 'application/pdf',
+    size: 4,
+    extension: 'pdf',
+    displayName: '上传文件',
+  })
+  const uploadResponse = await repository.uploadFileContent('session-1', new Blob(['test'], { type: 'application/pdf' }))
+  const completeResponse = await repository.completeFileUpload('session-1')
+
+  assert.equal(initiateResponse.success, true)
+  assert.equal(uploadResponse.success, true)
+  assert.equal(completeResponse.success, true)
+  assert.equal(calls[0].path, '/file-uploads/initiate')
+  assert.equal(calls[0].body.storageKey, undefined)
+  assert.equal(calls[0].body.checksum, undefined)
+  assert.equal(calls[0].body.uploaderId, undefined)
+  assert.equal(calls[1].path, '/file-uploads/session-1/content')
+  assert.equal(calls[1].body instanceof FormData, true)
+  assert.equal(calls[2].path, '/file-uploads/session-1/complete')
+  assert.equal(completeResponse.data.fileAsset.id, 'asset-uploaded')
+})

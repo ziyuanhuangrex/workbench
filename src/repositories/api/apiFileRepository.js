@@ -31,8 +31,11 @@ export const apiFileRepository = {
   listFileVersions() { return [] },
   createFileVersion() { return notConfigured() },
   deleteFileVersion() { return notConfigured() },
-  initializeUpload() { return notConfigured() },
-  confirmUpload() { return notConfigured() },
+  initiateFileUpload(payload) { return initiateFileUpload(payload) },
+  uploadFileContent(sessionId, file) { return uploadFileContent(sessionId, file) },
+  completeFileUpload(sessionId) { return completeFileUpload(sessionId) },
+  initializeUpload(payload) { return initiateFileUpload(payload) },
+  confirmUpload(payload) { return completeFileUpload(payload?.uploadSessionId ?? payload?.sessionId ?? payload) },
   cancelUpload() { return notConfigured() },
   getPreviewUrl() { return notConfigured() },
   requestDownload() { return notConfigured() },
@@ -51,6 +54,15 @@ export function createFileAssetApiRepository({ client = apiClient } = {}) {
     },
     createFileAsset(payload) {
       return createFileAsset(payload, client)
+    },
+    initiateFileUpload(payload) {
+      return initiateFileUpload(payload, client)
+    },
+    uploadFileContent(sessionId, file) {
+      return uploadFileContent(sessionId, file, client)
+    },
+    completeFileUpload(sessionId) {
+      return completeFileUpload(sessionId, client)
     },
   }
 }
@@ -86,6 +98,43 @@ export async function createFileAsset(payload = {}, client = apiClient) {
   const created = await client.post('/file-assets', body)
 
   return repositorySuccess(mapFileAsset(created))
+}
+
+export async function initiateFileUpload(payload = {}, client = apiClient) {
+  const response = await client.post('/file-uploads/initiate', mapInitiateUploadPayload(payload))
+
+  return repositorySuccess(response)
+}
+
+export async function uploadFileContent(sessionId, file, client = apiClient) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await client.put(`/file-uploads/${encodeURIComponent(sessionId)}/content`, formData)
+
+  return repositorySuccess(response)
+}
+
+export async function completeFileUpload(sessionId, client = apiClient) {
+  const response = await client.post(`/file-uploads/${encodeURIComponent(sessionId)}/complete`, {})
+
+  return repositorySuccess({
+    ...response,
+    fileAsset: mapFileAsset(response?.fileAsset ?? {}),
+  })
+}
+
+function mapInitiateUploadPayload(payload = {}) {
+  const originalFilename = String(payload.originalFilename ?? payload.fileName ?? '').trim()
+  const extension = normalizeExtension(payload.extension || inferExtension(originalFilename))
+
+  return {
+    originalFilename,
+    mimeType: String(payload.mimeType ?? '').trim() || inferMimeType(extension),
+    size: Number(payload.size ?? payload.fileSize ?? 0),
+    extension,
+    displayName: normalizeOptionalText(payload.displayName ?? payload.name),
+    description: normalizeOptionalText(payload.description),
+  }
 }
 
 function readItems(response) {

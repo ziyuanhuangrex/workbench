@@ -4,6 +4,7 @@ import { CorsConfig, loadCorsConfig } from './cors/cors.config'
 import { DatabaseConfig, loadDatabaseConfig } from './database/database.config'
 import { loadLoggingConfig, LoggingConfig } from './logging/logging.config'
 import { loadServerConfig, ServerConfig } from './server/server.config'
+import { loadUploadConfig, UploadConfig } from './upload/upload.config'
 
 export interface BackendAppConfig extends ApplicationConfig, ServerConfig {
   logLevel: LoggingConfig['level']
@@ -17,6 +18,7 @@ export interface BackendConfiguration {
   database: DatabaseConfig
   logging: LoggingConfig
   auth: AuthConfig
+  upload: UploadConfig
   app: BackendAppConfig
 }
 
@@ -27,6 +29,7 @@ export function configuration(): BackendConfiguration {
   const database = loadDatabaseConfig(process.env)
   const logging = loadLoggingConfig(process.env)
   const auth = loadAuthConfig(process.env)
+  const upload = loadUploadConfig(process.env)
 
   return {
     application,
@@ -35,6 +38,7 @@ export function configuration(): BackendConfiguration {
     database,
     logging,
     auth,
+    upload,
     app: {
       ...application,
       ...server,

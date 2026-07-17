@@ -20,7 +20,7 @@
  */
 
 import { createId, normalizeFile } from '../../mappers/fileMapper.js'
-import { repositorySuccess } from '../../errors/repositoryError.js'
+import { REPOSITORY_ERROR_CODES, repositoryFailure, repositorySuccess } from '../../errors/repositoryError.js'
 
 function formatFileSize(size) {
   if (size >= 1024 * 1024) return `${(size / 1024 / 1024).toFixed(2)} MB`
@@ -112,25 +112,28 @@ export const localFileRepository = {
   },
 
   initializeUpload(payload = {}) {
-    return repositorySuccess({
-      uploadId: createId('upload'),
-      uploadStatus: 'initializing',
-      uploadMode: 'metadata-only',
-      fileAssetId: payload.fileAssetId ?? createId('file-asset'),
-      fileVersionId: payload.fileVersionId ?? createId('file-version'),
-      objectKey: '',
-      temporaryUploadUrl: '',
-      expiresAt: '',
-    })
+    void payload
+    return repositoryFailure(REPOSITORY_ERROR_CODES.API_NOT_CONFIGURED, 'localStorage 模式不支持真实文件上传，请切换 API 模式。')
+  },
+
+  initiateFileUpload(payload = {}) {
+    return this.initializeUpload(payload)
+  },
+
+  uploadFileContent(sessionId, file) {
+    void sessionId
+    void file
+    return repositoryFailure(REPOSITORY_ERROR_CODES.API_NOT_CONFIGURED, 'localStorage 模式不支持真实文件上传，请切换 API 模式。')
+  },
+
+  completeFileUpload(sessionId) {
+    void sessionId
+    return repositoryFailure(REPOSITORY_ERROR_CODES.API_NOT_CONFIGURED, 'localStorage 模式不支持真实文件上传，请切换 API 模式。')
   },
 
   confirmUpload(payload = {}) {
-    return repositorySuccess({
-      ...payload,
-      uploadStatus: 'uploaded',
-      previewStatus: 'pending',
-      virusScanStatus: 'pending',
-    })
+    void payload
+    return repositoryFailure(REPOSITORY_ERROR_CODES.API_NOT_CONFIGURED, 'localStorage 模式不支持真实文件上传，请切换 API 模式。')
   },
 
   cancelUpload(payload = {}) {

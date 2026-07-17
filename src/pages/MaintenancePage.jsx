@@ -46,6 +46,10 @@ export default function MaintenancePage(props) {
     fileAssetCreateError,
     fileAssetCreateLoading,
     fileAssetCreateOpen,
+    fileUploadDraft,
+    fileUploadError,
+    fileUploadOpen,
+    fileUploadStage,
     filteredPackages,
     filteredProducts,
     getProductBadges,
@@ -62,17 +66,21 @@ export default function MaintenancePage(props) {
     handleFormWorkflowStageChange,
     handleFileAssetSearchChange,
     handleFileAssetCreateFieldChange,
+    handleFileUploadFieldChange,
     handleIpsChange,
     handleLocalFileSelect,
     handleMoveFile,
     handleOpenFileAssetCreate,
     handleOpenFileAssetSelector,
+    handleOpenFileUpload,
     handleOpenPackage,
     handlePackageSubmit,
     handleProductSelect,
     handleRemoveFile,
     handleResetDemoData,
     handleReturnToPackageList,
+    handleCloseFileUpload,
+    handleUploadFileAsset,
     isPackageSaved,
     maintenanceMode,
     maintenanceNotice,
@@ -149,6 +157,10 @@ export default function MaintenancePage(props) {
         getProductBadges={getProductBadges}
         ipsItems={props.ipsItems}
         isPackageSaved={isPackageSaved}
+        fileUploadDraft={fileUploadDraft}
+        fileUploadError={fileUploadError}
+        fileUploadOpen={fileUploadOpen}
+        fileUploadStage={fileUploadStage}
         maintenanceNotice={maintenanceNotice}
         productForm={productForm}
         productFormOpen={productFormOpen}
@@ -164,11 +176,13 @@ export default function MaintenancePage(props) {
         onCloseFileAssetSelector={handleCloseFileAssetSelector}
         onConfirmFileAssetSelection={handleConfirmFileAssetSelection}
         onCloseFileAssetCreate={handleCloseFileAssetCreate}
+        onCloseFileUpload={handleCloseFileUpload}
         onCreateFileAsset={handleCreateFileAsset}
         onCloseProductForm={() => setProductFormOpen(false)}
         onCreateProduct={handleCreateProduct}
         onFileAssetSearchChange={handleFileAssetSearchChange}
         onFileAssetCreateFieldChange={handleFileAssetCreateFieldChange}
+        onFileUploadFieldChange={handleFileUploadFieldChange}
         onEditFile={handleEditFile}
         onFileFieldChange={updateFileField}
         onFormSceneChange={handleFormSceneChange}
@@ -182,6 +196,7 @@ export default function MaintenancePage(props) {
         }}
         onOpenFileAssetCreate={handleOpenFileAssetCreate}
         onOpenFileAssetSelector={handleOpenFileAssetSelector}
+        onOpenFileUpload={handleOpenFileUpload}
         onPackageSubmit={handlePackageSubmit}
         onProductFormFieldChange={updateProductFormField}
         onProductSearchChange={setProductSearch}
@@ -193,6 +208,7 @@ export default function MaintenancePage(props) {
         }}
         onSetActiveAdminTab={setActiveAdminTab}
         onSetFileAssetPage={setFileAssetPage}
+        onUploadFileAsset={handleUploadFileAsset}
         onSelectFileAsset={setSelectedFileAssetId}
         onUpdateField={updateField}
         selectedFileAssetId={selectedFileAssetId}

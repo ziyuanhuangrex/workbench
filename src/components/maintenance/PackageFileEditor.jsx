@@ -20,6 +20,7 @@ import { appConfig } from '../../config/appConfig.js'
 import { formatDisplayDate, formatDisplayFileSize, getFileSourceLabel } from '../../utils/fileUtils.js'
 import FileAssetCreateModal from './FileAssetCreateModal.jsx'
 import FileAssetSelectorModal from './FileAssetSelectorModal.jsx'
+import FileUploadModal from './FileUploadModal.jsx'
 
 export default function PackageFileEditor({
   isPackageSaved,
@@ -38,15 +39,21 @@ export default function PackageFileEditor({
   fileAssetCreateError,
   fileAssetCreateLoading,
   fileAssetCreateOpen,
+  fileUploadDraft,
+  fileUploadError,
+  fileUploadOpen,
+  fileUploadStage,
   onBackToBasic,
   onNewFileDraft,
   onAddFile,
   onCloseFileAssetCreate,
+  onCloseFileUpload,
   onCloseFileAssetSelector,
   onConfirmFileAssetSelection,
   onCreateFileAsset,
   onFileAssetCreateFieldChange,
   onFileAssetSearchChange,
+  onFileUploadFieldChange,
   onMoveFile,
   onEditFile,
   onRemoveFile,
@@ -54,8 +61,10 @@ export default function PackageFileEditor({
   onLocalFileSelect,
   onOpenFileAssetSelector,
   onOpenFileAssetCreate,
+  onOpenFileUpload,
   onSetFileAssetPage,
   onSelectFileAsset,
+  onUploadFileAsset,
   selectedFileAssetId,
 }) {
   if (!isPackageSaved) {
@@ -79,7 +88,10 @@ export default function PackageFileEditor({
         </div>
         <div className="filePanelActions">
           {appConfig.dataSource === 'api' && !editingFileId ? (
-            <button type="button" onClick={onOpenFileAssetSelector}>添加已有文件</button>
+            <>
+              <button type="button" onClick={onOpenFileUpload}>上传新文件</button>
+              <button type="button" onClick={onOpenFileAssetSelector}>添加已有文件</button>
+            </>
           ) : (
             <>
               <button type="button" onClick={onNewFileDraft}>新建文件草稿</button>
@@ -300,6 +312,15 @@ export default function PackageFileEditor({
         onChange={onFileAssetCreateFieldChange}
         onSubmit={onCreateFileAsset}
         onCancel={onCloseFileAssetCreate}
+      />
+      <FileUploadModal
+        open={fileUploadOpen}
+        draft={fileUploadDraft}
+        error={fileUploadError}
+        stage={fileUploadStage}
+        onChange={onFileUploadFieldChange}
+        onSubmit={onUploadFileAsset}
+        onCancel={onCloseFileUpload}
       />
     </section>
   )

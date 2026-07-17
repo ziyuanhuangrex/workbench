@@ -79,8 +79,12 @@ export function createRequestClient({
     }
 
     if (options.body !== undefined) {
-      headers['Content-Type'] = 'application/json'
-      init.body = JSON.stringify(options.body)
+      if (isFormDataBody(options.body)) {
+        init.body = options.body
+      } else {
+        headers['Content-Type'] = 'application/json'
+        init.body = JSON.stringify(options.body)
+      }
     }
 
     let response
@@ -142,6 +146,10 @@ export function createRequestClient({
       })
     },
   }
+}
+
+function isFormDataBody(value) {
+  return typeof FormData !== 'undefined' && value instanceof FormData
 }
 
 async function request(path, options = {}) {
