@@ -2,10 +2,10 @@
  * ------------------------------------------------------------------
  * File Name   : apiKnowledgePackageRepository.js
  * Module      : Repository Layer
- * Description : 提供内网 API 知识包详情读取、新增、编辑和删除调用能力。
+ * Description : 提供内网 API 知识包和包内文件关系调用能力。
  * Responsibilities :
  *   - 提供知识包详情只读 API 访问方法。
- *   - 提供知识包新增、编辑和软删除 API 访问方法。
+ *   - 提供知识包新增、编辑、软删除和包内文件关系 API 访问方法。
  *   - 在未配置 API 时明确返回未启用错误。
  *   - 不影响当前 local 数据源路径。
  *
@@ -23,6 +23,7 @@
 
 import { REPOSITORY_ERROR_CODES, repositoryFailure, repositorySuccess } from '../../errors/repositoryError.js'
 import { ApiRequestError } from '../../api/apiErrors.js'
+import { mapKnowledgePackageDetail } from '../../mappers/knowledgePackageDetailMapper.js'
 import { apiClient } from '../../services/apiClient.js'
 
 function notConfigured() {
@@ -38,12 +39,12 @@ export const apiKnowledgePackageRepository = {
   create(payload) { return createKnowledgePackage(payload) },
   update(id, payload) { return updateKnowledgePackage(id, payload) },
   delete(id, payload) { return deleteKnowledgePackage(id, payload) },
-  addFiles() { return notConfigured() },
-  updateFile() { return notConfigured() },
-  addFileToKnowledgePackage() { return notConfigured() },
-  removeFileFromKnowledgePackage() { return notConfigured() },
-  reorderPackageFiles() { return notConfigured() },
-  deleteFile() { return notConfigured() },
+  addFiles(packageId, files) { return addFilesToKnowledgePackage(packageId, files) },
+  updateFile(packageId, fileId, updates) { return updatePackageFile(packageId, fileId, updates) },
+  addFileToKnowledgePackage(packageId, file) { return addFilesToKnowledgePackage(packageId, [file]) },
+  removeFileFromKnowledgePackage(packageId, fileId, payload) { return removeFileFromKnowledgePackage(packageId, fileId, payload) },
+  reorderPackageFiles(packageId, files) { return reorderPackageFiles(packageId, files) },
+  deleteFile(packageId, fileId, payload) { return removeFileFromKnowledgePackage(packageId, fileId, payload) },
   reset() { return [] },
   subscribe() { return () => {} },
 }
@@ -62,10 +63,22 @@ export function createKnowledgePackageApiRepository({ client = apiClient } = {})
     delete(id, payload) {
       return deleteKnowledgePackage(id, payload, client)
     },
+    addFiles(packageId, files) {
+      return addFilesToKnowledgePackage(packageId, files, client)
+    },
+    updateFile(packageId, fileId, updates) {
+      return updatePackageFile(packageId, fileId, updates, client)
+    },
+    removeFileFromKnowledgePackage(packageId, fileId, payload) {
+      return removeFileFromKnowledgePackage(packageId, fileId, payload, client)
+    },
+    reorderPackageFiles(packageId, files) {
+      return reorderPackageFiles(packageId, files, client)
+    },
   }
 }
 
-export function getKnowledgePackageDetail(id, client = apiClient) {
+export async function getKnowledgePackageDetail(id, client = apiClient) {
   const normalizedId = String(id ?? '').trim()
 
   if (!normalizedId) {
@@ -74,7 +87,10 @@ export function getKnowledgePackageDetail(id, client = apiClient) {
     })
   }
 
-  return client.get(`/knowledge-packages/${encodeURIComponent(normalizedId)}`)
+  const detail = await client.get(`/knowledge-packages/${encodeURIComponent(normalizedId)}`)
+  const packageFiles = await listPackageFiles(normalizedId, client)
+
+  return mergePackageFileVersions(detail, packageFiles)
 }
 
 export async function createKnowledgePackage(payload, client = apiClient) {
@@ -116,6 +132,72 @@ export async function deleteKnowledgePackage(id, payload = {}, client = apiClien
   await client.delete(`/knowledge-packages/${encodeURIComponent(normalizedId)}?version=${encodeURIComponent(String(version))}`)
 
   return repositorySuccess({ id: normalizedId, version })
+}
+
+export async function addFilesToKnowledgePackage(packageId, files = [], client = apiClient) {
+  const normalizedPackageId = requirePackageId(packageId)
+  const normalizedFiles = Array.isArray(files) ? files : []
+
+  if (normalizedFiles.length === 0) {
+    throw new ApiRequestError('Package file payload is required', {
+      code: 'INVALID_PACKAGE_FILE_PAYLOAD',
+    })
+  }
+
+  await Promise.all(normalizedFiles.map((file, index) =>
+    client.post('/package-files', mapCreatePackageFilePayload(normalizedPackageId, file, index)),
+  ))
+
+  return repositorySuccess(await getFrontendPackageDetail(normalizedPackageId, client))
+}
+
+export async function updatePackageFile(packageId, fileId, updates = {}, client = apiClient) {
+  const normalizedPackageId = requirePackageId(packageId)
+  const normalizedFileId = requirePackageFileId(fileId)
+  const body = mapUpdatePackageFilePayload(updates)
+
+  await client.put(`/package-files/${encodeURIComponent(normalizedFileId)}`, body)
+
+  return repositorySuccess(await getFrontendPackageDetail(normalizedPackageId, client))
+}
+
+export async function removeFileFromKnowledgePackage(packageId, fileId, payload = {}, client = apiClient) {
+  const normalizedPackageId = requirePackageId(packageId)
+  const normalizedFileId = requirePackageFileId(fileId)
+  const version = readVersion(payload)
+
+  await client.delete(`/package-files/${encodeURIComponent(normalizedFileId)}?version=${encodeURIComponent(String(version))}`)
+
+  return repositorySuccess(await getFrontendPackageDetail(normalizedPackageId, client))
+}
+
+export async function reorderPackageFiles(packageId, files = [], client = apiClient) {
+  const normalizedPackageId = requirePackageId(packageId)
+  const normalizedFiles = Array.isArray(files) ? files : []
+
+  if (normalizedFiles.length === 0) {
+    throw new ApiRequestError('Package file reorder payload is required', {
+      code: 'INVALID_PACKAGE_FILE_PAYLOAD',
+    })
+  }
+
+  await Promise.all(normalizedFiles.map((file, index) => {
+    const id = requirePackageFileId(file?.id ?? file?.packageFileId)
+    const version = readVersion(file)
+    return client.patch(`/package-files/${encodeURIComponent(id)}/sort-order`, {
+      sortOrder: index,
+      version,
+    })
+  }))
+
+  return repositorySuccess(await getFrontendPackageDetail(normalizedPackageId, client))
+}
+
+export async function listPackageFiles(knowledgePackageId, client = apiClient) {
+  const normalizedPackageId = requirePackageId(knowledgePackageId)
+  const response = await client.get(`/package-files?knowledgePackageId=${encodeURIComponent(normalizedPackageId)}&page=1&pageSize=100&sortBy=sortOrder&sortOrder=asc`)
+
+  return readItems(response)
 }
 
 function mapCreatePayload(payload = {}) {
@@ -173,6 +255,102 @@ function mapUpdatePayload(payload = {}) {
     sortOrder: payload.sortOrder === undefined ? undefined : Number(payload.sortOrder),
     version,
   }
+}
+
+function mapCreatePackageFilePayload(knowledgePackageId, file = {}, index = 0) {
+  const fileAssetId = String(file.fileAssetId ?? '').trim()
+  if (!fileAssetId) {
+    throw new ApiRequestError('File asset id is required', {
+      code: 'INVALID_FILE_ASSET_ID',
+    })
+  }
+
+  return {
+    knowledgePackageId,
+    fileAssetId,
+    displayName: file.displayName || file.title || file.name || undefined,
+    sortOrder: Number.isFinite(Number(file.sortOrder)) ? Number(file.sortOrder) : index,
+    isRequired: Boolean(file.isRequired),
+    note: file.note ?? file.description ?? undefined,
+    createdBy: String(file.createdBy ?? file.uploadedBy ?? file.owner ?? 'frontend-maintenance').trim() || 'frontend-maintenance',
+  }
+}
+
+function mapUpdatePackageFilePayload(updates = {}) {
+  return {
+    displayName: updates.displayName ?? updates.title ?? updates.name ?? undefined,
+    sortOrder: updates.sortOrder === undefined ? undefined : Number(updates.sortOrder),
+    isRequired: updates.isRequired === undefined ? undefined : Boolean(updates.isRequired),
+    note: updates.note ?? updates.description ?? undefined,
+    version: readVersion(updates),
+  }
+}
+
+async function getFrontendPackageDetail(packageId, client) {
+  const detail = await getKnowledgePackageDetail(packageId, client)
+  return mapKnowledgePackageDetail(detail)
+}
+
+function mergePackageFileVersions(detail = {}, packageFiles = []) {
+  const packageFilesById = new Map(packageFiles.map((item) => [item.id, item]))
+  const files = Array.isArray(detail.files)
+    ? detail.files.map((file) => {
+      const packageFile = packageFilesById.get(file.packageFileId ?? file.id)
+      if (!packageFile) return file
+
+      return {
+        ...file,
+        id: file.packageFileId ?? file.id,
+        packageFileId: file.packageFileId ?? file.id,
+        fileAssetId: packageFile.fileAssetId,
+        version: packageFile.version,
+        sortOrder: packageFile.sortOrder,
+        isRequired: packageFile.isRequired,
+        note: packageFile.note,
+      }
+    })
+    : []
+
+  return {
+    ...detail,
+    files,
+    fileCount: detail.fileCount ?? files.length,
+  }
+}
+
+function readItems(response) {
+  if (Array.isArray(response)) return response
+  return Array.isArray(response?.items) ? response.items : []
+}
+
+function requirePackageId(value) {
+  const normalized = String(value ?? '').trim()
+  if (!normalized) {
+    throw new ApiRequestError('Knowledge package id is required', {
+      code: 'INVALID_KNOWLEDGE_PACKAGE_ID',
+    })
+  }
+  return normalized
+}
+
+function requirePackageFileId(value) {
+  const normalized = String(value ?? '').trim()
+  if (!normalized) {
+    throw new ApiRequestError('Package file id is required', {
+      code: 'INVALID_PACKAGE_FILE_ID',
+    })
+  }
+  return normalized
+}
+
+function readVersion(value = {}) {
+  const version = Number(typeof value === 'object' ? value.version : value)
+  if (!Number.isInteger(version) || version < 1) {
+    throw new ApiRequestError('Package file version is required', {
+      code: 'INVALID_PACKAGE_FILE_VERSION',
+    })
+  }
+  return version
 }
 
 function extractMaterialTypeId(value) {

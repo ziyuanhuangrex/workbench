@@ -203,12 +203,12 @@ export const documentService = {
     return knowledgePackageService.updateKnowledgeFile(packId, fileId, updates)
   },
 
-  deleteKnowledgeFile(packId, fileId) {
-    return knowledgePackageService.removeFileFromKnowledgePackage(packId, fileId)
+  deleteKnowledgeFile(packId, fileId, payload) {
+    return knowledgePackageService.removeFileFromKnowledgePackage(packId, fileId, payload)
   },
 
-  removeFileFromKnowledgePackage(packId, fileId) {
-    return knowledgePackageService.removeFileFromKnowledgePackage(packId, fileId)
+  removeFileFromKnowledgePackage(packId, fileId, payload) {
+    return knowledgePackageService.removeFileFromKnowledgePackage(packId, fileId, payload)
   },
 
   reorderPackageFiles(packId, fileIds) {

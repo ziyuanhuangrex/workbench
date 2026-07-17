@@ -30,6 +30,16 @@ export default function MaintenanceEditor(props) {
     editingFileId,
     editingPackage,
     fileDraft,
+    fileAssetError,
+    fileAssetLoading,
+    fileAssetPage,
+    fileAssetResult,
+    fileAssetSearch,
+    fileAssetSelectorOpen,
+    fileAssetCreateDraft,
+    fileAssetCreateError,
+    fileAssetCreateLoading,
+    fileAssetCreateOpen,
     filteredProducts,
     getProductBadges,
     ipsItems,
@@ -46,8 +56,14 @@ export default function MaintenanceEditor(props) {
     dataError,
     onAddFile,
     onBackToList,
+    onCloseFileAssetSelector,
+    onConfirmFileAssetSelection,
+    onCloseFileAssetCreate,
+    onCreateFileAsset,
     onCloseProductForm,
     onCreateProduct,
+    onFileAssetSearchChange,
+    onFileAssetCreateFieldChange,
     onFileFieldChange,
     onFormSceneChange,
     onFormWorkflowStageChange,
@@ -55,6 +71,8 @@ export default function MaintenanceEditor(props) {
     onLocalFileSelect,
     onMoveFile,
     onNewFileDraft,
+    onOpenFileAssetCreate,
+    onOpenFileAssetSelector,
     onPackageSubmit,
     onProductFormFieldChange,
     onProductSearchChange,
@@ -63,7 +81,10 @@ export default function MaintenanceEditor(props) {
     onEditFile,
     onOpenProductForm,
     onSetActiveAdminTab,
+    onSetFileAssetPage,
+    onSelectFileAsset,
     onUpdateField,
+    selectedFileAssetId,
   } = props
 
   return (
@@ -285,14 +306,35 @@ export default function MaintenanceEditor(props) {
             selectedPackageId={selectedPackageId}
             editingFileId={editingFileId}
             fileDraft={fileDraft}
+            fileAssetError={fileAssetError}
+            fileAssetLoading={fileAssetLoading}
+            fileAssetPage={fileAssetPage}
+            fileAssetResult={fileAssetResult}
+            fileAssetSearch={fileAssetSearch}
+            fileAssetSelectorOpen={fileAssetSelectorOpen}
+            fileAssetCreateDraft={fileAssetCreateDraft}
+            fileAssetCreateError={fileAssetCreateError}
+            fileAssetCreateLoading={fileAssetCreateLoading}
+            fileAssetCreateOpen={fileAssetCreateOpen}
             onBackToBasic={() => onSetActiveAdminTab('basic')}
             onNewFileDraft={onNewFileDraft}
             onAddFile={onAddFile}
+            onCloseFileAssetCreate={onCloseFileAssetCreate}
+            onCloseFileAssetSelector={onCloseFileAssetSelector}
+            onConfirmFileAssetSelection={onConfirmFileAssetSelection}
+            onCreateFileAsset={onCreateFileAsset}
+            onFileAssetCreateFieldChange={onFileAssetCreateFieldChange}
+            onFileAssetSearchChange={onFileAssetSearchChange}
             onMoveFile={onMoveFile}
             onEditFile={onEditFile}
             onRemoveFile={onRemoveFile}
             onFileFieldChange={onFileFieldChange}
             onLocalFileSelect={onLocalFileSelect}
+            onOpenFileAssetCreate={onOpenFileAssetCreate}
+            onOpenFileAssetSelector={onOpenFileAssetSelector}
+            onSetFileAssetPage={onSetFileAssetPage}
+            onSelectFileAsset={onSelectFileAsset}
+            selectedFileAssetId={selectedFileAssetId}
           />
         )}
       </form>

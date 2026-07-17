@@ -18,6 +18,8 @@
 
 import { appConfig } from '../../config/appConfig.js'
 import { formatDisplayDate, formatDisplayFileSize, getFileSourceLabel } from '../../utils/fileUtils.js'
+import FileAssetCreateModal from './FileAssetCreateModal.jsx'
+import FileAssetSelectorModal from './FileAssetSelectorModal.jsx'
 
 export default function PackageFileEditor({
   isPackageSaved,
@@ -26,14 +28,35 @@ export default function PackageFileEditor({
   selectedPackageId,
   editingFileId,
   fileDraft,
+  fileAssetError,
+  fileAssetLoading,
+  fileAssetPage,
+  fileAssetResult,
+  fileAssetSearch,
+  fileAssetSelectorOpen,
+  fileAssetCreateDraft,
+  fileAssetCreateError,
+  fileAssetCreateLoading,
+  fileAssetCreateOpen,
   onBackToBasic,
   onNewFileDraft,
   onAddFile,
+  onCloseFileAssetCreate,
+  onCloseFileAssetSelector,
+  onConfirmFileAssetSelection,
+  onCreateFileAsset,
+  onFileAssetCreateFieldChange,
+  onFileAssetSearchChange,
   onMoveFile,
   onEditFile,
   onRemoveFile,
   onFileFieldChange,
   onLocalFileSelect,
+  onOpenFileAssetSelector,
+  onOpenFileAssetCreate,
+  onSetFileAssetPage,
+  onSelectFileAsset,
+  selectedFileAssetId,
 }) {
   if (!isPackageSaved) {
     return (
@@ -55,10 +78,16 @@ export default function PackageFileEditor({
           <h2>{editingPackage.name || selectedPackage?.name} · 包内文件</h2>
         </div>
         <div className="filePanelActions">
-          <button type="button" onClick={onNewFileDraft}>新建文件草稿</button>
-          <button type="button" onClick={onAddFile}>
-            {editingFileId ? '替换为新版本' : '新增包内文件'}
-          </button>
+          {appConfig.dataSource === 'api' && !editingFileId ? (
+            <button type="button" onClick={onOpenFileAssetSelector}>添加已有文件</button>
+          ) : (
+            <>
+              <button type="button" onClick={onNewFileDraft}>新建文件草稿</button>
+              <button type="button" onClick={onAddFile}>
+                {editingFileId ? '保存关系信息' : '新增包内文件'}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -116,6 +145,15 @@ export default function PackageFileEditor({
         </div>
 
         <div className="formGrid">
+          <label>
+            文件资产 ID
+            <input
+              value={fileDraft.fileAssetId}
+              onChange={(event) => onFileFieldChange('fileAssetId', event.target.value)}
+              placeholder={appConfig.dataSource === 'api' ? '通过“添加已有文件”自动选择' : '本地模式自动生成或手动填写'}
+              readOnly={appConfig.dataSource === 'api'}
+            />
+          </label>
           <label>
             文件标题
             <input
@@ -210,7 +248,11 @@ export default function PackageFileEditor({
           </label>
           <label>
             选择资料
-            {appConfig.enableUpload ? (
+            {appConfig.dataSource === 'api' ? (
+              <div className="localFilePicker">
+                <span>API 模式暂不上传文件，请使用“添加已有文件”选择文件资产</span>
+              </div>
+            ) : appConfig.enableUpload ? (
               <div className="localFilePicker">
                 <label className="localFileButton">
                   选择文件
@@ -233,6 +275,32 @@ export default function PackageFileEditor({
           </label>
         </div>
       </section>
+
+      <FileAssetSelectorModal
+        open={fileAssetSelectorOpen}
+        result={fileAssetResult}
+        loading={fileAssetLoading}
+        error={fileAssetError}
+        search={fileAssetSearch}
+        page={fileAssetPage}
+        linkedFileAssetIds={new Set(editingPackage.documents.map((document) => document.fileAssetId).filter(Boolean))}
+        selectedFileAssetId={selectedFileAssetId}
+        onSearchChange={onFileAssetSearchChange}
+        onPageChange={onSetFileAssetPage}
+        onSelect={onSelectFileAsset}
+        onConfirm={onConfirmFileAssetSelection}
+        onCreateNew={onOpenFileAssetCreate}
+        onCancel={onCloseFileAssetSelector}
+      />
+      <FileAssetCreateModal
+        open={fileAssetCreateOpen}
+        draft={fileAssetCreateDraft}
+        error={fileAssetCreateError}
+        loading={fileAssetCreateLoading}
+        onChange={onFileAssetCreateFieldChange}
+        onSubmit={onCreateFileAsset}
+        onCancel={onCloseFileAssetCreate}
+      />
     </section>
   )
 }

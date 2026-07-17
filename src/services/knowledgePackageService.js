@@ -196,27 +196,49 @@ function createKnowledgePackageService(repository, config) {
   },
 
   addFilesToKnowledgePackage(packId, files) {
-    return repository.addFiles(packId, files)
+    return executeRepositoryAction(
+      () => repository.addFiles(packId, files),
+      '文件加入知识包失败，请稍后重试。',
+    )
   },
 
   addFileToKnowledgePackage(packId, file) {
-    return repository.addFileToKnowledgePackage(packId, file)
+    return executeRepositoryAction(
+      () => repository.addFileToKnowledgePackage(packId, file),
+      '文件加入知识包失败，请稍后重试。',
+    )
   },
 
   updateKnowledgeFile(packId, fileId, updates) {
-    return repository.updateFile(packId, fileId, updates)
+    return executeRepositoryAction(
+      () => repository.updateFile(packId, fileId, updates),
+      '文件关系保存失败，请稍后重试。',
+    )
   },
 
-  deleteKnowledgeFile(packId, fileId) {
-    return repository.removeFileFromKnowledgePackage(packId, fileId)
+  deleteKnowledgeFile(packId, fileId, payload = {}) {
+    return executeRepositoryAction(
+      () => repository.removeFileFromKnowledgePackage(packId, fileId, payload),
+      '文件移除失败，请稍后重试。',
+    )
   },
 
-  removeFileFromKnowledgePackage(packId, fileId) {
-    return repository.removeFileFromKnowledgePackage(packId, fileId)
+  removeFileFromKnowledgePackage(packId, fileId, payload = {}) {
+    return executeRepositoryAction(
+      () => repository.removeFileFromKnowledgePackage(packId, fileId, payload),
+      '文件移除失败，请稍后重试。',
+    )
   },
 
-  reorderPackageFiles(packId, fileIds) {
-    return repository.reorderPackageFiles(packId, fileIds)
+  reorderPackageFiles(packId, filesOrIds) {
+    const payload = config.dataSource === 'api'
+      ? filesOrIds
+      : (Array.isArray(filesOrIds) ? filesOrIds.map((item) => (typeof item === 'object' ? item.id : item)) : [])
+
+    return executeRepositoryAction(
+      () => repository.reorderPackageFiles(packId, payload),
+      '文件排序保存失败，请稍后重试。',
+    )
   },
 
   resetKnowledgePackages() {

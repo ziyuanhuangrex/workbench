@@ -19,12 +19,13 @@
  * ------------------------------------------------------------------
  */
 
-import { REPOSITORY_ERROR_CODES, repositoryFailure } from '../../errors/repositoryError.js'
+import { REPOSITORY_ERROR_CODES, repositoryFailure, repositorySuccess } from '../../errors/repositoryError.js'
+import { apiClient } from '../../services/apiClient.js'
 
 export const apiFileRepository = {
-  listFiles() { return [] },
+  listFiles(query) { return listFileAssets(query) },
   getFileById() { return null },
-  createFileAsset() { return notConfigured() },
+  createFileAsset(payload) { return createFileAsset(payload) },
   updateFileAsset() { return notConfigured() },
   deleteFileAsset() { return notConfigured() },
   listFileVersions() { return [] },
@@ -41,4 +42,164 @@ export const apiFileRepository = {
   extractMetadata() {
     return repositoryFailure(REPOSITORY_ERROR_CODES.API_NOT_CONFIGURED, 'API repository is not configured')
   },
+}
+
+export function createFileAssetApiRepository({ client = apiClient } = {}) {
+  return {
+    listFiles(query) {
+      return listFileAssets(query, client)
+    },
+    createFileAsset(payload) {
+      return createFileAsset(payload, client)
+    },
+  }
+}
+
+export async function listFileAssets(query = {}, client = apiClient) {
+  const params = new URLSearchParams()
+  const page = Number(query.page ?? 1)
+  const pageSize = Number(query.pageSize ?? 10)
+  const keyword = String(query.keyword ?? '').trim()
+
+  params.set('page', Number.isInteger(page) && page > 0 ? String(page) : '1')
+  params.set('pageSize', Number.isInteger(pageSize) && pageSize > 0 ? String(pageSize) : '10')
+  params.set('sortBy', query.sortBy ?? 'updatedAt')
+  params.set('sortOrder', query.sortOrder ?? 'desc')
+
+  if (keyword) params.set('keyword', keyword)
+  if (query.status) params.set('status', query.status)
+  if (query.isEnabled !== undefined) params.set('isEnabled', String(Boolean(query.isEnabled)))
+
+  const response = await client.get(`/file-assets?${params.toString()}`)
+  const items = readItems(response).map(mapFileAsset)
+
+  return repositorySuccess({
+    items,
+    total: readTotal(response, items.length),
+    page: Number(response?.page ?? response?.meta?.page ?? params.get('page')),
+    pageSize: Number(response?.pageSize ?? response?.meta?.pageSize ?? params.get('pageSize')),
+  })
+}
+
+export async function createFileAsset(payload = {}, client = apiClient) {
+  const body = mapCreateFileAssetPayload(payload)
+  const created = await client.post('/file-assets', body)
+
+  return repositorySuccess(mapFileAsset(created))
+}
+
+function readItems(response) {
+  if (Array.isArray(response)) return response
+  return Array.isArray(response?.items) ? response.items : []
+}
+
+function readTotal(response, fallback) {
+  const total = Number(response?.total ?? response?.meta?.total)
+  return Number.isFinite(total) ? total : fallback
+}
+
+function mapFileAsset(item = {}) {
+  const extension = item.extension || inferExtension(item.originalFilename || item.name)
+
+  return {
+    ...item,
+    id: item.id ?? '',
+    fileAssetId: item.id ?? item.fileAssetId ?? '',
+    title: item.name ?? item.originalFilename ?? '未命名文件资产',
+    name: item.name ?? item.originalFilename ?? '未命名文件资产',
+    displayName: item.name ?? item.originalFilename ?? '未命名文件资产',
+    originalFilename: item.originalFilename ?? item.name ?? '',
+    format: extension || item.mimeType || 'file',
+    extension,
+    fileSize: item.size ?? 0,
+    size: item.size ?? 0,
+    storageProvider: item.storageType ?? item.storageProvider ?? '',
+    objectKey: item.storageKey ?? item.objectKey ?? '',
+    updatedAt: item.updatedAt ?? '',
+    status: String(item.status ?? '').toLowerCase(),
+    owner: item.owner ?? '',
+    description: item.description ?? '',
+  }
+}
+
+function mapCreateFileAssetPayload(payload = {}) {
+  const name = String(payload.name ?? '').trim()
+  const originalFilename = String(payload.originalFilename ?? payload.fileName ?? name).trim()
+  const extension = normalizeExtension(payload.extension || inferExtension(originalFilename))
+  const mimeType = String(payload.mimeType ?? '').trim() || inferMimeType(extension)
+  const owner = String(payload.owner ?? '').trim()
+  const size = Number(payload.size ?? payload.fileSize ?? 0)
+  const storageType = String(payload.storageType ?? 'METADATA_ONLY').trim()
+  const storageKey = String(payload.storageKey ?? createMetadataStorageKey(originalFilename || name, extension)).trim()
+
+  return {
+    name,
+    originalFilename,
+    extension,
+    mimeType,
+    size: Number.isFinite(size) ? Math.max(0, Math.trunc(size)) : 0,
+    storageType,
+    storageKey,
+    checksum: normalizeOptionalText(payload.checksum),
+    status: normalizeFileAssetStatus(payload.status),
+    owner,
+    description: normalizeOptionalText(payload.description),
+    isEnabled: payload.isEnabled === undefined ? true : Boolean(payload.isEnabled),
+  }
+}
+
+function createMetadataStorageKey(filename, extension) {
+  const baseName = String(filename ?? 'file')
+    .trim()
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || 'file'
+  const suffix = extension ? `.${extension}` : ''
+
+  return `metadata-only/${Date.now()}-${baseName}${suffix}`
+}
+
+function normalizeExtension(value) {
+  return String(value ?? '')
+    .trim()
+    .replace(/^\./, '')
+    .toLowerCase()
+}
+
+function normalizeFileAssetStatus(value) {
+  const status = String(value ?? 'ACTIVE').trim().toUpperCase()
+  if (status === 'ARCHIVED') return 'ARCHIVED'
+  if (status === 'DISABLED') return 'DISABLED'
+  return 'ACTIVE'
+}
+
+function normalizeOptionalText(value) {
+  const text = String(value ?? '').trim()
+  return text || undefined
+}
+
+function inferMimeType(extension) {
+  const normalized = normalizeExtension(extension)
+  const mimeTypes = {
+    pdf: 'application/pdf',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    mp4: 'video/mp4',
+    txt: 'text/plain',
+    md: 'text/markdown',
+  }
+
+  return mimeTypes[normalized] ?? 'application/octet-stream'
+}
+
+function inferExtension(value) {
+  const text = String(value ?? '')
+  if (!text.includes('.')) return ''
+  return text.split('.').pop().toLowerCase()
 }

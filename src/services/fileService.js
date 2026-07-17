@@ -31,8 +31,12 @@ export const fileService = {
     return filterDocuments(documents, filters, dictionaries)
   },
 
-  listFiles(files = []) {
-    return fileRepository.listFiles(files)
+  listFiles(files = [], query = {}) {
+    if (!Array.isArray(files) && typeof files === 'object') {
+      return fileRepository.listFiles(files)
+    }
+
+    return fileRepository.listFiles(files, query)
   },
 
   getFileById(files = [], fileId) {

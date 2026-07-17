@@ -225,3 +225,63 @@ test('deleteKnowledgePackage maps API version conflict to form-friendly failure'
     data: null,
   })
 })
+
+test('package file operations delegate to repository with versions', async () => {
+  const calls = []
+  const service = createKnowledgePackageServiceForTest({
+    config: { dataSource: 'api' },
+    repository: {
+      addFiles(packId, files) {
+        calls.push({ action: 'addFiles', packId, files })
+        return Promise.resolve({ success: true, data: { id: packId, documents: files } })
+      },
+      updateFile(packId, fileId, updates) {
+        calls.push({ action: 'updateFile', packId, fileId, updates })
+        return Promise.resolve({ success: true, data: { id: packId } })
+      },
+      removeFileFromKnowledgePackage(packId, fileId, payload) {
+        calls.push({ action: 'removeFile', packId, fileId, payload })
+        return Promise.resolve({ success: true, data: { id: packId } })
+      },
+      reorderPackageFiles(packId, files) {
+        calls.push({ action: 'reorder', packId, files })
+        return Promise.resolve({ success: true, data: { id: packId } })
+      },
+    },
+  })
+
+  await service.addFilesToKnowledgePackage('pack-1', [{ fileAssetId: 'asset-1' }])
+  await service.updateKnowledgeFile('pack-1', 'pf-1', { version: 2 })
+  await service.removeFileFromKnowledgePackage('pack-1', 'pf-1', { version: 3 })
+  await service.reorderPackageFiles('pack-1', [{ id: 'pf-1', version: 4 }])
+
+  assert.deepEqual(calls, [
+    { action: 'addFiles', packId: 'pack-1', files: [{ fileAssetId: 'asset-1' }] },
+    { action: 'updateFile', packId: 'pack-1', fileId: 'pf-1', updates: { version: 2 } },
+    { action: 'removeFile', packId: 'pack-1', fileId: 'pf-1', payload: { version: 3 } },
+    { action: 'reorder', packId: 'pack-1', files: [{ id: 'pf-1', version: 4 }] },
+  ])
+})
+
+test('package file API errors map to form-friendly failures', async () => {
+  const service = createKnowledgePackageServiceForTest({
+    config: { dataSource: 'api' },
+    repository: {
+      removeFileFromKnowledgePackage() {
+        return Promise.reject(new ApiRequestError('Package file version conflict', {
+          status: 409,
+          code: 'VERSION_CONFLICT',
+        }))
+      },
+    },
+  })
+
+  const response = await service.removeFileFromKnowledgePackage('pack-1', 'pf-1', { version: 1 })
+
+  assert.deepEqual(response, {
+    success: false,
+    error: 'Package file version conflict',
+    code: 'VERSION_CONFLICT',
+    data: null,
+  })
+})

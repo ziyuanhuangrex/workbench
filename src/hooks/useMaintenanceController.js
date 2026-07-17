@@ -19,9 +19,10 @@
  * ------------------------------------------------------------------
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { documentService } from '../services/documentService.js'
 import { appConfig } from '../config/appConfig.js'
+import { fileService } from '../services/fileService.js'
 import { knowledgePackageDetailService } from '../services/knowledgePackageDetailService.js'
 import { createId } from '../mappers/fileMapper.js'
 import { inferFileSource } from '../utils/fileUtils.js'
@@ -37,6 +38,98 @@ import {
   normalizeSearchText,
   normalizeUploadedFilePayload,
 } from '../utils/maintenanceFormUtils.js'
+
+function createEmptyFileAssetCreateDraft() {
+  return {
+    name: '',
+    originalFilename: '',
+    extension: '',
+    mimeType: '',
+    size: '0',
+    owner: '制造解决方案组',
+    description: '',
+    status: 'ACTIVE',
+    isEnabled: true,
+  }
+}
+
+function normalizeExtension(value) {
+  return String(value ?? '')
+    .trim()
+    .replace(/^\./, '')
+    .toLowerCase()
+}
+
+function inferExtensionFromFilename(value) {
+  const text = String(value ?? '').trim()
+  if (!text.includes('.')) return ''
+  return normalizeExtension(text.split('.').pop())
+}
+
+function inferMimeTypeFromExtension(extension) {
+  const mimeTypes = {
+    pdf: 'application/pdf',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    mp4: 'video/mp4',
+    txt: 'text/plain',
+    md: 'text/markdown',
+  }
+
+  return mimeTypes[normalizeExtension(extension)] ?? 'application/octet-stream'
+}
+
+function validateFileAssetCreateDraft(draft) {
+  const requiredFields = [
+    ['name', '请填写文件显示名称。'],
+    ['originalFilename', '请填写原始文件名。'],
+    ['extension', '请填写文件扩展名。'],
+    ['mimeType', '请填写 MIME 类型。'],
+    ['owner', '请填写负责人。'],
+  ]
+
+  for (const [field, message] of requiredFields) {
+    if (!String(draft[field] ?? '').trim()) return message
+  }
+
+  const extension = normalizeExtension(draft.extension)
+  if (!/^[a-z0-9]{1,32}$/.test(extension)) {
+    return '扩展名只能包含 1-32 位字母或数字，不需要填写点号。'
+  }
+
+  const size = Number(draft.size)
+  if (!Number.isFinite(size) || size < 0 || size > 2147483647) {
+    return '文件大小必须是 0 到 2147483647 之间的数字。'
+  }
+
+  if (String(draft.name).trim().length > 160) return '文件显示名称不能超过 160 个字符。'
+  if (String(draft.originalFilename).trim().length > 255) return '原始文件名不能超过 255 个字符。'
+  if (String(draft.mimeType).trim().length > 120) return 'MIME 类型不能超过 120 个字符。'
+  if (String(draft.owner).trim().length > 120) return '负责人不能超过 120 个字符。'
+  if (String(draft.description ?? '').trim().length > 1000) return '文件说明不能超过 1000 个字符。'
+
+  return ''
+}
+
+function normalizeFileAssetCreatePayload(draft) {
+  const extension = normalizeExtension(draft.extension)
+
+  return {
+    name: String(draft.name ?? '').trim(),
+    originalFilename: String(draft.originalFilename ?? '').trim(),
+    extension,
+    mimeType: String(draft.mimeType ?? inferMimeTypeFromExtension(extension)).trim(),
+    size: Number(draft.size) || 0,
+    owner: String(draft.owner ?? '').trim(),
+    description: String(draft.description ?? '').trim(),
+    status: String(draft.status ?? 'ACTIVE').trim().toUpperCase(),
+    isEnabled: Boolean(draft.isEnabled),
+  }
+}
 
 export function useMaintenanceController({
   packages,
@@ -62,6 +155,22 @@ export function useMaintenanceController({
   const [activeAdminTab, setActiveAdminTab] = useState('basic')
   const [editingFileId, setEditingFileId] = useState(null)
   const [maintenanceNotice, setMaintenanceNotice] = useState('')
+  const [fileAssetSelectorOpen, setFileAssetSelectorOpen] = useState(false)
+  const [fileAssetSearch, setFileAssetSearch] = useState('')
+  const [fileAssetPage, setFileAssetPage] = useState(1)
+  const [fileAssetResult, setFileAssetResult] = useState({
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 8,
+  })
+  const [fileAssetLoading, setFileAssetLoading] = useState(false)
+  const [fileAssetError, setFileAssetError] = useState('')
+  const [selectedFileAssetId, setSelectedFileAssetId] = useState('')
+  const [fileAssetCreateOpen, setFileAssetCreateOpen] = useState(false)
+  const [fileAssetCreateDraft, setFileAssetCreateDraft] = useState(() => createEmptyFileAssetCreateDraft())
+  const [fileAssetCreateLoading, setFileAssetCreateLoading] = useState(false)
+  const [fileAssetCreateError, setFileAssetCreateError] = useState('')
   const [productForm, setProductForm] = useState(() =>
     createEmptyProductForm(ipsItems[0]?.id ?? ''),
   )
@@ -81,6 +190,11 @@ export function useMaintenanceController({
   const selectedProduct = products.find((product) => product.id === editingPackage.productId)
   const selectedIps = ipsItems.find((ips) => ips.id === editingPackage.ipsId)
   const ipsById = useMemo(() => new Map(ipsItems.map((ips) => [ips.id, ips])), [ipsItems])
+  const linkedFileAssetIds = useMemo(() => new Set(
+    editingPackage.documents
+      .map((document) => document.fileAssetId)
+      .filter(Boolean),
+  ), [editingPackage.documents])
 
   const filteredProducts = useMemo(() => {
     const keyword = normalizeSearchText(productSearch)
@@ -117,6 +231,55 @@ export function useMaintenanceController({
       ...(item.tags ?? []),
     ].some((value) => normalizeSearchText(value).includes(keyword)))
   }, [packageSearch, packages])
+
+  useEffect(() => {
+    if (!fileAssetSelectorOpen || appConfig.dataSource !== 'api') return undefined
+
+    let cancelled = false
+
+    async function loadFileAssets() {
+      setFileAssetLoading(true)
+      setFileAssetError('')
+
+      try {
+        const response = await fileService.listFiles({
+          keyword: fileAssetSearch,
+          page: fileAssetPage,
+          pageSize: 8,
+          status: 'ACTIVE',
+          isEnabled: true,
+          sortBy: 'updatedAt',
+          sortOrder: 'desc',
+        })
+
+        if (cancelled) return
+
+        if (response?.success) {
+          setFileAssetResult({
+            items: response.data?.items ?? [],
+            total: response.data?.total ?? 0,
+            page: response.data?.page ?? fileAssetPage,
+            pageSize: response.data?.pageSize ?? 8,
+          })
+        } else {
+          setFileAssetResult({ items: [], total: 0, page: fileAssetPage, pageSize: 8 })
+          setFileAssetError(response?.error ?? '文件资产加载失败，请稍后重试。')
+        }
+      } catch (error) {
+        if (cancelled) return
+        setFileAssetResult({ items: [], total: 0, page: fileAssetPage, pageSize: 8 })
+        setFileAssetError(error?.message ?? '文件资产加载失败，请稍后重试。')
+      } finally {
+        if (!cancelled) setFileAssetLoading(false)
+      }
+    }
+
+    loadFileAssets()
+
+    return () => {
+      cancelled = true
+    }
+  }, [fileAssetPage, fileAssetSearch, fileAssetSelectorOpen])
 
   function buildPackageForm(item) {
     const product = products.find((entry) => entry.id === item.productId)
@@ -158,6 +321,13 @@ export function useMaintenanceController({
     setEditingFileId(null)
     setProductSearch('')
     setProductFormOpen(false)
+    setFileAssetSelectorOpen(false)
+    setFileAssetCreateOpen(false)
+    setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
+    setFileAssetCreateError('')
+    setSelectedFileAssetId('')
+    setFileAssetSearch('')
+    setFileAssetPage(1)
     setActiveAdminTab('basic')
   }
 
@@ -186,6 +356,13 @@ export function useMaintenanceController({
     setFileDraft(createEmptyPackageFileForm())
     setEditingFileId(null)
     setProductFormOpen(false)
+    setFileAssetSelectorOpen(false)
+    setFileAssetCreateOpen(false)
+    setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
+    setFileAssetCreateError('')
+    setSelectedFileAssetId('')
+    setFileAssetSearch('')
+    setFileAssetPage(1)
     setActiveAdminTab(tab)
     setMaintenanceNotice('')
     setMaintenanceMode('detail')
@@ -305,6 +482,10 @@ export function useMaintenanceController({
 
   async function handleLocalFileSelect(fileList) {
     if (!(await ensureSelectedPackage())) return
+    if (appConfig.dataSource === 'api') {
+      await showMessage('API 模式暂不接入真实上传。请使用“添加已有文件”选择数据库中的文件资产。')
+      return
+    }
     const uploadedDocuments = Array.from(fileList ?? [])
       .map((file, index) => {
         const response = documentService.uploadFile(file)
@@ -362,6 +543,10 @@ export function useMaintenanceController({
 
   async function handleAddFile() {
     if (!(await ensureSelectedPackage())) return
+    if (appConfig.dataSource === 'api' && !String(fileDraft.fileAssetId ?? '').trim()) {
+      await showMessage('请使用“添加已有文件”选择数据库中的文件资产。')
+      return
+    }
     if (editingFileId) {
       const ok = await confirm({
         title: '确认覆盖已有数据？',
@@ -386,8 +571,146 @@ export function useMaintenanceController({
     setFileDraft(createEmptyPackageFileForm())
   }
 
+  async function handleOpenFileAssetSelector() {
+    if (!(await ensureSelectedPackage())) return
+    if (appConfig.dataSource !== 'api') return
+
+    setEditingFileId(null)
+    setFileDraft(createEmptyPackageFileForm())
+    setSelectedFileAssetId('')
+    setFileAssetSearch('')
+    setFileAssetPage(1)
+    setFileAssetError('')
+    setFileAssetSelectorOpen(true)
+  }
+
+  function handleCloseFileAssetSelector() {
+    setFileAssetSelectorOpen(false)
+    setFileAssetCreateOpen(false)
+    setSelectedFileAssetId('')
+  }
+
+  function handleFileAssetSearchChange(value) {
+    setFileAssetSearch(value)
+    setFileAssetPage(1)
+    setSelectedFileAssetId('')
+  }
+
+  async function handleConfirmFileAssetSelection() {
+    if (!(await ensureSelectedPackage())) return
+    const selectedAsset = fileAssetResult.items.find((item) => item.id === selectedFileAssetId)
+
+    if (!selectedAsset) {
+      await showMessage('请先选择一个文件资产。')
+      return
+    }
+
+    if (linkedFileAssetIds.has(selectedAsset.id)) {
+      await showMessage('该文件资产已经在当前知识包中，无需重复添加。')
+      return
+    }
+
+    const response = await documentService.addFilesToKnowledgePack(selectedPackageId, [createPackageFileDraftFromAsset(selectedAsset)])
+    if (!response.success) {
+      await showMessage(response.error ?? '文件资产绑定失败，请稍后重试。')
+      return
+    }
+
+    refreshPackage(response, '文件资产已加入当前知识包。')
+    setFileAssetSelectorOpen(false)
+    setSelectedFileAssetId('')
+    setFileDraft(createEmptyPackageFileForm())
+  }
+
+  function handleOpenFileAssetCreate() {
+    setFileAssetCreateDraft((current) => ({
+      ...createEmptyFileAssetCreateDraft(),
+      owner: current.owner || editingPackage.owner || '制造解决方案组',
+    }))
+    setFileAssetCreateError('')
+    setFileAssetCreateOpen(true)
+  }
+
+  function handleCloseFileAssetCreate() {
+    if (fileAssetCreateLoading) return
+    setFileAssetCreateOpen(false)
+    setFileAssetCreateError('')
+    setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
+  }
+
+  function handleFileAssetCreateFieldChange(field, value) {
+    setFileAssetCreateDraft((current) => {
+      const next = {
+        ...current,
+        [field]: value,
+      }
+
+      if (field === 'originalFilename' && !current.extension) {
+        const extension = inferExtensionFromFilename(value)
+        if (extension) {
+          next.extension = extension
+          next.mimeType = current.mimeType || inferMimeTypeFromExtension(extension)
+        }
+      }
+
+      if (field === 'extension') {
+        const extension = normalizeExtension(value)
+        next.extension = extension
+        next.mimeType = current.mimeType && current.mimeType !== inferMimeTypeFromExtension(current.extension)
+          ? current.mimeType
+          : inferMimeTypeFromExtension(extension)
+      }
+
+      return next
+    })
+    setFileAssetCreateError('')
+  }
+
+  async function handleCreateFileAsset() {
+    if (fileAssetCreateLoading) return
+
+    const validationError = validateFileAssetCreateDraft(fileAssetCreateDraft)
+    if (validationError) {
+      setFileAssetCreateError(validationError)
+      return
+    }
+
+    setFileAssetCreateLoading(true)
+    setFileAssetCreateError('')
+
+    try {
+      const response = await fileService.createFileAsset(normalizeFileAssetCreatePayload(fileAssetCreateDraft))
+      if (!response.success) {
+        setFileAssetCreateError(response.error ?? '文件资产创建失败，请稍后重试。')
+        return
+      }
+
+      const createdAsset = response.data
+      setFileAssetCreateOpen(false)
+      setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
+      setFileAssetSearch('')
+      setFileAssetPage(1)
+      setSelectedFileAssetId(createdAsset.id)
+      setFileAssetResult((current) => ({
+        ...current,
+        page: 1,
+        items: [
+          createdAsset,
+          ...current.items.filter((item) => item.id !== createdAsset.id),
+        ],
+        total: Math.max(current.total, current.items.length + 1),
+      }))
+      setMaintenanceNotice('文件资产已创建，请确认后添加到当前知识包。')
+    } catch (error) {
+      setFileAssetCreateError(error?.message ?? '文件资产创建失败，请稍后重试。')
+    } finally {
+      setFileAssetCreateLoading(false)
+    }
+  }
+
   async function handleRemoveFile(fileId) {
     if (!(await ensureSelectedPackage())) return
+    const targetFile = editingPackage.documents.find((document) => document.id === fileId)
     const ok = await confirm({
       title: '确认从知识包移除文件？',
       description: '该文件将从当前知识包移除，但不会代表真实文件资产或历史版本已被删除。\n此操作不可撤销。',
@@ -397,7 +720,9 @@ export function useMaintenanceController({
     })
     if (!ok) return
 
-    const response = documentService.deleteKnowledgeFile(selectedPackageId, fileId)
+    const response = await documentService.deleteKnowledgeFile(selectedPackageId, fileId, {
+      version: targetFile?.version,
+    })
     if (!response.success) {
       await showMessage(response.error ?? '文件删除失败，请稍后重试。')
       return
@@ -422,6 +747,7 @@ export function useMaintenanceController({
       fileSource: document.fileSource ?? inferFileSource(document.url),
       url: document.url ?? '',
       fileAssetId: document.fileAssetId ?? '',
+      version: document.version ?? 1,
       fileVersionId: createId('file-version'),
       originalFilename: document.originalFilename ?? document.fileName ?? document.name ?? document.title ?? '',
       displayName: document.displayName ?? document.title ?? document.name ?? '',
@@ -456,14 +782,32 @@ export function useMaintenanceController({
     const nextDocuments = [...editingPackage.documents]
     const [movedDocument] = nextDocuments.splice(currentIndex, 1)
     nextDocuments.splice(nextIndex, 0, movedDocument)
-    const response = documentService.updateDocument(selectedPackageId, {
-      ...normalizePackagePayload(editingPackage),
-      documents: nextDocuments,
-      files: nextDocuments,
-    })
+    const response = await documentService.reorderPackageFiles(selectedPackageId, nextDocuments)
     response.success
       ? refreshPackage(response, '包内文件顺序已保存。')
       : await showMessage(response.error ?? '文件排序保存失败，请稍后重试。')
+  }
+
+  function createPackageFileDraftFromAsset(asset) {
+    const name = asset.name ?? asset.originalFilename ?? '未命名文件资产'
+
+    return {
+      fileAssetId: asset.id,
+      title: name,
+      name,
+      displayName: name,
+      originalFilename: asset.originalFilename ?? name,
+      format: asset.extension ?? asset.format ?? 'file',
+      extension: asset.extension ?? asset.format ?? '',
+      mimeType: asset.mimeType ?? '',
+      size: asset.size ?? asset.fileSize ?? 0,
+      fileSize: asset.fileSize ?? asset.size ?? 0,
+      description: asset.description ?? '',
+      owner: asset.owner ?? '',
+      updatedAt: asset.updatedAt?.slice?.(0, 10) ?? new Date().toISOString().slice(0, 10),
+      status: 'active',
+      sortOrder: editingPackage.documents.length,
+    }
   }
 
   function getProductBadges(product) {
@@ -495,6 +839,16 @@ export function useMaintenanceController({
     editingFileId,
     editingPackage,
     fileDraft,
+    fileAssetError,
+    fileAssetLoading,
+    fileAssetPage,
+    fileAssetResult,
+    fileAssetSearch,
+    fileAssetSelectorOpen,
+    fileAssetCreateDraft,
+    fileAssetCreateError,
+    fileAssetCreateLoading,
+    fileAssetCreateOpen,
     filteredPackages,
     filteredProducts,
     getProductBadges,
@@ -505,9 +859,17 @@ export function useMaintenanceController({
     handleEditFile,
     handleFormSceneChange,
     handleFormWorkflowStageChange,
+    handleCloseFileAssetSelector,
+    handleConfirmFileAssetSelection,
+    handleCloseFileAssetCreate,
+    handleCreateFileAsset,
+    handleFileAssetCreateFieldChange,
+    handleFileAssetSearchChange,
     handleIpsChange,
     handleLocalFileSelect,
     handleMoveFile,
+    handleOpenFileAssetCreate,
+    handleOpenFileAssetSelector,
     handleOpenPackage,
     handlePackageSubmit,
     handleProductSelect,
@@ -522,12 +884,15 @@ export function useMaintenanceController({
     productFormOpen,
     productSearch,
     selectedIps,
+    selectedFileAssetId,
     selectedPackage,
     selectedPackageId,
     selectedProduct,
     setActiveAdminTab,
     setEditingFileId,
     setFileDraft,
+    setFileAssetPage,
+    setSelectedFileAssetId,
     setPackageSearch,
     setProductForm,
     setProductFormOpen,

@@ -1492,6 +1492,19 @@ h2 {
   box-shadow:0 24px 60px #202c4438
 }
 
+.fileAssetModal {
+  width:min(860px,100%)
+}
+
+.fileAssetCreateModal {
+  width:min(760px,100%)
+}
+
+.nestedModalBackdrop {
+  z-index:40;
+  background:#0f172a5c
+}
+
 .productModal .sectionTitle button {
   color:#53647c;
   background:#fff;
@@ -1511,6 +1524,107 @@ h2 {
 }
 
 .localUploadBox span {
+  color:#718197;
+  font-size:12px
+}
+
+.fileAssetSelectorMeta {
+  color:#718197;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12px;
+  display:flex
+}
+
+.fileAssetSelectorList {
+  align-content:start;
+  gap:8px;
+  min-height:260px;
+  max-height:420px;
+  padding-right:4px;
+  display:grid;
+  overflow-y:auto
+}
+
+.fileAssetSelectorItem {
+  text-align:left;
+  background:#fff;
+  border:1px solid #e4eaf3;
+  border-radius:8px;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  min-height:76px;
+  padding:10px 12px;
+  display:grid
+}
+
+.fileAssetSelectorItem strong {
+  color:#1d2433;
+  overflow-wrap:anywhere;
+  font-size:14px;
+  line-height:1.45;
+  display:block
+}
+
+.fileAssetSelectorItem small {
+  color:#718197;
+  margin-top:4px;
+  line-height:1.45;
+  display:block
+}
+
+.fileAssetSelectorItem:hover,.fileAssetSelectorItem.active {
+  background:#f1f6ff;
+  border-color:#2f7df0
+}
+
+.fileAssetSelectorItem.active strong {
+  color:#2768c6
+}
+
+.fileAssetSelectorItem:disabled {
+  cursor:not-allowed;
+  background:#f8fafc;
+  opacity:.72
+}
+
+.fileAssetSelectorFooter {
+  border-top:1px solid #e4eaf3;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding-top:12px;
+  display:flex
+}
+
+.fileAssetPager,.fileAssetSelectorActions {
+  align-items:center;
+  gap:8px;
+  display:flex
+}
+
+.fileAssetPager button,.fileAssetSelectorActions button {
+  color:#53647c;
+  background:#fff;
+  border:1px solid #dfe6f0;
+  border-radius:8px;
+  min-height:34px;
+  padding:0 12px
+}
+
+.fileAssetSelectorActions button:last-child {
+  color:#fff;
+  background:#2f7df0;
+  border-color:#2f7df0
+}
+
+.fileAssetPager button:disabled,.fileAssetSelectorActions button:disabled {
+  cursor:not-allowed;
+  opacity:.55
+}
+
+.fileAssetCreateHint {
   color:#718197;
   font-size:12px
 }

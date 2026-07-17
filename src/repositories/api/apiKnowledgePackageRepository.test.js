@@ -9,16 +9,22 @@ test('calls unified apiClient get with KnowledgePackage detail path', async () =
     client: {
       get(path) {
         calls.push(path)
-        return Promise.resolve({ id: 'pack-1' })
+        if (path.startsWith('/package-files')) {
+          return Promise.resolve({ items: [{ id: 'pf-1', fileAssetId: 'asset-1', version: 3, sortOrder: 0 }] })
+        }
+        return Promise.resolve({ id: 'pack-1', files: [{ packageFileId: 'pf-1', displayName: '文件' }] })
       },
     },
   })
 
   const result = await repository.getKnowledgePackageDetail('pack-1')
 
-  assert.deepEqual(result, { id: 'pack-1' })
-  assert.equal(calls.length, 1)
+  assert.equal(result.id, 'pack-1')
+  assert.equal(result.files[0].version, 3)
+  assert.equal(result.files[0].fileAssetId, 'asset-1')
+  assert.equal(calls.length, 2)
   assert.equal(calls[0], '/knowledge-packages/pack-1')
+  assert.equal(calls[1], '/package-files?knowledgePackageId=pack-1&page=1&pageSize=100&sortBy=sortOrder&sortOrder=asc')
 })
 
 test('encodes package id and propagates API errors', async () => {
@@ -38,6 +44,117 @@ test('encodes package id and propagates API errors', async () => {
   )
 })
 
+test('creates PackageFile relation and refreshes KnowledgePackage detail', async () => {
+  const calls = []
+  const repository = createKnowledgePackageApiRepository({
+    client: {
+      post(path, body) {
+        calls.push({ method: 'post', path, body })
+        return Promise.resolve({ id: 'pf-1', ...body, version: 1 })
+      },
+      get(path) {
+        calls.push({ method: 'get', path })
+        if (path.startsWith('/package-files')) {
+          return Promise.resolve({ items: [{ id: 'pf-1', fileAssetId: 'asset-1', version: 1, sortOrder: 0 }] })
+        }
+        return Promise.resolve({
+          id: 'pack-1',
+          name: '知识包',
+          files: [{ packageFileId: 'pf-1', displayName: '方案PPT', fileAsset: { id: 'asset-1', name: '方案PPT' } }],
+        })
+      },
+    },
+  })
+
+  const response = await repository.addFiles('pack-1', [{
+    fileAssetId: 'asset-1',
+    title: '方案PPT',
+    description: '售前材料',
+    owner: '解决方案组',
+  }])
+
+  assert.deepEqual(calls[0], {
+    method: 'post',
+    path: '/package-files',
+    body: {
+      knowledgePackageId: 'pack-1',
+      fileAssetId: 'asset-1',
+      displayName: '方案PPT',
+      sortOrder: 0,
+      isRequired: false,
+      note: '售前材料',
+      createdBy: '解决方案组',
+    },
+  })
+  assert.equal(response.success, true)
+  assert.equal(response.data.documents[0].version, 1)
+})
+
+test('updates and removes PackageFile relation with optimistic version', async () => {
+  const calls = []
+  const repository = createKnowledgePackageApiRepository({
+    client: {
+      put(path, body) {
+        calls.push({ method: 'put', path, body })
+        return Promise.resolve({ id: 'pf-1', ...body, version: body.version + 1 })
+      },
+      delete(path) {
+        calls.push({ method: 'delete', path })
+        return Promise.resolve(null)
+      },
+      get(path) {
+        calls.push({ method: 'get', path })
+        return Promise.resolve(path.startsWith('/package-files') ? { items: [] } : { id: 'pack-1', files: [] })
+      },
+    },
+  })
+
+  await repository.updateFile('pack-1', 'pf-1', {
+    title: '更新展示名',
+    description: '更新备注',
+    version: 2,
+  })
+  await repository.removeFileFromKnowledgePackage('pack-1', 'pf-1', { version: 3 })
+
+  assert.deepEqual(calls[0], {
+    method: 'put',
+    path: '/package-files/pf-1',
+    body: {
+      displayName: '更新展示名',
+      sortOrder: undefined,
+      isRequired: undefined,
+      note: '更新备注',
+      version: 2,
+    },
+  })
+  assert.equal(calls.some((call) => call.method === 'delete' && call.path === '/package-files/pf-1?version=3'), true)
+})
+
+test('reorders PackageFile relations with relation versions', async () => {
+  const calls = []
+  const repository = createKnowledgePackageApiRepository({
+    client: {
+      patch(path, body) {
+        calls.push({ path, body })
+        return Promise.resolve({ id: path, version: body.version + 1 })
+      },
+      get(path) {
+        return Promise.resolve(path.startsWith('/package-files') ? { items: [] } : { id: 'pack-1', files: [] })
+      },
+    },
+  })
+
+  await repository.reorderPackageFiles('pack-1', [
+    { id: 'pf-a', version: 4 },
+    { id: 'pf-b', version: 8 },
+  ])
+
+  assert.deepEqual(calls, [
+    { path: '/package-files/pf-a/sort-order', body: { sortOrder: 0, version: 4 } },
+    { path: '/package-files/pf-b/sort-order', body: { sortOrder: 1, version: 8 } },
+  ])
+})
+
 test('rejects missing package id before sending request', async () => {
   const repository = createKnowledgePackageApiRepository({
     client: {
@@ -47,7 +164,7 @@ test('rejects missing package id before sending request', async () => {
     },
   })
 
-  assert.throws(
+  await assert.rejects(
     () => repository.getKnowledgePackageDetail('  '),
     {
       name: 'ApiRequestError',

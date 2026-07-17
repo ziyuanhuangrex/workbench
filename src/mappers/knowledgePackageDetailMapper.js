@@ -91,6 +91,8 @@ function mapDetailFile(file = {}) {
   return {
     id: file.packageFileId ?? file.id ?? fileAsset?.id ?? displayName,
     packageFileId: file.packageFileId ?? file.id ?? '',
+    fileAssetId: file.fileAssetId ?? fileAsset?.id ?? '',
+    version: file.version ?? null,
     displayName,
     name: displayName,
     title: displayName,
