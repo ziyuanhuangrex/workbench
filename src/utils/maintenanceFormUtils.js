@@ -23,6 +23,7 @@ export function createEmptyPackageForm(scenes, ipsItems, products) {
   const defaultProduct = products[0]
 
   return {
+    code: '',
     name: '',
     sceneId: scenes[0]?.id ?? '',
     ipsId: defaultProduct?.ipsId ?? ipsItems[0]?.id ?? '',
@@ -90,6 +91,7 @@ export function normalizePackagePayload(formData) {
 
   return {
     ...formData,
+    code: String(formData.code ?? '').trim(),
     documentTypeId: formData.workflowStageId || '',
     documents,
     files: documents,
@@ -98,6 +100,15 @@ export function normalizePackagePayload(formData) {
       .map((tag) => tag.trim())
       .filter(Boolean),
   }
+}
+
+export function normalizePackageUpdatePayload(formData) {
+  const payload = { ...normalizePackagePayload(formData) }
+  delete payload.code
+  delete payload.documents
+  delete payload.files
+
+  return payload
 }
 
 export function normalizePackageFilePayload(fileDraft, knowledgePackageId = '') {

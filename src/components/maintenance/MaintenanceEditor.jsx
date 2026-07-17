@@ -134,15 +134,29 @@ export default function MaintenanceEditor(props) {
               <span>{selectedPackageId ?? '新知识包'}</span>
             </div>
 
-            <label>
-              知识包名称
-              <input
-                value={editingPackage.name}
-                onChange={(event) => onUpdateField('name', event.target.value)}
-                placeholder="请输入知识包名称"
-                required
-              />
-            </label>
+            <div className="formGrid">
+              <label>
+                知识包名称
+                <input
+                  value={editingPackage.name}
+                  onChange={(event) => onUpdateField('name', event.target.value)}
+                  placeholder="请输入知识包名称"
+                  required
+                />
+              </label>
+
+              <label>
+                Code
+                <input
+                  value={editingPackage.code}
+                  onChange={(event) => onUpdateField('code', event.target.value)}
+                  placeholder="例如 manufacturing-demo-package"
+                  pattern="[a-zA-Z0-9_-]+"
+                  readOnly={isPackageSaved}
+                  required
+                />
+              </label>
+            </div>
 
             <div className="formGrid">
               <label>
@@ -195,6 +209,7 @@ export default function MaintenanceEditor(props) {
                 <select
                   value={editingPackage.workflowStageId}
                   onChange={(event) => onFormWorkflowStageChange(event.target.value)}
+                  required
                 >
                   <option value="">全部/未指定</option>
                   {workflowStages.map((workflowStage) => (
@@ -209,6 +224,7 @@ export default function MaintenanceEditor(props) {
                   value={editingPackage.workflowTaskId}
                   onChange={(event) => onUpdateField('workflowTaskId', event.target.value)}
                   disabled={!editingPackage.workflowStageId}
+                  required
                 >
                   <option value="">全部/未指定</option>
                   {availableWorkflowTasks.map((workflowTask) => (
@@ -243,6 +259,7 @@ export default function MaintenanceEditor(props) {
                   value={editingPackage.owner}
                   onChange={(event) => onUpdateField('owner', event.target.value)}
                   placeholder="知识包负责人"
+                  required
                 />
               </label>
               <label>

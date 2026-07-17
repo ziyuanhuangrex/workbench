@@ -36,6 +36,7 @@ import MaintenancePage from './pages/MaintenancePage.jsx'
 import WorkbenchPage from './pages/WorkbenchPage.jsx'
 import { documentService } from './services/documentService.js'
 import { knowledgePackageDetailService } from './services/knowledgePackageDetailService.js'
+import { maintenanceApiService } from './services/maintenanceApiService.js'
 import { recommendationService } from './services/recommendationService.js'
 import { searchService } from './services/searchService.js'
 import { handleOpenDocument } from './utils/documentViewUtils.js'
@@ -44,11 +45,6 @@ import { createRecentFileItem, createRecentPackageItem } from './utils/recentUsa
 import './styles.css'
 
 const initialWorkbenchData = loadInitialWorkbenchData()
-const workScenes = initialWorkbenchData.workScenes
-const productCategories = initialWorkbenchData.productCategories
-const ipsItems = initialWorkbenchData.ipsItems
-const workflowStages = initialWorkbenchData.workflowStages
-const workflowTasks = initialWorkbenchData.workflowTasks
 const SEARCH_PAGE_SIZE = 20
 
 function loadInitialWorkbenchData() {
@@ -83,6 +79,11 @@ function App() {
   const [activeProduct, setActiveProduct] = useState(null)
   const [activeWorkflowStage, setActiveWorkflowStage] = useState(null)
   const [activeWorkflowTask, setActiveWorkflowTask] = useState(null)
+  const [workScenes, setWorkScenes] = useState(initialWorkbenchData.workScenes)
+  const [productCategories, setProductCategories] = useState(initialWorkbenchData.productCategories)
+  const [ipsItems, setIpsItems] = useState(initialWorkbenchData.ipsItems)
+  const [workflowStages, setWorkflowStages] = useState(initialWorkbenchData.workflowStages)
+  const [workflowTasks, setWorkflowTasks] = useState(initialWorkbenchData.workflowTasks)
   const [managedPackages, setManagedPackages] = useState(() => {
     try {
       return documentService.getKnowledgePackages({ status: null })
@@ -130,6 +131,36 @@ function App() {
       }
     })
   }, [])
+
+  useEffect(() => {
+    if (appConfig.dataSource !== 'api' || auth.status !== AUTH_STATUS.AUTHENTICATED) return
+
+    let cancelled = false
+
+    void maintenanceApiService
+      .getMaintenanceDictionaries()
+      .then(async (dictionaries) => {
+        if (cancelled) return
+        setWorkScenes(dictionaries.scenes)
+        setProductCategories(dictionaries.productCategories)
+        setIpsItems(dictionaries.ipsItems)
+        setWorkflowStages(dictionaries.workflowStages)
+        setWorkflowTasks(dictionaries.workflowTasks)
+        setProducts(dictionaries.products)
+        const apiPackages = await maintenanceApiService.getKnowledgePackages(dictionaries)
+        if (cancelled) return
+        setManagedPackages(apiPackages)
+        setDataError(null)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setDataError(error)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [auth.status, auth.currentUser?.id])
 
   const visibleProducts = useMemo(() => {
     if (!activeIps) return products

@@ -2,9 +2,10 @@
  * ------------------------------------------------------------------
  * File Name   : apiKnowledgePackageRepository.js
  * Module      : Repository Layer
- * Description : 预留内网 API 知识包仓储实现。
+ * Description : 提供内网 API 知识包详情读取、新增、编辑和删除调用能力。
  * Responsibilities :
  *   - 提供知识包详情只读 API 访问方法。
+ *   - 提供知识包新增、编辑和软删除 API 访问方法。
  *   - 在未配置 API 时明确返回未启用错误。
  *   - 不影响当前 local 数据源路径。
  *
@@ -20,7 +21,7 @@
  * ------------------------------------------------------------------
  */
 
-import { REPOSITORY_ERROR_CODES, repositoryFailure } from '../../errors/repositoryError.js'
+import { REPOSITORY_ERROR_CODES, repositoryFailure, repositorySuccess } from '../../errors/repositoryError.js'
 import { ApiRequestError } from '../../api/apiErrors.js'
 import { apiClient } from '../../services/apiClient.js'
 
@@ -34,9 +35,9 @@ export const apiKnowledgePackageRepository = {
   getKnowledgePackageDetail(id) {
     return getKnowledgePackageDetail(id)
   },
-  create() { return notConfigured() },
-  update() { return notConfigured() },
-  delete() { return notConfigured() },
+  create(payload) { return createKnowledgePackage(payload) },
+  update(id, payload) { return updateKnowledgePackage(id, payload) },
+  delete(id, payload) { return deleteKnowledgePackage(id, payload) },
   addFiles() { return notConfigured() },
   updateFile() { return notConfigured() },
   addFileToKnowledgePackage() { return notConfigured() },
@@ -52,6 +53,15 @@ export function createKnowledgePackageApiRepository({ client = apiClient } = {})
     getKnowledgePackageDetail(id) {
       return getKnowledgePackageDetail(id, client)
     },
+    create(payload) {
+      return createKnowledgePackage(payload, client)
+    },
+    update(id, payload) {
+      return updateKnowledgePackage(id, payload, client)
+    },
+    delete(id, payload) {
+      return deleteKnowledgePackage(id, payload, client)
+    },
   }
 }
 
@@ -65,4 +75,130 @@ export function getKnowledgePackageDetail(id, client = apiClient) {
   }
 
   return client.get(`/knowledge-packages/${encodeURIComponent(normalizedId)}`)
+}
+
+export async function createKnowledgePackage(payload, client = apiClient) {
+  const body = mapCreatePayload(payload)
+  const created = await client.post('/knowledge-packages', body)
+
+  return repositorySuccess(mapCreatedKnowledgePackage(created))
+}
+
+export async function updateKnowledgePackage(id, payload, client = apiClient) {
+  const normalizedId = String(id ?? '').trim()
+  if (!normalizedId) {
+    throw new ApiRequestError('Knowledge package id is required', {
+      code: 'INVALID_KNOWLEDGE_PACKAGE_ID',
+    })
+  }
+
+  const body = mapUpdatePayload(payload)
+  const updated = await client.put(`/knowledge-packages/${encodeURIComponent(normalizedId)}`, body)
+
+  return repositorySuccess(mapCreatedKnowledgePackage(updated))
+}
+
+export async function deleteKnowledgePackage(id, payload = {}, client = apiClient) {
+  const normalizedId = String(id ?? '').trim()
+  if (!normalizedId) {
+    throw new ApiRequestError('Knowledge package id is required', {
+      code: 'INVALID_KNOWLEDGE_PACKAGE_ID',
+    })
+  }
+
+  const version = Number(typeof payload === 'object' ? payload.version : payload)
+  if (!Number.isInteger(version) || version < 1) {
+    throw new ApiRequestError('Knowledge package version is required', {
+      code: 'INVALID_KNOWLEDGE_PACKAGE_VERSION',
+    })
+  }
+
+  await client.delete(`/knowledge-packages/${encodeURIComponent(normalizedId)}?version=${encodeURIComponent(String(version))}`)
+
+  return repositorySuccess({ id: normalizedId, version })
+}
+
+function mapCreatePayload(payload = {}) {
+  const code = String(payload.code ?? '').trim()
+  const name = String(payload.name ?? '').trim()
+  const owner = String(payload.owner ?? '').trim()
+
+  if (!code) {
+    throw new ApiRequestError('Knowledge package code is required', {
+      code: 'INVALID_KNOWLEDGE_PACKAGE_CODE',
+    })
+  }
+
+  if (!name) {
+    throw new ApiRequestError('Knowledge package name is required', {
+      code: 'INVALID_KNOWLEDGE_PACKAGE_NAME',
+    })
+  }
+
+  return {
+    code,
+    name,
+    description: payload.description ?? undefined,
+    owner,
+    businessSceneId: payload.businessSceneId ?? payload.sceneId,
+    businessStageId: payload.businessStageId ?? payload.workflowStageId ?? payload.documentTypeId,
+    productId: payload.productId,
+    materialTypeId: payload.materialTypeId ?? extractMaterialTypeId(payload.workflowTaskId),
+    status: normalizeApiStatus(payload.status),
+    isEnabled: payload.isEnabled === undefined ? true : Boolean(payload.isEnabled),
+  }
+}
+
+function mapUpdatePayload(payload = {}) {
+  const version = Number(payload.version)
+  if (!Number.isInteger(version) || version < 1) {
+    throw new ApiRequestError('Knowledge package version is required', {
+      code: 'INVALID_KNOWLEDGE_PACKAGE_VERSION',
+    })
+  }
+
+  const name = String(payload.name ?? '').trim()
+  const owner = String(payload.owner ?? '').trim()
+
+  return {
+    ...(name ? { name } : {}),
+    description: payload.description ?? undefined,
+    ...(owner ? { owner } : {}),
+    businessSceneId: payload.businessSceneId ?? payload.sceneId,
+    businessStageId: payload.businessStageId ?? payload.workflowStageId ?? payload.documentTypeId,
+    productId: payload.productId,
+    materialTypeId: payload.materialTypeId ?? extractMaterialTypeId(payload.workflowTaskId),
+    status: payload.status === undefined ? undefined : normalizeApiStatus(payload.status),
+    isEnabled: payload.isEnabled === undefined ? undefined : Boolean(payload.isEnabled),
+    sortOrder: payload.sortOrder === undefined ? undefined : Number(payload.sortOrder),
+    version,
+  }
+}
+
+function extractMaterialTypeId(value) {
+  const text = String(value ?? '').trim()
+  if (!text) return ''
+  return text.includes(':') ? text.split(':').pop() : text
+}
+
+function normalizeApiStatus(value) {
+  const status = String(value ?? 'DRAFT').trim().toUpperCase()
+  if (status === 'ACTIVE') return 'ACTIVE'
+  if (status === 'ARCHIVED' || status === 'BACKUP') return 'ARCHIVED'
+  return 'DRAFT'
+}
+
+function mapCreatedKnowledgePackage(item = {}) {
+  return {
+    ...item,
+    sceneId: item.businessSceneId ?? '',
+    workflowStageId: item.businessStageId ?? '',
+    workflowTaskId: item.businessStageId && item.materialTypeId ? `${item.businessStageId}:${item.materialTypeId}` : item.materialTypeId ?? '',
+    documentTypeId: item.businessStageId ?? '',
+    productId: item.productId ?? '',
+    status: String(item.status ?? '').toLowerCase(),
+    documents: [],
+    files: [],
+    fileCount: 0,
+  }
 }

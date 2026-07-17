@@ -187,8 +187,8 @@ export const documentService = {
     return knowledgePackageService.updateKnowledgePackage(id, payload)
   },
 
-  deleteDocument(id) {
-    return knowledgePackageService.deleteKnowledgePackage(id)
+  deleteDocument(id, payload) {
+    return knowledgePackageService.deleteKnowledgePackage(id, payload)
   },
 
   addFilesToKnowledgePack(packId, files) {

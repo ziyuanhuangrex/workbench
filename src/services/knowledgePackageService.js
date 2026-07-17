@@ -27,7 +27,9 @@ import { ipsList } from '../data/ips.js'
 import { scenes } from '../data/scenes.js'
 import { workflowStages } from '../data/workflowStages.js'
 import { workflowTasks } from '../data/workflowTasks.js'
+import { ApiRequestError } from '../api/apiErrors.js'
 import { getKnowledgePackageRepository } from '../repositories/repositoryFactory.js'
+import { appConfig } from '../config/appConfig.js'
 import { productService } from './productService.js'
 import { queryKnowledgePackages } from './knowledgePackageQuery.js'
 
@@ -78,11 +80,11 @@ export function enrichKnowledgePackage(item) {
   }
 }
 
-function hasDuplicatePackage(candidate, ignoreId = '') {
+function hasDuplicatePackage(candidate, ignoreId = '', repository = knowledgePackageRepository) {
   const name = String(candidate?.name ?? '').trim()
   if (!name) return false
 
-  return knowledgePackageRepository.getAll().some((pack) =>
+  return repository.getAll().some((pack) =>
     pack.id !== ignoreId &&
     pack.name === name &&
     pack.sceneId === (candidate.sceneId ?? '') &&
@@ -92,85 +94,139 @@ function hasDuplicatePackage(candidate, ignoreId = '') {
   )
 }
 
-export const knowledgePackageService = {
+function apiErrorToFailure(error, fallbackMessage) {
+  if (error instanceof ApiRequestError) {
+    return {
+      success: false,
+      error: error.message || fallbackMessage,
+      code: error.code,
+      data: null,
+    }
+  }
+
+  return {
+    success: false,
+    error: fallbackMessage,
+    code: 'API_REQUEST_FAILED',
+    data: null,
+  }
+}
+
+function withApiFailureFallback(result, fallbackMessage) {
+  if (result && typeof result.then === 'function') {
+    return result.catch((error) => apiErrorToFailure(error, fallbackMessage))
+  }
+
+  return result
+}
+
+function executeRepositoryAction(action, fallbackMessage) {
+  try {
+    return withApiFailureFallback(action(), fallbackMessage)
+  } catch (error) {
+    return apiErrorToFailure(error, fallbackMessage)
+  }
+}
+
+export function createKnowledgePackageServiceForTest({
+  repository = knowledgePackageRepository,
+  config = appConfig,
+} = {}) {
+  return createKnowledgePackageService(repository, config)
+}
+
+function createKnowledgePackageService(repository, config) {
+  return {
   getKnowledgePackages(filters = {}) {
     return queryKnowledgePackages(
-      knowledgePackageRepository.getAll(),
+      repository.getAll(),
       filters,
       getDictionaries(),
     ).map(enrichKnowledgePackage)
   },
 
   getKnowledgePackageById(id) {
-    const item = knowledgePackageRepository.getById(id)
+    const item = repository.getById(id)
     return item ? enrichKnowledgePackage(item) : null
   },
 
   createKnowledgePackage(payload) {
     const name = String(payload?.name ?? '').trim()
+    const code = String(payload?.code ?? '').trim()
+    if (!code) {
+      return { success: false, error: '知识包 Code 不能为空', code: 'INVALID_PACKAGE_CODE', data: null }
+    }
     if (!name) {
       return { success: false, error: '知识包名称不能为空', code: 'INVALID_PACKAGE', data: null }
     }
     if (!payload?.productId) {
       return { success: false, error: '请先选择产品，或新增产品后再保存知识包。', code: 'INVALID_PACKAGE', data: null }
     }
-    if (hasDuplicatePackage(payload)) {
+    if (config.dataSource !== 'api' && hasDuplicatePackage(payload, '', repository)) {
       return { success: false, error: '相同层级下已存在同名知识包', code: 'DUPLICATE_PACKAGE', data: null }
     }
 
-    return knowledgePackageRepository.create({
+    return executeRepositoryAction(() => repository.create({
       ...payload,
+      code,
       name,
       status: payload.status ?? 'active',
       updatedAt: new Date().toISOString(),
-    })
+    }), '知识包创建失败，请检查信息后重试。')
   },
 
   updateKnowledgePackage(id, payload) {
-    if (hasDuplicatePackage(payload, id)) {
+    if (config.dataSource !== 'api' && hasDuplicatePackage(payload, id, repository)) {
       return { success: false, error: '相同层级下已存在同名知识包', code: 'DUPLICATE_PACKAGE', data: null }
     }
+    const updatePayload = { ...payload }
+    delete updatePayload.code
+    delete updatePayload.documents
+    delete updatePayload.files
 
-    return knowledgePackageRepository.update(id, {
-      ...payload,
-      status: payload.status ?? 'active',
+    return executeRepositoryAction(() => repository.update(id, {
+      ...updatePayload,
+      status: updatePayload.status ?? 'active',
       updatedAt: new Date().toISOString(),
-    })
+    }), '知识包保存失败，请稍后重试。')
   },
 
-  deleteKnowledgePackage(id) {
-    return knowledgePackageRepository.delete(id)
+  deleteKnowledgePackage(id, payload = {}) {
+    return executeRepositoryAction(() => repository.delete(id, payload), '知识包删除失败，请稍后重试。')
   },
 
   addFilesToKnowledgePackage(packId, files) {
-    return knowledgePackageRepository.addFiles(packId, files)
+    return repository.addFiles(packId, files)
   },
 
   addFileToKnowledgePackage(packId, file) {
-    return knowledgePackageRepository.addFileToKnowledgePackage(packId, file)
+    return repository.addFileToKnowledgePackage(packId, file)
   },
 
   updateKnowledgeFile(packId, fileId, updates) {
-    return knowledgePackageRepository.updateFile(packId, fileId, updates)
+    return repository.updateFile(packId, fileId, updates)
   },
 
   deleteKnowledgeFile(packId, fileId) {
-    return knowledgePackageRepository.removeFileFromKnowledgePackage(packId, fileId)
+    return repository.removeFileFromKnowledgePackage(packId, fileId)
   },
 
   removeFileFromKnowledgePackage(packId, fileId) {
-    return knowledgePackageRepository.removeFileFromKnowledgePackage(packId, fileId)
+    return repository.removeFileFromKnowledgePackage(packId, fileId)
   },
 
   reorderPackageFiles(packId, fileIds) {
-    return knowledgePackageRepository.reorderPackageFiles(packId, fileIds)
+    return repository.reorderPackageFiles(packId, fileIds)
   },
 
   resetKnowledgePackages() {
-    return knowledgePackageRepository.reset()
+    return repository.reset()
   },
 
   subscribeKnowledgePackages(listener) {
-    return knowledgePackageRepository.subscribe(listener)
+    return repository.subscribe(listener)
   },
+  }
 }
+
+export const knowledgePackageService = createKnowledgePackageService(knowledgePackageRepository, appConfig)

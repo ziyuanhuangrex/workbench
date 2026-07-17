@@ -65,6 +65,28 @@ test('uses API repository in api mode and maps backend detail', async () => {
   assert.equal(result.files[0].currentVersion, null)
 })
 
+test('maps API detail material type to maintenance workflow task id', async () => {
+  const service = createKnowledgePackageDetailService({
+    config: { dataSource: 'api' },
+    apiRepository: {
+      async getKnowledgePackageDetail() {
+        return {
+          id: 'api-pack',
+          name: 'API 知识包',
+          businessStage: { id: 'stage-1', code: 'solution', name: '方案设计' },
+          materialType: { id: 'material-1', code: 'ppt', name: '方案PPT' },
+          files: [],
+        }
+      },
+    },
+  })
+
+  const result = await service.getKnowledgePackageDetail('api-pack')
+
+  assert.equal(result.workflowStageId, 'stage-1')
+  assert.equal(result.workflowTaskId, 'stage-1:material-1')
+})
+
 test('rejects missing id and local missing package safely', async () => {
   const service = createKnowledgePackageDetailService({
     config: { dataSource: 'localStorage' },

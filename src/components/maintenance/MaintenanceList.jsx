@@ -65,7 +65,7 @@ export default function MaintenanceList({
             <div className="adminRowActions">
               <button onClick={() => onOpenPackage(item, 'files')}>管理</button>
               <button onClick={() => onOpenPackage(item, 'basic')}>编辑</button>
-              <button onClick={() => onDeletePackage(item.id)}>删除</button>
+              <button onClick={() => onDeletePackage(item)}>删除</button>
             </div>
           </article>
         ))}

@@ -290,6 +290,25 @@ describe('KnowledgePackage API e2e', () => {
 
     expect(updateResponse.body.data.status).toBe('ACTIVE')
     expect(updateResponse.body.data.version).toBe(2)
+    expect(updateResponse.body.data.code).toBe('qianfan-solution-package')
+
+    const codeUpdateResponse = await request(app.getHttpServer())
+      .put(`/api/v1/knowledge-packages/${id}`)
+      .send({
+        code: 'new-package-code',
+        name: '尝试修改 Code',
+        version: 2,
+      })
+      .expect(400)
+
+    expect(codeUpdateResponse.body.success).toBe(false)
+    expect(codeUpdateResponse.body.code).toBe('VALIDATION_ERROR')
+
+    const afterRejectedCodeUpdate = await request(app.getHttpServer()).get(`/api/v1/knowledge-packages/${id}`).expect(200)
+
+    expect(afterRejectedCodeUpdate.body.data.code).toBe('qianfan-solution-package')
+    expect(afterRejectedCodeUpdate.body.data.name).toBe('千帆方案知识包')
+    expect(afterRejectedCodeUpdate.body.data.version).toBe(2)
 
     await request(app.getHttpServer())
       .put(`/api/v1/knowledge-packages/${id}`)
@@ -299,9 +318,13 @@ describe('KnowledgePackage API e2e', () => {
       })
       .expect(409)
 
+    await request(app.getHttpServer()).delete(`/api/v1/knowledge-packages/${id}?version=1`).expect(409)
+
     await request(app.getHttpServer()).delete(`/api/v1/knowledge-packages/${id}?version=2`).expect(204)
 
     await request(app.getHttpServer()).get(`/api/v1/knowledge-packages/${id}`).expect(404)
+
+    await request(app.getHttpServer()).delete(`/api/v1/knowledge-packages/${id}?version=2`).expect(404)
   })
 
   it('returns not found when relation does not exist', async () => {

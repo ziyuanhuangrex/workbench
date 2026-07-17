@@ -1,9 +1,12 @@
 import { HttpStatus } from '@nestjs/common'
+import { plainToInstance } from 'class-transformer'
+import { validate } from 'class-validator'
 import { BusinessScene, BusinessStage, KnowledgePackage, MaterialType, Product } from '@prisma/client'
 import { ERROR_CODES } from '../../common/constants/error-codes'
 import { BusinessException } from '../../common/exceptions/business.exception'
 import { KnowledgePackageDetailRecord, KnowledgePackageRepository } from './knowledge-package.repository'
 import { KnowledgePackageService } from './knowledge-package.service'
+import { UpdateKnowledgePackageDto } from './dto/update-knowledge-package.dto'
 
 const relationIds = {
   businessSceneId: 'd8cf57b8-64e8-46a4-8099-49d0eda16f08',
@@ -271,7 +274,6 @@ describe('KnowledgePackageService', () => {
 
     expect(result).toEqual(updated)
     expect(repository.updateWithVersion).toHaveBeenCalledWith(current.id, 1, {
-      code: undefined,
       name: undefined,
       description: undefined,
       owner: undefined,
@@ -283,6 +285,22 @@ describe('KnowledgePackageService', () => {
       product: undefined,
       materialType: undefined,
     })
+    expect(repository.findByCode).not.toHaveBeenCalled()
+  })
+
+  it('rejects code in update dto through whitelist validation', async () => {
+    const dto = plainToInstance(UpdateKnowledgePackageDto, {
+      code: 'new-code',
+      name: '允许更新名称',
+      version: 1,
+    })
+
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    })
+
+    expect(errors.some((error) => error.property === 'code')).toBe(true)
   })
 
   it('returns version conflict when optimistic lock update fails but package still exists', async () => {
@@ -324,6 +342,17 @@ describe('KnowledgePackageService', () => {
 
     await expect(service.delete(knowledgePackage.id, 1)).resolves.toBeUndefined()
     expect(repository.softDeleteWithVersion).toHaveBeenCalledWith(knowledgePackage.id, 1)
+  })
+
+  it('returns version conflict when soft delete optimistic lock fails but package still exists', async () => {
+    const knowledgePackage = createPackage()
+    repository.findActiveById.mockResolvedValue(knowledgePackage)
+    repository.softDeleteWithVersion.mockResolvedValue(0)
+
+    await expect(service.delete(knowledgePackage.id, 1)).rejects.toMatchObject({
+      code: ERROR_CODES.VERSION_CONFLICT,
+      message: 'Knowledge package version conflict',
+    })
   })
 
   it('returns not found when deleting a missing knowledge package', async () => {

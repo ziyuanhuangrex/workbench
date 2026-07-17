@@ -21,6 +21,8 @@
 
 import { useMemo, useState } from 'react'
 import { documentService } from '../services/documentService.js'
+import { appConfig } from '../config/appConfig.js'
+import { knowledgePackageDetailService } from '../services/knowledgePackageDetailService.js'
 import { createId } from '../mappers/fileMapper.js'
 import { inferFileSource } from '../utils/fileUtils.js'
 import { useConfirmDialog } from './useConfirmDialog.js'
@@ -31,6 +33,7 @@ import {
   hydrateManagedPackage,
   normalizePackageFilePayload,
   normalizePackagePayload,
+  normalizePackageUpdatePayload,
   normalizeSearchText,
   normalizeUploadedFilePayload,
 } from '../utils/maintenanceFormUtils.js'
@@ -118,6 +121,8 @@ export function useMaintenanceController({
   function buildPackageForm(item) {
     const product = products.find((entry) => entry.id === item.productId)
     return {
+      code: item.code ?? '',
+      version: item.version ?? 1,
       name: item.name ?? '',
       sceneId: item.sceneId ?? scenes[0]?.id ?? '',
       ipsId: product?.ipsId ?? item.ips?.id ?? ipsItems[0]?.id ?? '',
@@ -127,7 +132,9 @@ export function useMaintenanceController({
       tags: (item.tags ?? []).join(', '),
       description: item.description ?? '',
       owner: item.owner ?? '',
-      status: item.status ?? 'active',
+      status: String(item.status ?? 'active').toLowerCase(),
+      sortOrder: item.sortOrder ?? 0,
+      isEnabled: item.isEnabled === undefined ? true : Boolean(item.isEnabled),
       documents: item.documents ?? [],
     }
   }
@@ -160,10 +167,21 @@ export function useMaintenanceController({
     setMaintenanceMode('detail')
   }
 
-  function handleOpenPackage(item, tab = 'basic') {
-    const product = products.find((entry) => entry.id === item.productId)
-    setSelectedPackageId(item.id)
-    setEditingPackage(buildPackageForm(item))
+  async function handleOpenPackage(item, tab = 'basic') {
+    let sourcePackage = item
+
+    if (appConfig.dataSource === 'api') {
+      try {
+        sourcePackage = await knowledgePackageDetailService.getKnowledgePackageDetail(item.id)
+      } catch (error) {
+        setMaintenanceNotice(error?.message ?? '知识包详情加载失败，请稍后重试。')
+        return
+      }
+    }
+
+    const product = products.find((entry) => entry.id === sourcePackage.productId)
+    setSelectedPackageId(sourcePackage.id)
+    setEditingPackage(buildPackageForm(sourcePackage))
     setProductSearch(product?.name ?? '')
     setFileDraft(createEmptyPackageFileForm())
     setEditingFileId(null)
@@ -202,54 +220,79 @@ export function useMaintenanceController({
       await showMessage('请先选择产品，或新增产品后再保存知识包。')
       return
     }
+    if (!editingPackage.workflowStageId) {
+      await showMessage('请选择工作流阶段。')
+      return
+    }
+    if (!editingPackage.workflowTaskId) {
+      await showMessage('请选择工作产出。')
+      return
+    }
+    if (!String(editingPackage.owner ?? '').trim()) {
+      await showMessage('请填写知识包负责人。')
+      return
+    }
 
-    const payload = normalizePackagePayload(editingPackage)
     if (selectedPackageId) {
+      const payload = normalizePackageUpdatePayload(editingPackage)
       const ok = await confirm({
-        title: '确认替换为新版本？',
-        description: '系统将保留文件资产标识，并登记一个新的文件版本。\n历史版本当前仅保留结构占位，真实版本回溯需后端支持。',
-        confirmText: '上传新版本',
+        title: '确认保存知识包修改？',
+        description: '系统将使用当前版本提交更新；如果知识包已被其他人更新，后端会返回版本冲突。',
+        confirmText: '保存修改',
         cancelText: '取消',
-        danger: true,
       })
       if (!ok) return
 
-      const response = documentService.updateDocument(selectedPackageId, payload)
+      const response = await documentService.updateDocument(selectedPackageId, payload)
       response.success
         ? refreshPackage(response, '知识包已保存，知识检索页会同步更新。')
         : await showMessage(response.error ?? '知识包保存失败，请稍后重试。')
       return
     }
 
-    const response = documentService.uploadDocument(payload)
+    const payload = normalizePackagePayload(editingPackage)
+    const response = await documentService.uploadDocument(payload)
     if (response.success) {
       const createdPackage = hydrateManagedPackage(response.data, scenes, products, workflowStages, workflowTasks)
       onPackagesChange((current) => [createdPackage, ...current])
       setSelectedPackageId(createdPackage.id)
       setEditingPackage(buildPackageForm(createdPackage))
-      setActiveAdminTab('files')
-      setMaintenanceMode('detail')
-      setMaintenanceNotice('知识包已创建，请继续维护包内文件。')
+      if (appConfig.dataSource === 'api') {
+        setMaintenanceMode('list')
+        setMaintenanceNotice('知识包已创建，列表已刷新。')
+      } else {
+        setActiveAdminTab('files')
+        setMaintenanceMode('detail')
+        setMaintenanceNotice('知识包已创建，请继续维护包内文件。')
+      }
     } else {
       await showMessage(response.error ?? '知识包创建失败，请检查信息后重试。')
     }
   }
 
-  async function handleDeletePackage(id) {
+  async function handleDeletePackage(packageOrId) {
+    const targetPackage = typeof packageOrId === 'object'
+      ? packageOrId
+      : packages.find((item) => item.id === packageOrId)
+    const id = targetPackage?.id ?? packageOrId
+    const version = Number(targetPackage?.version ?? 1)
+    const packageName = targetPackage?.name ?? '该知识包'
     const ok = await confirm({
       title: '确认删除知识包？',
-      description: '删除后：\n• 包内所有文件记录将一起删除\n• 检索页面将立即失效\n• 无法恢复',
+      description: `正在删除：${packageName}\n\n删除后：\n• 知识包会被软删除并从检索结果中隐藏\n• 包内文件资产和文件版本不会被物理删除\n• 后端将使用当前版本号 ${version} 进行乐观锁校验\n• 无法在当前页面恢复`,
       confirmText: '删除知识包',
       cancelText: '取消',
       danger: true,
     })
     if (!ok) return
 
-    const response = documentService.deleteDocument(id)
+    const response = await documentService.deleteDocument(id, { version })
     if (response.success) {
       onPackagesChange((current) => current.filter((item) => item.id !== id))
       setMaintenanceNotice('知识包已删除，知识检索页会同步更新。')
       if (selectedPackageId === id) handleReturnToPackageList()
+    } else {
+      await showMessage(response.error ?? '知识包删除失败，请稍后重试。')
     }
   }
 

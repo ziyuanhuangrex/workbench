@@ -160,11 +160,7 @@ export class KnowledgePackageService {
   }
 
   async update(id: string, dto: UpdateKnowledgePackageDto): Promise<KnowledgePackage> {
-    const current = await this.findById(id)
-
-    if (dto.code && dto.code !== current.code) {
-      await this.ensureCodeIsAvailable(dto.code, id)
-    }
+    await this.findById(id)
 
     await this.ensureRelationsExist({
       businessSceneId: dto.businessSceneId,
@@ -174,7 +170,6 @@ export class KnowledgePackageService {
     })
 
     const updatedCount = await this.knowledgePackageRepository.updateWithVersion(id, dto.version, {
-      code: dto.code,
       name: dto.name,
       description: dto.description === undefined ? undefined : dto.description,
       owner: dto.owner,

@@ -1,14 +1,8 @@
 import { Type } from 'class-transformer'
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator'
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator'
 import { KNOWLEDGE_PACKAGE_STATUSES, KnowledgePackageStatus } from './create-knowledge-package.dto'
 
 export class UpdateKnowledgePackageDto {
-  @IsOptional()
-  @IsString()
-  @Length(2, 64)
-  @Matches(/^[a-zA-Z0-9_-]+$/)
-  code?: string
-
   @IsOptional()
   @IsString()
   @Length(1, 160)

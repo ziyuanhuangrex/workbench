@@ -115,6 +115,9 @@ export function mapKnowledgePackageDetail(item = {}) {
   const businessStage = mapSummary(item.businessStage ?? item.workflowStage)
   const product = mapProductSummary(item.product)
   const materialType = mapSummary(item.materialType ?? item.workflowTask ?? item.documentType)
+  const workflowTaskId = businessStage?.id && materialType?.id
+    ? `${businessStage.id}:${materialType.id}`
+    : materialType?.id ?? item.workflowTaskId ?? ''
   const rawFiles = Array.isArray(item.files)
     ? item.files
     : Array.isArray(item.documents)
@@ -145,7 +148,7 @@ export function mapKnowledgePackageDetail(item = {}) {
     fileCount: item.fileCount ?? files.length,
     sceneId: businessScene?.id ?? item.sceneId ?? '',
     workflowStageId: businessStage?.id ?? item.workflowStageId ?? item.documentTypeId ?? '',
-    workflowTaskId: materialType?.id ?? item.workflowTaskId ?? '',
+    workflowTaskId,
     productId: product?.id ?? item.productId ?? '',
     sceneName: businessScene?.name ?? item.sceneName ?? '未知场景',
     workflowStageName: businessStage?.name ?? item.workflowStageName ?? '未知阶段',
