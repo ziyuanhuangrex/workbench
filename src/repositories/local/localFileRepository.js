@@ -158,6 +158,14 @@ export const localFileRepository = {
     })
   },
 
+  previewFileAsset(file = {}) {
+    return this.getPreviewUrl(file)
+  },
+
+  downloadFileAsset(file = {}) {
+    return this.requestDownload(file)
+  },
+
   addFileToKnowledgePackage(packageId, file) {
     return repositorySuccess(normalizeFile(file, packageId))
   },

@@ -41,8 +41,8 @@ describe('LocalStorageAdapter', () => {
     await adapter.write('uploads/2026/readable.txt', Buffer.from('stream me'))
 
     const stream = await adapter.openReadStream('uploads/2026/readable.txt')
-    const chunks = []
-    stream.on('data', (chunk) => chunks.push(chunk))
+    const chunks: Buffer[] = []
+    stream.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk))))
     await once(stream, 'end')
 
     expect(Buffer.concat(chunks).toString('utf8')).toBe('stream me')

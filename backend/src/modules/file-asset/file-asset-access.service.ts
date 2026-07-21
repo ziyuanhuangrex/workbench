@@ -56,6 +56,39 @@ export class FileAssetAccessService {
     })
   }
 
+  async prepareVersionDownload(
+    fileAssetId: string,
+    fileVersionId: string,
+    currentUser: CurrentUser,
+    requestId?: string,
+  ): Promise<FileAccessDescriptor> {
+    return this.prepareFileAccess({
+      fileAssetId,
+      fileVersionId,
+      currentUser,
+      requestId,
+      action: 'DOWNLOAD',
+      disposition: 'attachment',
+    })
+  }
+
+  async prepareVersionPreview(
+    fileAssetId: string,
+    fileVersionId: string,
+    currentUser: CurrentUser,
+    requestId?: string,
+  ): Promise<FileAccessDescriptor> {
+    return this.prepareFileAccess({
+      fileAssetId,
+      fileVersionId,
+      currentUser,
+      requestId,
+      action: 'PREVIEW',
+      disposition: 'inline',
+      preview: true,
+    })
+  }
+
   logStreamFailure(params: {
     action: FileAccessAction
     fileAssetId: string
@@ -72,13 +105,16 @@ export class FileAssetAccessService {
 
   private async prepareFileAccess(params: {
     fileAssetId: string
+    fileVersionId?: string
     currentUser: CurrentUser
     requestId?: string
     action: FileAccessAction
     disposition: 'attachment' | 'inline'
     preview?: boolean
   }): Promise<FileAccessDescriptor> {
-    const { fileAsset, fileVersion } = await this.resolveReadableCurrentVersion(params.fileAssetId)
+    const { fileAsset, fileVersion } = params.fileVersionId
+      ? await this.resolveReadableVersion(params.fileAssetId, params.fileVersionId)
+      : await this.resolveReadableCurrentVersion(params.fileAssetId)
 
     if (params.preview && !PREVIEW_MIME_ALLOWLIST.has(fileVersion.mimeType)) {
       throw new BusinessException({
@@ -194,6 +230,68 @@ export class FileAssetAccessService {
     }
 
     return { fileAsset, fileVersion }
+  }
+
+  private async resolveReadableVersion(fileAssetId: string, fileVersionId: string): Promise<{
+    fileAsset: FileAsset
+    fileVersion: FileVersion
+  }> {
+    const fileAsset = await this.fileAssetAccessRepository.findActiveAssetWithVersion(fileAssetId, fileVersionId)
+
+    if (!fileAsset) {
+      throw new BusinessException({
+        statusCode: HttpStatus.NOT_FOUND,
+        code: ERROR_CODES.NOT_FOUND,
+        message: 'File asset not found',
+        logContext: { fileAssetId, fileVersionId },
+      })
+    }
+
+    this.ensureFileAssetAvailable(fileAsset, fileAssetId)
+
+    if (fileAsset.versions.length === 0) {
+      throw new BusinessException({
+        statusCode: HttpStatus.NOT_FOUND,
+        code: ERROR_CODES.NOT_FOUND,
+        message: 'File version not found',
+        logContext: { fileAssetId, fileVersionId },
+      })
+    }
+
+    const fileVersion = fileAsset.versions[0]
+    this.ensureVersionStorageAvailable(fileAssetId, fileVersion)
+
+    return { fileAsset, fileVersion }
+  }
+
+  private ensureFileAssetAvailable(fileAsset: FileAsset, fileAssetId: string): void {
+    if (!fileAsset.isEnabled || fileAsset.status !== 'ACTIVE') {
+      throw new BusinessException({
+        statusCode: HttpStatus.CONFLICT,
+        code: ERROR_CODES.FILE_CONTENT_NOT_AVAILABLE,
+        message: 'File asset is not available',
+        logContext: {
+          fileAssetId,
+          status: fileAsset.status,
+          isEnabled: fileAsset.isEnabled,
+        },
+      })
+    }
+  }
+
+  private ensureVersionStorageAvailable(fileAssetId: string, fileVersion: FileVersion): void {
+    if (fileVersion.storageType !== 'LOCAL' || !fileVersion.storageKey.trim()) {
+      throw new BusinessException({
+        statusCode: HttpStatus.CONFLICT,
+        code: ERROR_CODES.FILE_CONTENT_NOT_AVAILABLE,
+        message: 'File storage is not available',
+        logContext: {
+          fileAssetId,
+          fileVersionId: fileVersion.id,
+          storageType: fileVersion.storageType,
+        },
+      })
+    }
   }
 
   private async getStoredObjectMetadata(fileVersion: FileVersion): Promise<StoredObjectMetadata> {

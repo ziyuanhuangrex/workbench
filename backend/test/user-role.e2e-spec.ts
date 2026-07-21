@@ -5,8 +5,48 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { DatabaseService } from '../src/infrastructure/database/database.service'
 import { UserRoleRecord, UserRoleRepository } from '../src/modules/user-role/user-role.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 const userId = '2b2f72f9-6db2-4ec0-b21f-c47e50b75a5a'
 const disabledUserId = 'ca57b3f6-2edb-4100-88f5-06efc2a86ee1'
@@ -323,6 +363,10 @@ describe('UserRole API e2e', () => {
         onModuleInit: jest.fn(),
         onModuleDestroy: jest.fn(),
       })
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -335,7 +379,7 @@ describe('UserRole API e2e', () => {
   })
 
   it('assigns, lists, reads, updates, queries and revokes user roles', async () => {
-    const assignResponse = await request(app.getHttpServer())
+    const assignResponse = await authenticatedRequest(app)
       .post('/api/v1/user-roles')
       .set('x-request-id', 'stage-22-user-role-request')
       .send({
@@ -357,18 +401,18 @@ describe('UserRole API e2e', () => {
 
     const userRoleId = assignResponse.body.data.id as string
 
-    const repeatResponse = await request(app.getHttpServer())
+    const repeatResponse = await authenticatedRequest(app)
       .post('/api/v1/user-roles')
       .send({ userId, roleId, assignedBy: 'admin-001' })
       .expect(201)
     expect(repeatResponse.body.data.id).toBe(userRoleId)
 
-    await request(app.getHttpServer()).get('/api/v1/user-roles').expect(200)
-    await request(app.getHttpServer()).get(`/api/v1/user-roles/${userRoleId}`).expect(200)
-    await request(app.getHttpServer()).get(`/api/v1/user-roles/users/${userId}/roles`).expect(200)
-    await request(app.getHttpServer()).get(`/api/v1/user-roles/roles/${roleId}/users`).expect(200)
+    await authenticatedRequest(app).get('/api/v1/user-roles').expect(200)
+    await authenticatedRequest(app).get(`/api/v1/user-roles/${userRoleId}`).expect(200)
+    await authenticatedRequest(app).get(`/api/v1/user-roles/users/${userId}/roles`).expect(200)
+    await authenticatedRequest(app).get(`/api/v1/user-roles/roles/${roleId}/users`).expect(200)
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/user-roles/${userRoleId}`)
       .send({
         note: '更新备注',
@@ -377,24 +421,24 @@ describe('UserRole API e2e', () => {
       .expect(200)
     expect(updateResponse.body.data.note).toBe('更新备注')
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .delete(`/api/v1/user-roles/${userRoleId}`)
       .query({ version: updateResponse.body.data.version })
       .expect(204)
 
-    const restoredResponse = await request(app.getHttpServer())
+    const restoredResponse = await authenticatedRequest(app)
       .post('/api/v1/user-roles')
       .send({ userId, roleId, assignedBy: 'admin-002' })
       .expect(201)
     expect(restoredResponse.body.data.id).toBe(userRoleId)
 
-    const batchAssignResponse = await request(app.getHttpServer())
+    const batchAssignResponse = await authenticatedRequest(app)
       .post('/api/v1/user-roles/batch-assign')
       .send({ userId, roleIds: [roleId, secondRoleId, secondRoleId], assignedBy: 'admin-001' })
       .expect(201)
     expect(batchAssignResponse.body.data.requestedCount).toBe(2)
 
-    const batchRevokeResponse = await request(app.getHttpServer())
+    const batchRevokeResponse = await authenticatedRequest(app)
       .post('/api/v1/user-roles/batch-revoke')
       .send({ userId, roleIds: [roleId, secondRoleId] })
       .expect(201)
@@ -402,16 +446,16 @@ describe('UserRole API e2e', () => {
   })
 
   it('returns validation and business errors', async () => {
-    await request(app.getHttpServer()).post('/api/v1/user-roles').send({ userId: missingId, roleId, assignedBy: 'admin-001' }).expect(404)
-    await request(app.getHttpServer()).post('/api/v1/user-roles').send({ userId: disabledUserId, roleId, assignedBy: 'admin-001' }).expect(409)
-    await request(app.getHttpServer()).post('/api/v1/user-roles').send({ userId: lockedUserId, roleId, assignedBy: 'admin-001' }).expect(409)
-    await request(app.getHttpServer()).post('/api/v1/user-roles').send({ userId, roleId: missingId, assignedBy: 'admin-001' }).expect(404)
-    await request(app.getHttpServer()).post('/api/v1/user-roles').send({ userId, roleId: disabledRoleId, assignedBy: 'admin-001' }).expect(409)
-    await request(app.getHttpServer())
+    await authenticatedRequest(app).post('/api/v1/user-roles').send({ userId: missingId, roleId, assignedBy: 'admin-001' }).expect(404)
+    await authenticatedRequest(app).post('/api/v1/user-roles').send({ userId: disabledUserId, roleId, assignedBy: 'admin-001' }).expect(409)
+    await authenticatedRequest(app).post('/api/v1/user-roles').send({ userId: lockedUserId, roleId, assignedBy: 'admin-001' }).expect(409)
+    await authenticatedRequest(app).post('/api/v1/user-roles').send({ userId, roleId: missingId, assignedBy: 'admin-001' }).expect(404)
+    await authenticatedRequest(app).post('/api/v1/user-roles').send({ userId, roleId: disabledRoleId, assignedBy: 'admin-001' }).expect(409)
+    await authenticatedRequest(app)
       .post('/api/v1/user-roles')
       .send({ userId, roleId, assignedBy: 'admin-001', expiresAt: '2020-01-01T00:00:00.000Z' })
       .expect(400)
-    await request(app.getHttpServer()).get('/api/v1/user-roles/not-a-uuid').expect(400)
-    await request(app.getHttpServer()).post('/api/v1/user-roles').send({ userId, roleId, assignedBy: 'admin-001', extra: true }).expect(400)
+    await authenticatedRequest(app).get('/api/v1/user-roles/not-a-uuid').expect(400)
+    await authenticatedRequest(app).post('/api/v1/user-roles').send({ userId, roleId, assignedBy: 'admin-001', extra: true }).expect(400)
   })
 })

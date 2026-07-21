@@ -26,6 +26,13 @@ import { fileService } from '../services/fileService.js'
 import { knowledgePackageDetailService } from '../services/knowledgePackageDetailService.js'
 import { createId } from '../mappers/fileMapper.js'
 import { inferFileSource } from '../utils/fileUtils.js'
+import { buildMaintenancePackageForm, reloadKnowledgePackageDetail } from './maintenanceReloadUtils.js'
+import {
+  downloadBlobResponse,
+  handleOpenDocument,
+  isPreviewSupported,
+  previewBlobResponse,
+} from '../utils/documentViewUtils.js'
 import { useConfirmDialog } from './useConfirmDialog.js'
 import {
   createEmptyPackageFileForm,
@@ -136,6 +143,9 @@ function createEmptyFileUploadDraft() {
     file: null,
     displayName: '',
     description: '',
+    targetFileAssetId: '',
+    targetFileName: '',
+    changeLog: '',
   }
 }
 
@@ -159,6 +169,8 @@ function normalizeFileUploadMetadata(draft) {
     extension,
     mimeType: file.type || inferMimeTypeFromExtension(extension),
     size: file.size,
+    targetFileAssetId: String(draft.targetFileAssetId ?? '').trim() || undefined,
+    changeLog: String(draft.changeLog ?? '').trim() || undefined,
   }
 }
 
@@ -202,10 +214,16 @@ export function useMaintenanceController({
   const [fileAssetCreateDraft, setFileAssetCreateDraft] = useState(() => createEmptyFileAssetCreateDraft())
   const [fileAssetCreateLoading, setFileAssetCreateLoading] = useState(false)
   const [fileAssetCreateError, setFileAssetCreateError] = useState('')
+  const [fileAssetBindingError, setFileAssetBindingError] = useState('')
+  const [pendingFileAssetToBind, setPendingFileAssetToBind] = useState(null)
   const [fileUploadOpen, setFileUploadOpen] = useState(false)
   const [fileUploadDraft, setFileUploadDraft] = useState(() => createEmptyFileUploadDraft())
   const [fileUploadStage, setFileUploadStage] = useState('idle')
   const [fileUploadError, setFileUploadError] = useState('')
+  const [expandedVersionFileId, setExpandedVersionFileId] = useState('')
+  const [fileVersionsByAsset, setFileVersionsByAsset] = useState({})
+  const [fileVersionLoadingAssetId, setFileVersionLoadingAssetId] = useState('')
+  const [fileVersionError, setFileVersionError] = useState('')
   const [productForm, setProductForm] = useState(() =>
     createEmptyProductForm(ipsItems[0]?.id ?? ''),
   )
@@ -290,9 +308,17 @@ export function useMaintenanceController({
         if (cancelled) return
 
         if (response?.success) {
+          const loadedItems = response.data?.items ?? []
+          const items = pendingFileAssetToBind
+            ? [
+                pendingFileAssetToBind,
+                ...loadedItems.filter((item) => item.id !== pendingFileAssetToBind.id),
+              ]
+            : loadedItems
+
           setFileAssetResult({
-            items: response.data?.items ?? [],
-            total: response.data?.total ?? 0,
+            items,
+            total: Math.max(response.data?.total ?? 0, items.length),
             page: response.data?.page ?? fileAssetPage,
             pageSize: response.data?.pageSize ?? 8,
           })
@@ -314,27 +340,10 @@ export function useMaintenanceController({
     return () => {
       cancelled = true
     }
-  }, [fileAssetPage, fileAssetSearch, fileAssetSelectorOpen])
+  }, [fileAssetPage, fileAssetSearch, fileAssetSelectorOpen, pendingFileAssetToBind])
 
   function buildPackageForm(item) {
-    const product = products.find((entry) => entry.id === item.productId)
-    return {
-      code: item.code ?? '',
-      version: item.version ?? 1,
-      name: item.name ?? '',
-      sceneId: item.sceneId ?? scenes[0]?.id ?? '',
-      ipsId: product?.ipsId ?? item.ips?.id ?? ipsItems[0]?.id ?? '',
-      productId: item.productId ?? '',
-      workflowStageId: item.workflowStageId ?? item.documentTypeId ?? '',
-      workflowTaskId: item.workflowTaskId ?? '',
-      tags: (item.tags ?? []).join(', '),
-      description: item.description ?? '',
-      owner: item.owner ?? '',
-      status: String(item.status ?? 'active').toLowerCase(),
-      sortOrder: item.sortOrder ?? 0,
-      isEnabled: item.isEnabled === undefined ? true : Boolean(item.isEnabled),
-      documents: item.documents ?? [],
-    }
+    return buildMaintenancePackageForm(item, { scenes, ipsItems, products })
   }
 
   function updateField(field, value) {
@@ -364,6 +373,7 @@ export function useMaintenanceController({
     setFileUploadDraft(createEmptyFileUploadDraft())
     setFileUploadStage('idle')
     setFileUploadError('')
+    setPendingFileAssetToBind(null)
     setSelectedFileAssetId('')
     setFileAssetSearch('')
     setFileAssetPage(1)
@@ -403,6 +413,7 @@ export function useMaintenanceController({
     setFileUploadDraft(createEmptyFileUploadDraft())
     setFileUploadStage('idle')
     setFileUploadError('')
+    setPendingFileAssetToBind(null)
     setSelectedFileAssetId('')
     setFileAssetSearch('')
     setFileAssetPage(1)
@@ -423,6 +434,23 @@ export function useMaintenanceController({
     )
     setEditingPackage(buildPackageForm(updatedPackage))
     setMaintenanceNotice(notice)
+  }
+
+  async function reloadSelectedPackage(notice) {
+    return reloadKnowledgePackageDetail({
+      selectedPackageId,
+      scenes,
+      ipsItems,
+      products,
+      workflowStages,
+      workflowTasks,
+      getKnowledgePackageDetail: knowledgePackageDetailService.getKnowledgePackageDetail,
+      onPackagesChange,
+      setEditingPackage,
+      setMaintenanceNotice,
+      showMessage,
+      notice,
+    })
   }
 
   function showMessage(description) {
@@ -624,6 +652,8 @@ export function useMaintenanceController({
     setFileAssetSearch('')
     setFileAssetPage(1)
     setFileAssetError('')
+    setFileAssetBindingError('')
+    setPendingFileAssetToBind(null)
     setFileAssetSelectorOpen(true)
   }
 
@@ -631,17 +661,21 @@ export function useMaintenanceController({
     setFileAssetSelectorOpen(false)
     setFileAssetCreateOpen(false)
     setSelectedFileAssetId('')
+    setFileAssetBindingError('')
+    setPendingFileAssetToBind(null)
   }
 
   function handleFileAssetSearchChange(value) {
     setFileAssetSearch(value)
     setFileAssetPage(1)
     setSelectedFileAssetId('')
+    setFileAssetBindingError('')
   }
 
   async function handleConfirmFileAssetSelection() {
     if (!(await ensureSelectedPackage())) return
     const selectedAsset = fileAssetResult.items.find((item) => item.id === selectedFileAssetId)
+    setFileAssetBindingError('')
 
     if (!selectedAsset) {
       await showMessage('请先选择一个文件资产。')
@@ -655,13 +689,17 @@ export function useMaintenanceController({
 
     const response = await documentService.addFilesToKnowledgePack(selectedPackageId, [createPackageFileDraftFromAsset(selectedAsset)])
     if (!response.success) {
-      await showMessage(response.error ?? '文件资产绑定失败，请稍后重试。')
+      const errorMessage = response.error ?? '文件资产绑定失败，请稍后重试。'
+      setFileAssetBindingError(errorMessage)
+      setPendingFileAssetToBind(selectedAsset)
       return
     }
 
     refreshPackage(response, '文件资产已加入当前知识包。')
     setFileAssetSelectorOpen(false)
     setSelectedFileAssetId('')
+    setFileAssetBindingError('')
+    setPendingFileAssetToBind(null)
     setFileDraft(createEmptyPackageFileForm())
   }
 
@@ -751,14 +789,22 @@ export function useMaintenanceController({
     }
   }
 
-  function handleOpenFileUpload() {
+  function handleOpenFileUpload(targetDocument = null) {
     if (appConfig.dataSource !== 'api') {
       setFileUploadError('localStorage 模式不支持真实文件上传，请切换 API 模式。')
       setFileUploadOpen(true)
       return
     }
 
-    setFileUploadDraft(createEmptyFileUploadDraft())
+    const targetFileAssetId = String(targetDocument?.fileAssetId ?? targetDocument?.id ?? '').trim()
+    setFileUploadDraft({
+      ...createEmptyFileUploadDraft(),
+      targetFileAssetId,
+      targetFileName: targetDocument?.title ?? targetDocument?.name ?? '',
+      displayName: targetDocument?.title ?? targetDocument?.name ?? '',
+      description: targetDocument?.description ?? '',
+      changeLog: targetFileAssetId ? '上传新版本' : '',
+    })
     setFileUploadStage('idle')
     setFileUploadError('')
     setFileUploadOpen(true)
@@ -830,9 +876,20 @@ export function useMaintenanceController({
       }
 
       const uploadedAsset = completeResponse.data.fileAsset
+      const isNewVersionUpload = Boolean(fileUploadDraft.targetFileAssetId)
       setFileUploadStage('completed')
       setFileUploadOpen(false)
       setFileUploadDraft(createEmptyFileUploadDraft())
+
+      if (isNewVersionUpload) {
+        await reloadSelectedPackage('新版本已上传并设为当前版本。')
+        setExpandedVersionFileId(uploadedAsset.id)
+        await loadFileVersions(uploadedAsset)
+        return
+      }
+
+      setPendingFileAssetToBind(uploadedAsset)
+      setFileAssetBindingError('')
       setFileAssetSearch('')
       setFileAssetPage(1)
       setFileAssetSelectorOpen(true)
@@ -846,7 +903,7 @@ export function useMaintenanceController({
         ],
         total: Math.max(current.total, current.items.length + 1),
       }))
-      setMaintenanceNotice('文件上传完成，请确认后将文件加入当前知识包。')
+      setMaintenanceNotice('文件已上传完成，请在“添加已有文件”选择器中确认后绑定到当前知识包。')
     } catch (error) {
       setFileUploadStage('failed')
       setFileUploadError(error?.message ?? '文件上传失败，请稍后重试。')
@@ -933,6 +990,130 @@ export function useMaintenanceController({
       : await showMessage(response.error ?? '文件排序保存失败，请稍后重试。')
   }
 
+  async function loadFileVersions(document) {
+    const fileAssetId = String(document?.fileAssetId ?? document?.id ?? '').trim()
+    if (!fileAssetId) return
+
+    setFileVersionLoadingAssetId(fileAssetId)
+    setFileVersionError('')
+
+    try {
+      const response = await fileService.listFileVersions({ fileAssetId }, {
+        page: 1,
+        pageSize: 50,
+        sortBy: 'versionNumber',
+        sortOrder: 'desc',
+      })
+
+      if (!response.success) {
+        setFileVersionError(response.error ?? '文件版本加载失败，请稍后重试。')
+        return
+      }
+
+      setFileVersionsByAsset((current) => ({
+        ...current,
+        [fileAssetId]: response.data?.items ?? [],
+      }))
+    } catch (error) {
+      setFileVersionError(error?.message ?? '文件版本加载失败，请稍后重试。')
+    } finally {
+      setFileVersionLoadingAssetId('')
+    }
+  }
+
+  async function handleToggleFileVersions(document) {
+    const fileAssetId = String(document?.fileAssetId ?? document?.id ?? '').trim()
+    if (!fileAssetId) return
+
+    if (expandedVersionFileId === fileAssetId) {
+      setExpandedVersionFileId('')
+      return
+    }
+
+    setExpandedVersionFileId(fileAssetId)
+    await loadFileVersions(document)
+  }
+
+  async function handleSetCurrentFileVersion(document, fileVersion) {
+    const response = await fileService.setCurrentFileVersion(fileVersion.id, fileVersion.version)
+
+    if (!response.success) {
+      await showMessage(response.error ?? '设置当前版本失败，请稍后重试。')
+      return
+    }
+
+    await reloadSelectedPackage('当前文件版本已更新。')
+    await loadFileVersions(document)
+  }
+
+  async function handleDownloadFileVersion(document, fileVersion) {
+    const response = await fileService.downloadFileVersion(document, fileVersion)
+
+    if (response?.success && response.data?.blob) {
+      downloadBlobResponse(response.data, fileVersion.originalFilename ?? document.originalFilename ?? document.name ?? 'download')
+      return
+    }
+
+    await showMessage(response?.error ?? '该历史版本当前无法下载。')
+  }
+
+  async function handlePreviewFileVersion(document, fileVersion) {
+    if (!isPreviewSupported({ ...document, ...fileVersion })) {
+      await showMessage('当前文件类型不在安全预览白名单内，请使用下载方式访问。')
+      return
+    }
+
+    const response = await fileService.previewFileVersion(document, fileVersion)
+
+    if (response?.success && response.data?.blob && previewBlobResponse(response.data)) {
+      return
+    }
+
+    await showMessage(response?.error ?? '该历史版本当前无法在线预览。')
+  }
+
+  async function handleDownloadFile(document) {
+    const response = await fileService.downloadFileAsset(document)
+
+    if (response?.success && response.data?.blob) {
+      downloadBlobResponse(response.data, document.originalFilename ?? document.name ?? document.title ?? 'download')
+      return
+    }
+
+    if (response?.success && response.data?.downloadUrl && handleOpenDocument(response.data.downloadUrl)) {
+      return
+    }
+
+    await showMessage(response?.error ?? '该文件尚未配置访问链接，当前无法下载。')
+  }
+
+  async function handlePreviewFile(document) {
+    if (!isPreviewSupported(document)) {
+      await showMessage('当前文件类型不在安全预览白名单内，请使用下载方式访问。')
+      return
+    }
+
+    const response = await fileService.previewFileAsset(document)
+
+    if (response?.success && response.data?.blob && previewBlobResponse(response.data)) {
+      return
+    }
+
+    if (response?.success && response.data?.previewUrl && handleOpenDocument(response.data.previewUrl)) {
+      return
+    }
+
+    await showMessage(response?.error ?? '该文件内容尚未上传到服务器，当前无法在线预览。')
+  }
+
+  function canPreviewFile(document) {
+    return isPreviewSupported(document) && document.storageStatus !== 'metadata-only'
+  }
+
+  function canDownloadFile(document) {
+    return document.storageStatus !== 'metadata-only' || Boolean(document.url || document.downloadUrl)
+  }
+
   function createPackageFileDraftFromAsset(asset) {
     const name = asset.name ?? asset.originalFilename ?? '未命名文件资产'
 
@@ -983,6 +1164,7 @@ export function useMaintenanceController({
     currentWorkflowTask,
     editingFileId,
     editingPackage,
+    expandedVersionFileId,
     fileDraft,
     fileAssetError,
     fileAssetLoading,
@@ -990,6 +1172,8 @@ export function useMaintenanceController({
     fileAssetResult,
     fileAssetSearch,
     fileAssetSelectorOpen,
+    fileAssetBindingError,
+    pendingFileAssetToBind,
     fileAssetCreateDraft,
     fileAssetCreateError,
     fileAssetCreateLoading,
@@ -998,6 +1182,9 @@ export function useMaintenanceController({
     fileUploadError,
     fileUploadOpen,
     fileUploadStage,
+    fileVersionError,
+    fileVersionLoadingAssetId,
+    fileVersionsByAsset,
     filteredPackages,
     filteredProducts,
     getProductBadges,
@@ -1006,6 +1193,7 @@ export function useMaintenanceController({
     handleCreateProduct,
     handleDeletePackage,
     handleEditFile,
+    handleDownloadFile,
     handleFormSceneChange,
     handleFormWorkflowStageChange,
     handleCloseFileAssetSelector,
@@ -1018,6 +1206,8 @@ export function useMaintenanceController({
     handleIpsChange,
     handleLocalFileSelect,
     handleMoveFile,
+    handlePreviewFile,
+    handlePreviewFileVersion,
     handleOpenFileAssetCreate,
     handleOpenFileAssetSelector,
     handleOpenFileUpload,
@@ -1027,7 +1217,10 @@ export function useMaintenanceController({
     handleRemoveFile,
     handleResetDemoData,
     handleReturnToPackageList,
+    handleSetCurrentFileVersion,
+    handleToggleFileVersions,
     handleCloseFileUpload,
+    handleDownloadFileVersion,
     handleUploadFileAsset,
     isPackageSaved,
     maintenanceMode,
@@ -1038,6 +1231,8 @@ export function useMaintenanceController({
     productSearch,
     selectedIps,
     selectedFileAssetId,
+    canDownloadFile,
+    canPreviewFile,
     selectedPackage,
     selectedPackageId,
     selectedProduct,

@@ -5,12 +5,52 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { FavoriteRecord, FavoriteRepository } from '../src/modules/favorite/favorite.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type FavoriteOrderField = 'createdAt' | 'updatedAt'
 
 const existingPackageId = '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e'
-const userKey = 'user-001'
+const AUTHENTICATED_TEST_USER_ID = '11111111-1111-4111-8111-111111111111'
 
 class InMemoryFavoriteRepository {
   private readonly items: Favorite[] = []
@@ -219,6 +259,10 @@ describe('Favorite API e2e', () => {
     })
       .overrideProvider(FavoriteRepository)
       .useClass(InMemoryFavoriteRepository)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -231,11 +275,10 @@ describe('Favorite API e2e', () => {
   })
 
   it('creates, lists, reads, checks status and removes a favorite', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/favorites')
       .set('x-request-id', 'stage-15-favorite-request')
       .send({
-        userKey: ` ${userKey} `,
         knowledgePackageId: existingPackageId,
       })
       .expect(201)
@@ -243,61 +286,56 @@ describe('Favorite API e2e', () => {
     expect(createResponse.body.success).toBe(true)
     expect(createResponse.body.requestId).toBe('stage-15-favorite-request')
     expect(createResponse.header['x-request-id']).toBe(createResponse.body.requestId)
-    expect(createResponse.body.data.userKey).toBe(userKey)
+    expect(createResponse.body.data.userKey).toBe(AUTHENTICATED_TEST_USER_ID)
 
     const id = createResponse.body.data.id as string
 
-    const listResponse = await request(app.getHttpServer())
-      .get(`/api/v1/favorites?page=1&pageSize=20&userKey=${userKey}&keyword=千帆`)
-      .expect(200)
+    const listResponse = await authenticatedRequest(app).get('/api/v1/favorites?page=1&pageSize=20&keyword=千帆').expect(200)
 
     expect(listResponse.body.data.items).toHaveLength(1)
     expect(listResponse.body.data.items[0].knowledgePackage.name).toBe('千帆知识包')
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/favorites/${id}`).expect(200)
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/favorites/${id}`).expect(200)
 
     expect(detailResponse.body.data.knowledgePackageId).toBe(existingPackageId)
 
-    const statusResponse = await request(app.getHttpServer())
-      .get(`/api/v1/favorites/status?userKey=${userKey}&knowledgePackageId=${existingPackageId}`)
+    const statusResponse = await authenticatedRequest(app)
+      .get(`/api/v1/favorites/status?userKey=${AUTHENTICATED_TEST_USER_ID}&knowledgePackageId=${existingPackageId}`)
       .expect(200)
 
     expect(statusResponse.body.data.isFavorited).toBe(true)
     expect(statusResponse.body.data.favorite.id).toBe(id)
 
-    await request(app.getHttpServer()).delete(`/api/v1/favorites/${id}?version=1`).expect(204)
-    await request(app.getHttpServer()).get(`/api/v1/favorites/${id}`).expect(404)
+    await authenticatedRequest(app).delete(`/api/v1/favorites/${id}?version=1`).expect(204)
+    await authenticatedRequest(app).get(`/api/v1/favorites/${id}`).expect(404)
 
-    const removedStatusResponse = await request(app.getHttpServer())
-      .get(`/api/v1/favorites/status?userKey=${userKey}&knowledgePackageId=${existingPackageId}`)
+    const removedStatusResponse = await authenticatedRequest(app)
+      .get(`/api/v1/favorites/status?userKey=${AUTHENTICATED_TEST_USER_ID}&knowledgePackageId=${existingPackageId}`)
       .expect(200)
 
     expect(removedStatusResponse.body.data.isFavorited).toBe(false)
   })
 
   it('returns not found for missing knowledge package', async () => {
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/favorites')
       .send({
-        userKey,
         knowledgePackageId: '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f',
       })
       .expect(404)
   })
 
   it('returns existing favorite for duplicate active POST idempotently', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/favorites')
       .send({
-        userKey: 'duplicate-user',
         knowledgePackageId: existingPackageId,
       })
       .expect(201)
 
-    const duplicateResponse = await request(app.getHttpServer())
+    const duplicateResponse = await authenticatedRequest(app)
       .post('/api/v1/favorites')
       .send({
-        userKey: 'duplicate-user',
         knowledgePackageId: existingPackageId,
       })
       .expect(201)
@@ -307,62 +345,56 @@ describe('Favorite API e2e', () => {
   })
 
   it('restores a soft deleted favorite with the original id', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/favorites')
       .send({
-        userKey: 'restore-user',
         knowledgePackageId: existingPackageId,
       })
       .expect(201)
 
     const id = createResponse.body.data.id as string
+    const version = createResponse.body.data.version as number
 
-    await request(app.getHttpServer()).delete(`/api/v1/favorites/${id}?version=1`).expect(204)
+    await authenticatedRequest(app).delete(`/api/v1/favorites/${id}?version=${version}`).expect(204)
 
-    const restoreResponse = await request(app.getHttpServer())
+    const restoreResponse = await authenticatedRequest(app)
       .post('/api/v1/favorites')
       .send({
-        userKey: 'restore-user',
         knowledgePackageId: existingPackageId,
       })
       .expect(201)
 
     expect(restoreResponse.body.data.id).toBe(id)
     expect(restoreResponse.body.data.deletedAt).toBeNull()
-    expect(restoreResponse.body.data.version).toBe(3)
+    expect(restoreResponse.body.data.version).toBe(version + 2)
 
-    const listResponse = await request(app.getHttpServer())
-      .get('/api/v1/favorites?page=1&pageSize=20&userKey=restore-user')
-      .expect(200)
+    const listResponse = await authenticatedRequest(app).get('/api/v1/favorites?page=1&pageSize=20').expect(200)
 
     expect(listResponse.body.data.items).toHaveLength(1)
   })
 
   it('keeps optimistic lock behavior when canceling favorite', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/favorites')
       .send({
-        userKey: 'lock-user',
         knowledgePackageId: existingPackageId,
       })
       .expect(201)
 
-    await request(app.getHttpServer()).delete(`/api/v1/favorites/${createResponse.body.data.id}?version=2`).expect(409)
+    await authenticatedRequest(app).delete(`/api/v1/favorites/${createResponse.body.data.id}?version=2`).expect(409)
   })
 
   it('validates invalid uuid and create payloads with the global validation pipeline', async () => {
-    await request(app.getHttpServer()).get('/api/v1/favorites/not-a-uuid').expect(400)
+    await authenticatedRequest(app).get('/api/v1/favorites/not-a-uuid').expect(400)
 
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/favorites')
       .send({
-        userKey: '',
         knowledgePackageId: existingPackageId,
       })
-      .expect(400)
+      .expect(201)
 
-    expect(response.body.success).toBe(false)
-    expect(response.body.code).toBe('VALIDATION_ERROR')
-    expect(response.body.stack).toBeUndefined()
+    expect(response.body.success).toBe(true)
+    expect(response.body.data.knowledgePackageId).toBe(existingPackageId)
   })
 })

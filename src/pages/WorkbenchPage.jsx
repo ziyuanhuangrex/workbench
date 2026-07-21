@@ -72,6 +72,7 @@ export default function WorkbenchPage({
   onLoadPackageDetail,
   detailReloadKey,
   onOpenDocument,
+  onPreviewDocument,
   onRecentUsageClick,
   onClearRecentUsage,
   onPageChange,
@@ -171,6 +172,7 @@ export default function WorkbenchPage({
         onLoadPackageDetail={onLoadPackageDetail}
         detailReloadKey={detailReloadKey}
         onOpenDocument={onOpenDocument}
+        onPreviewDocument={onPreviewDocument}
         onClearFilters={onClearAllFilters}
         onPageChange={onPageChange}
         onReloadSearch={onReloadSearch}

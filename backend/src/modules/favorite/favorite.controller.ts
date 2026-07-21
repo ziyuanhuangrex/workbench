@@ -7,6 +7,8 @@ import { FavoriteStatusQueryDto } from './dto/favorite-status-query.dto'
 import { ListFavoritesQueryDto } from './dto/list-favorites-query.dto'
 import { PERMISSIONS } from '../authorization/authorization.constants'
 import { RequirePermissions } from '../authorization/decorators/require-permissions.decorator'
+import { CurrentUser } from '../auth/decorators/current-user.decorator'
+import type { CurrentUser as CurrentUserValue } from '../auth/interfaces/current-user.interface'
 import { FavoriteRecord } from './favorite.repository'
 import { FavoriteService, FavoriteStatusResponse } from './favorite.service'
 
@@ -16,14 +18,20 @@ export class FavoriteController {
 
   @Get()
   @RequirePermissions({ permissions: [PERMISSIONS.FAVORITE.READ] })
-  list(@Query() query: ListFavoritesQueryDto): Promise<PaginatedResponse<FavoriteRecord>> {
-    return this.favoriteService.list(query)
+  list(
+    @Query() query: ListFavoritesQueryDto,
+    @CurrentUser() currentUser: CurrentUserValue,
+  ): Promise<PaginatedResponse<FavoriteRecord>> {
+    return this.favoriteService.listForUser(currentUser.id, query)
   }
 
   @Get('status')
   @RequirePermissions({ permissions: [PERMISSIONS.FAVORITE.READ] })
-  getStatus(@Query() query: FavoriteStatusQueryDto): Promise<FavoriteStatusResponse> {
-    return this.favoriteService.getStatus(query.userKey, query.knowledgePackageId)
+  getStatus(
+    @Query() query: FavoriteStatusQueryDto,
+    @CurrentUser() currentUser: CurrentUserValue,
+  ): Promise<FavoriteStatusResponse> {
+    return this.favoriteService.getStatus(currentUser.id, query.knowledgePackageId)
   }
 
   @Get(':id')
@@ -34,8 +42,11 @@ export class FavoriteController {
 
   @Post()
   @RequirePermissions({ permissions: [PERMISSIONS.FAVORITE.CREATE] })
-  create(@Body() dto: CreateFavoriteDto): Promise<FavoriteRecord> {
-    return this.favoriteService.create(dto)
+  create(
+    @Body() dto: CreateFavoriteDto,
+    @CurrentUser() currentUser: CurrentUserValue,
+  ): Promise<FavoriteRecord> {
+    return this.favoriteService.createForUser(currentUser.id, dto)
   }
 
   @Delete(':id')

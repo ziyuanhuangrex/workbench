@@ -292,23 +292,23 @@ model RolePermission {
 }
 
 model FileAsset {
-  id               String        @id @default(uuid()) @db.Uuid
-  name             String        @db.VarChar(160)
-  originalFilename String        @db.VarChar(255)
-  extension        String        @db.VarChar(32)
-  mimeType         String        @db.VarChar(120)
-  size             Int           @default(0)
-  storageType      String        @db.VarChar(32)
-  storageKey       String        @unique @db.VarChar(500)
-  checksum         String?       @db.VarChar(128)
-  status           String        @default("ACTIVE") @db.VarChar(32)
-  owner            String        @db.VarChar(120)
-  description      String?       @db.VarChar(1000)
-  isEnabled        Boolean       @default(true)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id               String          @id @default(uuid()) @db.Uuid
+  name             String          @db.VarChar(160)
+  originalFilename String          @db.VarChar(255)
+  extension        String          @db.VarChar(32)
+  mimeType         String          @db.VarChar(120)
+  size             Int             @default(0)
+  storageType      String          @db.VarChar(32)
+  storageKey       String          @unique @db.VarChar(500)
+  checksum         String?         @db.VarChar(128)
+  status           String          @default("ACTIVE") @db.VarChar(32)
+  owner            String          @db.VarChar(120)
+  description      String?         @db.VarChar(1000)
+  isEnabled        Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
   deletedAt        DateTime?
-  version          Int           @default(1)
+  version          Int             @default(1)
   versions         FileVersion[]
   packageFiles     PackageFile[]
   accessLogs       FileAccessLog[]
@@ -320,24 +320,24 @@ model FileAsset {
 }
 
 model FileVersion {
-  id               String    @id @default(uuid()) @db.Uuid
-  fileAssetId      String    @db.Uuid
+  id               String          @id @default(uuid()) @db.Uuid
+  fileAssetId      String          @db.Uuid
   versionNumber    Int
-  originalFilename String    @db.VarChar(255)
-  extension        String    @db.VarChar(32)
-  mimeType         String    @db.VarChar(128)
-  size             BigInt    @default(0) @db.BigInt
-  storageType      String    @db.VarChar(32)
-  storageKey       String    @unique @db.VarChar(512)
-  checksum         String?   @db.VarChar(128)
-  changeLog        String?   @db.VarChar(1000)
-  isCurrent        Boolean   @default(false)
-  createdBy        String    @db.VarChar(128)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  originalFilename String          @db.VarChar(255)
+  extension        String          @db.VarChar(32)
+  mimeType         String          @db.VarChar(128)
+  size             BigInt          @default(0) @db.BigInt
+  storageType      String          @db.VarChar(32)
+  storageKey       String          @unique @db.VarChar(512)
+  checksum         String?         @db.VarChar(128)
+  changeLog        String?         @db.VarChar(1000)
+  isCurrent        Boolean         @default(false)
+  createdBy        String          @db.VarChar(128)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
   deletedAt        DateTime?
-  version          Int       @default(1)
-  fileAsset        FileAsset @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+  version          Int             @default(1)
+  fileAsset        FileAsset       @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
   accessLogs       FileAccessLog[]
 
   @@unique([fileAssetId, versionNumber])
@@ -368,30 +368,33 @@ model FileAccessLog {
 }
 
 model UploadSession {
-  id               String    @id @default(uuid()) @db.Uuid
-  uploaderId       String    @db.Uuid
-  originalFilename String    @db.VarChar(255)
-  displayName      String?   @db.VarChar(160)
-  description      String?   @db.VarChar(1000)
-  extension        String    @db.VarChar(32)
-  mimeType         String    @db.VarChar(128)
-  expectedSize     Int
-  actualSize       Int?
-  checksum         String?   @db.VarChar(128)
-  status           String    @default("PENDING") @db.VarChar(32)
-  storageType      String    @db.VarChar(32)
-  storageKey       String    @unique @db.VarChar(512)
-  fileAssetId      String?   @db.Uuid
-  fileVersionId    String?   @db.Uuid
-  expiresAt        DateTime
-  completedAt      DateTime?
-  failureReason    String?   @db.VarChar(500)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  id                String    @id @default(uuid()) @db.Uuid
+  uploaderId        String    @db.Uuid
+  targetFileAssetId String?   @db.Uuid
+  originalFilename  String    @db.VarChar(255)
+  displayName       String?   @db.VarChar(160)
+  description       String?   @db.VarChar(1000)
+  changeLog         String?   @db.VarChar(1000)
+  extension         String    @db.VarChar(32)
+  mimeType          String    @db.VarChar(128)
+  expectedSize      Int
+  actualSize        Int?
+  checksum          String?   @db.VarChar(128)
+  status            String    @default("PENDING") @db.VarChar(32)
+  storageType       String    @db.VarChar(32)
+  storageKey        String    @unique @db.VarChar(512)
+  fileAssetId       String?   @db.Uuid
+  fileVersionId     String?   @db.Uuid
+  expiresAt         DateTime
+  completedAt       DateTime?
+  failureReason     String?   @db.VarChar(500)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   @@index([uploaderId, status])
   @@index([status, expiresAt])
   @@index([fileAssetId])
+  @@index([targetFileAssetId])
   @@map("upload_sessions")
 }
 

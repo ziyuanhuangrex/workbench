@@ -5,7 +5,48 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
+import { DatabaseService } from '../src/infrastructure/database/database.service'
 import { PermissionRepository } from '../src/modules/permission/permission.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type PermissionOrderField =
   | 'code'
@@ -18,6 +59,12 @@ type PermissionOrderField =
   | 'sortOrder'
   | 'createdAt'
   | 'updatedAt'
+
+class FakeDatabaseService {
+  async onModuleInit(): Promise<void> {}
+
+  async onModuleDestroy(): Promise<void> {}
+}
 
 class InMemoryPermissionRepository {
   private readonly items: Permission[] = [this.createSystemPermission()]
@@ -121,8 +168,8 @@ class InMemoryPermissionRepository {
     const keyword = this.extractKeyword(where)
 
     return this.activeItems()
-      .filter((item) => !where.module || item.module === where.module)
-      .filter((item) => !where.action || item.action === where.action)
+      .filter((item) => !where.module || item.module === String(where.module).trim().toLowerCase())
+      .filter((item) => !where.action || item.action === String(where.action).trim().toLowerCase())
       .filter((item) => !where.scope || item.scope === where.scope)
       .filter((item) => !where.permissionType || item.permissionType === where.permissionType)
       .filter((item) => where.isSystem === undefined || item.isSystem === where.isSystem)
@@ -214,6 +261,12 @@ describe('Permission API e2e', () => {
     })
       .overrideProvider(PermissionRepository)
       .useClass(InMemoryPermissionRepository)
+      .overrideProvider(DatabaseService)
+      .useClass(FakeDatabaseService)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -226,7 +279,7 @@ describe('Permission API e2e', () => {
   })
 
   it('creates a permission, auto generates code, lists, reads, updates and deletes a normal permission', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/permissions')
       .set('x-request-id', 'stage-19-permission-request')
       .send({
@@ -249,18 +302,28 @@ describe('Permission API e2e', () => {
 
     const permissionId = createResponse.body.data.id as string
 
-    const listResponse = await request(app.getHttpServer())
+    const listResponse = await authenticatedRequest(app)
       .get('/api/v1/permissions?page=1&pageSize=20&keyword=知识包&module=Knowledge-Package&action=View&scope=GLOBAL&permissionType=API&isSystem=false&isEnabled=true')
       .expect(200)
 
     expect(listResponse.body.data.items).toHaveLength(1)
     expect(listResponse.body.data.pagination.total).toBe(1)
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/permissions/${permissionId}`).expect(200)
+    const systemFilteredListResponse = await authenticatedRequest(app)
+      .get('/api/v1/permissions?page=1&pageSize=20&keyword=知识包&module=Knowledge-Package&action=View&scope=GLOBAL&permissionType=API&isSystem=true&isEnabled=true')
+      .expect(200)
+
+    expect(systemFilteredListResponse.body.data.items).toHaveLength(0)
+    expect(systemFilteredListResponse.body.data.pagination.total).toBe(0)
+
+    await authenticatedRequest(app).get('/api/v1/permissions?isSystem=yes').expect(400)
+    await authenticatedRequest(app).get('/api/v1/permissions?isEnabled=1').expect(400)
+
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/permissions/${permissionId}`).expect(200)
 
     expect(detailResponse.body.data.name).toBe('查看知识包')
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/permissions/${permissionId}`)
       .send({
         name: '维护知识包',
@@ -276,7 +339,7 @@ describe('Permission API e2e', () => {
     expect(updateResponse.body.data.isEnabled).toBe(false)
     expect(updateResponse.body.data.version).toBe(2)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/permissions/${permissionId}`)
       .send({
         name: '旧版本',
@@ -284,12 +347,12 @@ describe('Permission API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/permissions/${permissionId}?version=2`).expect(204)
-    await request(app.getHttpServer()).get(`/api/v1/permissions/${permissionId}`).expect(404)
+    await authenticatedRequest(app).delete(`/api/v1/permissions/${permissionId}?version=2`).expect(204)
+    await authenticatedRequest(app).get(`/api/v1/permissions/${permissionId}`).expect(404)
   })
 
   it('rejects client code, isSystem and duplicate module action', async () => {
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/permissions')
       .send({
         code: 'file:view',
@@ -299,7 +362,7 @@ describe('Permission API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/permissions')
       .send({
         isSystem: true,
@@ -309,7 +372,7 @@ describe('Permission API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/permissions')
       .send({
         name: '下载文件',
@@ -318,7 +381,7 @@ describe('Permission API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/permissions')
       .send({
         name: '重复下载文件',
@@ -327,7 +390,7 @@ describe('Permission API e2e', () => {
       })
       .expect(409)
 
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/permissions')
       .send({
         name: '',
@@ -344,7 +407,7 @@ describe('Permission API e2e', () => {
   it('protects system permissions from scope, permissionType, disable and delete while allowing safe fields', async () => {
     const systemPermissionId = '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e'
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/permissions/${systemPermissionId}`)
       .send({
         name: '系统权限管理',
@@ -357,7 +420,7 @@ describe('Permission API e2e', () => {
     expect(updateResponse.body.data.name).toBe('系统权限管理')
     expect(updateResponse.body.data.version).toBe(2)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/permissions/${systemPermissionId}`)
       .send({
         scope: 'RESOURCE',
@@ -365,7 +428,7 @@ describe('Permission API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/permissions/${systemPermissionId}`)
       .send({
         permissionType: 'MENU',
@@ -373,7 +436,7 @@ describe('Permission API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/permissions/${systemPermissionId}`)
       .send({
         isEnabled: false,
@@ -381,13 +444,13 @@ describe('Permission API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/permissions/${systemPermissionId}?version=2`).expect(409)
+    await authenticatedRequest(app).delete(`/api/v1/permissions/${systemPermissionId}?version=2`).expect(409)
   })
 
   it('validates invalid uuid and rejects code, module, action or isSystem updates', async () => {
-    await request(app.getHttpServer()).get('/api/v1/permissions/not-a-uuid').expect(400)
+    await authenticatedRequest(app).get('/api/v1/permissions/not-a-uuid').expect(400)
 
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/permissions')
       .send({
         name: '更新保护',
@@ -396,7 +459,7 @@ describe('Permission API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/permissions/${createResponse.body.data.id}`)
       .send({
         code: 'system:update',
@@ -404,7 +467,7 @@ describe('Permission API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/permissions/${createResponse.body.data.id}`)
       .send({
         module: 'system',

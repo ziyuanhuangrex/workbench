@@ -37,9 +37,15 @@ import WorkbenchPage from './pages/WorkbenchPage.jsx'
 import { documentService } from './services/documentService.js'
 import { knowledgePackageDetailService } from './services/knowledgePackageDetailService.js'
 import { maintenanceApiService } from './services/maintenanceApiService.js'
+import { fileService } from './services/fileService.js'
 import { recommendationService } from './services/recommendationService.js'
 import { searchService } from './services/searchService.js'
-import { handleOpenDocument } from './utils/documentViewUtils.js'
+import {
+  downloadBlobResponse,
+  handleOpenDocument,
+  isPreviewSupported,
+  previewBlobResponse,
+} from './utils/documentViewUtils.js'
 import { addRecentUsage, clearRecentUsage, getRecentUsage } from './utils/recentUsage.js'
 import { createRecentFileItem, createRecentPackageItem } from './utils/recentUsageUtils.js'
 import './styles.css'
@@ -395,14 +401,56 @@ function App() {
 
   async function handleOpenPackageDocument(packageItem, documentItem) {
     handleDocumentUse(packageItem, documentItem)
+    const response = await fileService.downloadFileAsset(documentItem)
+
+    if (response?.success && response.data?.blob) {
+      downloadBlobResponse(response.data, documentItem.originalFilename ?? documentItem.name ?? 'download')
+      return
+    }
+
+    if (response?.success && response.data?.downloadUrl && handleOpenDocument(response.data.downloadUrl)) {
+      return
+    }
+
     if (!handleOpenDocument(documentItem.url)) {
       await confirm({
         title: '文件尚未配置访问链接',
-        description: '该文件尚未配置访问链接，当前仅登记了文件元数据。',
+        description: response?.error ?? '该文件尚未配置访问链接，当前仅登记了文件元数据。',
         confirmText: '知道了',
         cancelText: '',
       })
     }
+  }
+
+  async function handlePreviewPackageDocument(packageItem, documentItem) {
+    handleDocumentUse(packageItem, documentItem)
+
+    if (!isPreviewSupported(documentItem)) {
+      await confirm({
+        title: '暂不支持在线预览',
+        description: '当前文件类型不在安全预览白名单内，请使用下载方式访问。',
+        confirmText: '知道了',
+        cancelText: '',
+      })
+      return
+    }
+
+    const response = await fileService.previewFileAsset(documentItem)
+
+    if (response?.success && response.data?.blob && previewBlobResponse(response.data)) {
+      return
+    }
+
+    if (response?.success && response.data?.previewUrl && handleOpenDocument(response.data.previewUrl)) {
+      return
+    }
+
+    await confirm({
+      title: '文件暂不可预览',
+      description: response?.error ?? '该文件内容尚未上传到服务器，当前无法在线预览。',
+      confirmText: '知道了',
+      cancelText: '',
+    })
   }
 
   async function handleClearRecentUsage() {
@@ -507,6 +555,7 @@ function App() {
           onLoadPackageDetail={handleLoadPackageDetail}
           detailReloadKey={`${auth.status}:${auth.currentUser?.id ?? ''}`}
           onOpenDocument={handleOpenPackageDocument}
+          onPreviewDocument={handlePreviewPackageDocument}
           onRecentUsageClick={handleRecentUsageClick}
           onClearRecentUsage={handleClearRecentUsage}
           onPageChange={setSearchPage}

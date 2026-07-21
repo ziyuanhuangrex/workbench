@@ -17,10 +17,11 @@
  */
 
 import { useMemo, useState } from 'react'
+import { countIpsProducts, filterProductsByKeyword } from './productDimensionUtils.js'
 
 export default function ProductDimension({
-  ipsItems,
-  products,
+  ipsItems = [],
+  products = [],
   activeIps,
   activeProduct,
   onIpsSelect,
@@ -28,14 +29,7 @@ export default function ProductDimension({
 }) {
   const [productSearch, setProductSearch] = useState('')
   const filteredProducts = useMemo(() => {
-    const keyword = productSearch.trim().toLowerCase()
-    if (!keyword) return products
-
-    return products.filter((product) =>
-      [product.name, product.groupName].some((text) =>
-        String(text ?? '').toLowerCase().includes(keyword),
-      ),
-    )
+    return filterProductsByKeyword(products, productSearch)
   }, [productSearch, products])
 
   return (
@@ -56,7 +50,7 @@ export default function ProductDimension({
             onClick={() => onIpsSelect(ips)}
           >
             <strong>{ips.name}</strong>
-            <span>{ips.children.reduce((total, child) => total + child.products.length, 0)} 产品</span>
+            <span>{countIpsProducts(ips)} 产品</span>
           </button>
         ))}
       </div>

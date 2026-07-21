@@ -29,6 +29,7 @@ export default function MaintenanceEditor(props) {
     currentWorkflowTask,
     editingFileId,
     editingPackage,
+    expandedVersionFileId,
     fileDraft,
     fileAssetError,
     fileAssetLoading,
@@ -36,6 +37,8 @@ export default function MaintenanceEditor(props) {
     fileAssetResult,
     fileAssetSearch,
     fileAssetSelectorOpen,
+    fileAssetBindingError,
+    pendingFileAssetToBind,
     fileAssetCreateDraft,
     fileAssetCreateError,
     fileAssetCreateLoading,
@@ -48,6 +51,9 @@ export default function MaintenanceEditor(props) {
     fileUploadError,
     fileUploadOpen,
     fileUploadStage,
+    fileVersionError,
+    fileVersionLoadingAssetId,
+    fileVersionsByAsset,
     maintenanceNotice,
     productForm,
     productFormOpen,
@@ -86,10 +92,18 @@ export default function MaintenanceEditor(props) {
     onProductSelect,
     onRemoveFile,
     onEditFile,
+    onDownloadFile,
+    onDownloadFileVersion,
+    onPreviewFile,
+    onPreviewFileVersion,
+    canDownloadFile,
+    canPreviewFile,
     onOpenProductForm,
     onSetActiveAdminTab,
     onSetFileAssetPage,
+    onSetCurrentFileVersion,
     onSelectFileAsset,
+    onToggleFileVersions,
     onUploadFileAsset,
     onUpdateField,
     selectedFileAssetId,
@@ -310,6 +324,7 @@ export default function MaintenanceEditor(props) {
           <PackageFileEditor
             isPackageSaved={isPackageSaved}
             editingPackage={editingPackage}
+            expandedVersionFileId={expandedVersionFileId}
             selectedPackage={selectedPackage}
             selectedPackageId={selectedPackageId}
             editingFileId={editingFileId}
@@ -320,6 +335,8 @@ export default function MaintenanceEditor(props) {
             fileAssetResult={fileAssetResult}
             fileAssetSearch={fileAssetSearch}
             fileAssetSelectorOpen={fileAssetSelectorOpen}
+            fileAssetBindingError={fileAssetBindingError}
+            pendingFileAssetToBind={pendingFileAssetToBind}
             fileAssetCreateDraft={fileAssetCreateDraft}
             fileAssetCreateError={fileAssetCreateError}
             fileAssetCreateLoading={fileAssetCreateLoading}
@@ -328,6 +345,9 @@ export default function MaintenanceEditor(props) {
             fileUploadError={fileUploadError}
             fileUploadOpen={fileUploadOpen}
             fileUploadStage={fileUploadStage}
+            fileVersionError={fileVersionError}
+            fileVersionLoadingAssetId={fileVersionLoadingAssetId}
+            fileVersionsByAsset={fileVersionsByAsset}
             onBackToBasic={() => onSetActiveAdminTab('basic')}
             onNewFileDraft={onNewFileDraft}
             onAddFile={onAddFile}
@@ -341,6 +361,12 @@ export default function MaintenanceEditor(props) {
             onFileUploadFieldChange={onFileUploadFieldChange}
             onMoveFile={onMoveFile}
             onEditFile={onEditFile}
+            onDownloadFile={onDownloadFile}
+            onDownloadFileVersion={onDownloadFileVersion}
+            onPreviewFile={onPreviewFile}
+            onPreviewFileVersion={onPreviewFileVersion}
+            canDownloadFile={canDownloadFile}
+            canPreviewFile={canPreviewFile}
             onRemoveFile={onRemoveFile}
             onFileFieldChange={onFileFieldChange}
             onLocalFileSelect={onLocalFileSelect}
@@ -348,7 +374,9 @@ export default function MaintenanceEditor(props) {
             onOpenFileAssetSelector={onOpenFileAssetSelector}
             onOpenFileUpload={onOpenFileUpload}
             onSetFileAssetPage={onSetFileAssetPage}
+            onSetCurrentFileVersion={onSetCurrentFileVersion}
             onSelectFileAsset={onSelectFileAsset}
+            onToggleFileVersions={onToggleFileVersions}
             onUploadFileAsset={onUploadFileAsset}
             selectedFileAssetId={selectedFileAssetId}
           />

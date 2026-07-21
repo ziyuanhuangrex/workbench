@@ -28,8 +28,9 @@ export const apiFileRepository = {
   createFileAsset(payload) { return createFileAsset(payload) },
   updateFileAsset() { return notConfigured() },
   deleteFileAsset() { return notConfigured() },
-  listFileVersions() { return [] },
+  listFileVersions(file, query) { return listFileVersions(file, query) },
   createFileVersion() { return notConfigured() },
+  setCurrentFileVersion(fileVersionId, version) { return setCurrentFileVersion(fileVersionId, version) },
   deleteFileVersion() { return notConfigured() },
   initiateFileUpload(payload) { return initiateFileUpload(payload) },
   uploadFileContent(sessionId, file) { return uploadFileContent(sessionId, file) },
@@ -37,8 +38,12 @@ export const apiFileRepository = {
   initializeUpload(payload) { return initiateFileUpload(payload) },
   confirmUpload(payload) { return completeFileUpload(payload?.uploadSessionId ?? payload?.sessionId ?? payload) },
   cancelUpload() { return notConfigured() },
-  getPreviewUrl() { return notConfigured() },
-  requestDownload() { return notConfigured() },
+  getPreviewUrl(file) { return previewFileAsset(file) },
+  requestDownload(file) { return downloadFileAsset(file) },
+  previewFileAsset(file) { return previewFileAsset(file) },
+  downloadFileAsset(file) { return downloadFileAsset(file) },
+  previewFileVersion(file, version) { return previewFileVersion(file, version) },
+  downloadFileVersion(file, version) { return downloadFileVersion(file, version) },
   addFileToKnowledgePackage() { return notConfigured() },
   removeFileFromKnowledgePackage() { return notConfigured() },
   reorderPackageFiles() { return notConfigured() },
@@ -63,6 +68,24 @@ export function createFileAssetApiRepository({ client = apiClient } = {}) {
     },
     completeFileUpload(sessionId) {
       return completeFileUpload(sessionId, client)
+    },
+    listFileVersions(file, query) {
+      return listFileVersions(file, query, client)
+    },
+    setCurrentFileVersion(fileVersionId, version) {
+      return setCurrentFileVersion(fileVersionId, version, client)
+    },
+    previewFileAsset(file) {
+      return previewFileAsset(file, client)
+    },
+    downloadFileAsset(file) {
+      return downloadFileAsset(file, client)
+    },
+    previewFileVersion(file, version) {
+      return previewFileVersion(file, version, client)
+    },
+    downloadFileVersion(file, version) {
+      return downloadFileVersion(file, version, client)
     },
   }
 }
@@ -120,6 +143,111 @@ export async function completeFileUpload(sessionId, client = apiClient) {
   return repositorySuccess({
     ...response,
     fileAsset: mapFileAsset(response?.fileAsset ?? {}),
+    fileVersion: mapFileVersion(response?.fileVersion ?? {}),
+  })
+}
+
+export async function listFileVersions(file = {}, query = {}, client = apiClient) {
+  const fileAssetId = readFileAssetId(file)
+  if (!fileAssetId) {
+    return repositoryFailure(REPOSITORY_ERROR_CODES.FILE_NOT_FOUND, '缺少文件资产 ID，无法查询版本。')
+  }
+
+  const params = new URLSearchParams()
+  const page = Number(query.page ?? 1)
+  const pageSize = Number(query.pageSize ?? 50)
+  params.set('fileAssetId', fileAssetId)
+  params.set('page', Number.isInteger(page) && page > 0 ? String(page) : '1')
+  params.set('pageSize', Number.isInteger(pageSize) && pageSize > 0 ? String(pageSize) : '50')
+  params.set('sortBy', query.sortBy ?? 'versionNumber')
+  params.set('sortOrder', query.sortOrder ?? 'desc')
+  if (query.isCurrent !== undefined) params.set('isCurrent', String(Boolean(query.isCurrent)))
+
+  const response = await client.get(`/file-versions?${params.toString()}`)
+  const items = readItems(response).map(mapFileVersion)
+
+  return repositorySuccess({
+    items,
+    total: readTotal(response, items.length),
+    page: Number(response?.page ?? response?.meta?.page ?? params.get('page')),
+    pageSize: Number(response?.pageSize ?? response?.meta?.pageSize ?? params.get('pageSize')),
+  })
+}
+
+export async function setCurrentFileVersion(fileVersionId, version, client = apiClient) {
+  const id = String(fileVersionId ?? '').trim()
+  if (!id) {
+    return repositoryFailure(REPOSITORY_ERROR_CODES.FILE_NOT_FOUND, '缺少文件版本 ID，无法设为当前版本。')
+  }
+
+  const response = await client.patch(`/file-versions/${encodeURIComponent(id)}/current`, {
+    version: Number(version),
+  })
+
+  return repositorySuccess(mapFileVersion(response))
+}
+
+export async function downloadFileAsset(file = {}, client = apiClient) {
+  const fileAssetId = readFileAssetId(file)
+  if (!fileAssetId) {
+    return repositoryFailure(REPOSITORY_ERROR_CODES.FILE_NOT_FOUND, '缺少文件资产 ID，无法下载。')
+  }
+
+  const response = await client.download(`/file-assets/${encodeURIComponent(fileAssetId)}/download`)
+
+  return repositorySuccess({
+    ...response,
+    filename: response.filename || file.originalFilename || file.name || file.title || 'download',
+    fileAssetId,
+  })
+}
+
+export async function previewFileAsset(file = {}, client = apiClient) {
+  const fileAssetId = readFileAssetId(file)
+  if (!fileAssetId) {
+    return repositoryFailure(REPOSITORY_ERROR_CODES.FILE_NOT_FOUND, '缺少文件资产 ID，无法预览。')
+  }
+
+  const response = await client.download(`/file-assets/${encodeURIComponent(fileAssetId)}/preview`)
+
+  return repositorySuccess({
+    ...response,
+    filename: response.filename || file.originalFilename || file.name || file.title || 'preview',
+    fileAssetId,
+  })
+}
+
+export async function downloadFileVersion(file = {}, version = {}, client = apiClient) {
+  const fileAssetId = readFileAssetId(file)
+  const fileVersionId = readFileVersionId(version)
+  if (!fileAssetId || !fileVersionId) {
+    return repositoryFailure(REPOSITORY_ERROR_CODES.FILE_NOT_FOUND, '缺少文件资产或版本 ID，无法下载。')
+  }
+
+  const response = await client.download(`/file-assets/${encodeURIComponent(fileAssetId)}/versions/${encodeURIComponent(fileVersionId)}/download`)
+
+  return repositorySuccess({
+    ...response,
+    filename: response.filename || version.originalFilename || file.originalFilename || file.name || file.title || 'download',
+    fileAssetId,
+    fileVersionId,
+  })
+}
+
+export async function previewFileVersion(file = {}, version = {}, client = apiClient) {
+  const fileAssetId = readFileAssetId(file)
+  const fileVersionId = readFileVersionId(version)
+  if (!fileAssetId || !fileVersionId) {
+    return repositoryFailure(REPOSITORY_ERROR_CODES.FILE_NOT_FOUND, '缺少文件资产或版本 ID，无法预览。')
+  }
+
+  const response = await client.download(`/file-assets/${encodeURIComponent(fileAssetId)}/versions/${encodeURIComponent(fileVersionId)}/preview`)
+
+  return repositorySuccess({
+    ...response,
+    filename: response.filename || version.originalFilename || file.originalFilename || file.name || file.title || 'preview',
+    fileAssetId,
+    fileVersionId,
   })
 }
 
@@ -134,6 +262,8 @@ function mapInitiateUploadPayload(payload = {}) {
     extension,
     displayName: normalizeOptionalText(payload.displayName ?? payload.name),
     description: normalizeOptionalText(payload.description),
+    targetFileAssetId: normalizeOptionalText(payload.targetFileAssetId),
+    changeLog: normalizeOptionalText(payload.changeLog),
   }
 }
 
@@ -169,6 +299,41 @@ function mapFileAsset(item = {}) {
     owner: item.owner ?? '',
     description: item.description ?? '',
   }
+}
+
+function mapFileVersion(item = {}) {
+  const extension = item.extension || inferExtension(item.originalFilename || item.name)
+
+  return {
+    ...item,
+    id: item.id ?? item.fileVersionId ?? '',
+    fileVersionId: item.id ?? item.fileVersionId ?? '',
+    fileAssetId: item.fileAssetId ?? '',
+    versionNumber: Number(item.versionNumber ?? item.versionNo ?? 1),
+    versionNo: Number(item.versionNumber ?? item.versionNo ?? 1),
+    originalFilename: item.originalFilename ?? '',
+    extension,
+    format: extension || item.mimeType || 'file',
+    mimeType: item.mimeType ?? '',
+    size: item.size ?? item.fileSize ?? 0,
+    fileSize: item.size ?? item.fileSize ?? 0,
+    storageType: item.storageType ?? '',
+    checksum: item.checksum ?? '',
+    changeLog: item.changeLog ?? '',
+    isCurrent: Boolean(item.isCurrent),
+    createdBy: item.createdBy ?? '',
+    createdAt: item.createdAt ?? '',
+    updatedAt: item.updatedAt ?? item.createdAt ?? '',
+    version: Number(item.version ?? 1),
+  }
+}
+
+function readFileAssetId(file = {}) {
+  return String(file.fileAssetId ?? file.id ?? '').trim()
+}
+
+function readFileVersionId(version = {}) {
+  return String(version.fileVersionId ?? version.id ?? '').trim()
 }
 
 function mapCreateFileAssetPayload(payload = {}) {
@@ -251,4 +416,8 @@ function inferExtension(value) {
   const text = String(value ?? '')
   if (!text.includes('.')) return ''
   return text.split('.').pop().toLowerCase()
+}
+
+function notConfigured() {
+  return repositoryFailure(REPOSITORY_ERROR_CODES.API_NOT_CONFIGURED, 'API repository is not configured')
 }

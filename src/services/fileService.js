@@ -2,18 +2,19 @@
  * ------------------------------------------------------------------
  * File Name   : fileService.js
  * Module      : Service Layer
- * Description : 提供文件元数据查询和提取能力。
+ * Description : 提供文件元数据、真实上传、下载预览和版本管理能力。
  * Responsibilities :
  *   - 读取默认文件元数据。
  *   - 从浏览器 File 对象提取本地元数据。
- *   - 明确当前上传仅登记 metadata-only。
+ *   - 在 API 模式下委托真实 FileAsset/FileVersion/UploadSession 接口。
+ *   - 在 localStorage 模式下明确拒绝真实上传和历史版本访问，避免伪装成功。
  *
  * Dependencies :
  *   - documents
  *   - repositoryFactory
  *
- * Future :
- *   - 未来可接入真实文件上传和下载服务。
+ * Constraints :
+ *   - localStorage 模式只维护元数据/外部链接，不创建虚假的服务器文件内容。
  *
  * Author      : Ziyuan Huang
  * Project     : Manufacturing Knowledge Workbench
@@ -55,12 +56,24 @@ export const fileService = {
     return fileRepository.deleteFileAsset(fileAssetId)
   },
 
-  listFileVersions(file) {
-    return fileRepository.listFileVersions(file)
+  listFileVersions(file, query) {
+    return fileRepository.listFileVersions(file, query)
   },
 
   createFileVersion(file, updates) {
     return fileRepository.createFileVersion(file, updates)
+  },
+
+  setCurrentFileVersion(fileVersionId, version) {
+    if (typeof fileRepository.setCurrentFileVersion === 'function') {
+      return fileRepository.setCurrentFileVersion(fileVersionId, version)
+    }
+
+    return {
+      success: false,
+      error: '当前数据源不支持设置当前文件版本。',
+      data: null,
+    }
   },
 
   deleteFileVersion(fileVersionId) {
@@ -109,6 +122,50 @@ export const fileService = {
 
   requestDownload(file) {
     return fileRepository.requestDownload(file)
+  },
+
+  previewFileAsset(file) {
+    if (typeof fileRepository.previewFileAsset === 'function') {
+      return fileRepository.previewFileAsset(file)
+    }
+
+    return fileRepository.getPreviewUrl(file)
+  },
+
+  downloadFileAsset(file) {
+    if (typeof fileRepository.downloadFileAsset === 'function') {
+      return fileRepository.downloadFileAsset(file)
+    }
+
+    return fileRepository.requestDownload(file)
+  },
+
+  previewFileVersion(file, version) {
+    if (typeof fileRepository.previewFileVersion === 'function') {
+      return fileRepository.previewFileVersion(file, version)
+    }
+
+    void file
+    void version
+    return {
+      success: false,
+      error: '当前数据源不支持历史版本预览，请切换 API 模式。',
+      data: null,
+    }
+  },
+
+  downloadFileVersion(file, version) {
+    if (typeof fileRepository.downloadFileVersion === 'function') {
+      return fileRepository.downloadFileVersion(file, version)
+    }
+
+    void file
+    void version
+    return {
+      success: false,
+      error: '当前数据源不支持历史版本下载，请切换 API 模式。',
+      data: null,
+    }
   },
 
   extractFileMetadata(file) {

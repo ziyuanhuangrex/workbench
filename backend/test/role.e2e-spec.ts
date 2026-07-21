@@ -5,7 +5,47 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { RoleRepository } from '../src/modules/role/role.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type RoleOrderField = 'code' | 'name' | 'roleType' | 'isSystem' | 'sortOrder' | 'createdAt' | 'updatedAt'
 
@@ -171,6 +211,10 @@ describe('Role API e2e', () => {
     })
       .overrideProvider(RoleRepository)
       .useClass(InMemoryRoleRepository)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -183,7 +227,7 @@ describe('Role API e2e', () => {
   })
 
   it('creates CUSTOM and BUSINESS roles, lists, reads, updates and deletes a normal role', async () => {
-    const customResponse = await request(app.getHttpServer())
+    const customResponse = await authenticatedRequest(app)
       .post('/api/v1/roles')
       .set('x-request-id', 'stage-18-role-request')
       .send({
@@ -202,7 +246,7 @@ describe('Role API e2e', () => {
 
     const roleId = customResponse.body.data.id as string
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/roles')
       .send({
         code: 'maintainer',
@@ -211,18 +255,18 @@ describe('Role API e2e', () => {
       })
       .expect(201)
 
-    const listResponse = await request(app.getHttpServer())
+    const listResponse = await authenticatedRequest(app)
       .get('/api/v1/roles?page=1&pageSize=20&keyword=只读&roleType=CUSTOM&isSystem=false&isEnabled=true&sortBy=code&sortOrder=asc')
       .expect(200)
 
     expect(listResponse.body.data.items).toHaveLength(1)
     expect(listResponse.body.data.pagination.total).toBe(1)
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/roles/${roleId}`).expect(200)
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/roles/${roleId}`).expect(200)
 
     expect(detailResponse.body.data.name).toBe('只读用户')
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/roles/${roleId}`)
       .send({
         name: '业务维护人员',
@@ -236,7 +280,7 @@ describe('Role API e2e', () => {
     expect(updateResponse.body.data.isEnabled).toBe(false)
     expect(updateResponse.body.data.version).toBe(2)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/roles/${roleId}`)
       .send({
         name: '旧版本',
@@ -244,12 +288,12 @@ describe('Role API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/roles/${roleId}?version=2`).expect(204)
-    await request(app.getHttpServer()).get(`/api/v1/roles/${roleId}`).expect(404)
+    await authenticatedRequest(app).delete(`/api/v1/roles/${roleId}?version=2`).expect(204)
+    await authenticatedRequest(app).get(`/api/v1/roles/${roleId}`).expect(404)
   })
 
   it('rejects system role creation, duplicate code and invalid payloads', async () => {
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/roles')
       .send({
         code: 'admin',
@@ -258,7 +302,7 @@ describe('Role API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/roles')
       .send({
         code: 'custom-system',
@@ -267,7 +311,7 @@ describe('Role API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/roles')
       .send({
         code: 'duplicate-role',
@@ -275,7 +319,7 @@ describe('Role API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/roles')
       .send({
         code: 'DUPLICATE-ROLE',
@@ -283,7 +327,7 @@ describe('Role API e2e', () => {
       })
       .expect(409)
 
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/roles')
       .send({
         code: 'invalid code',
@@ -299,7 +343,7 @@ describe('Role API e2e', () => {
   it('protects system roles from roleType changes, disable and delete while allowing safe fields', async () => {
     const systemRoleId = '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e'
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/roles/${systemRoleId}`)
       .send({
         name: '超级管理员',
@@ -312,7 +356,7 @@ describe('Role API e2e', () => {
     expect(updateResponse.body.data.name).toBe('超级管理员')
     expect(updateResponse.body.data.version).toBe(2)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/roles/${systemRoleId}`)
       .send({
         roleType: 'CUSTOM',
@@ -320,7 +364,7 @@ describe('Role API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/roles/${systemRoleId}`)
       .send({
         isEnabled: false,
@@ -328,13 +372,13 @@ describe('Role API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/roles/${systemRoleId}?version=2`).expect(409)
+    await authenticatedRequest(app).delete(`/api/v1/roles/${systemRoleId}?version=2`).expect(409)
   })
 
   it('validates invalid uuid and rejects code or isSystem updates', async () => {
-    await request(app.getHttpServer()).get('/api/v1/roles/not-a-uuid').expect(400)
+    await authenticatedRequest(app).get('/api/v1/roles/not-a-uuid').expect(400)
 
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/roles')
       .send({
         code: 'update-guard',
@@ -342,7 +386,7 @@ describe('Role API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/roles/${createResponse.body.data.id}`)
       .send({
         code: 'new-code',
@@ -350,7 +394,7 @@ describe('Role API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/roles/${createResponse.body.data.id}`)
       .send({
         isSystem: true,

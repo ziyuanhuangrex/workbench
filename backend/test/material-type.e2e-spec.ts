@@ -5,7 +5,47 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { MaterialTypeRepository } from '../src/modules/material-type/material-type.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type MaterialTypeOrderField = 'code' | 'name' | 'sortOrder' | 'createdAt' | 'updatedAt'
 
@@ -142,6 +182,10 @@ describe('MaterialType API e2e', () => {
     })
       .overrideProvider(MaterialTypeRepository)
       .useClass(InMemoryMaterialTypeRepository)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -154,7 +198,7 @@ describe('MaterialType API e2e', () => {
   })
 
   it('creates, searches, reads, updates and soft deletes a material type', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/material-types')
       .send({
         code: 'solution-ppt',
@@ -171,7 +215,7 @@ describe('MaterialType API e2e', () => {
 
     const id = createResponse.body.data.id as string
 
-    const listResponse = await request(app.getHttpServer())
+    const listResponse = await authenticatedRequest(app)
       .get('/api/v1/material-types?page=1&pageSize=20&keyword=PPT&sortBy=sortOrder&sortOrder=asc')
       .expect(200)
 
@@ -179,11 +223,11 @@ describe('MaterialType API e2e', () => {
     expect(listResponse.body.data.items).toHaveLength(1)
     expect(listResponse.body.data.pagination.total).toBe(1)
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/material-types/${id}`).expect(200)
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/material-types/${id}`).expect(200)
 
     expect(detailResponse.body.data.code).toBe('solution-ppt')
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/material-types/${id}`)
       .send({
         isEnabled: false,
@@ -194,7 +238,7 @@ describe('MaterialType API e2e', () => {
     expect(updateResponse.body.data.isEnabled).toBe(false)
     expect(updateResponse.body.data.version).toBe(2)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/material-types/${id}`)
       .send({
         name: '旧版本材料类型',
@@ -202,13 +246,13 @@ describe('MaterialType API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/material-types/${id}?version=2`).expect(204)
+    await authenticatedRequest(app).delete(`/api/v1/material-types/${id}?version=2`).expect(204)
 
-    await request(app.getHttpServer()).get(`/api/v1/material-types/${id}`).expect(404)
+    await authenticatedRequest(app).get(`/api/v1/material-types/${id}`).expect(404)
   })
 
   it('validates create payloads with the global validation pipeline', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/material-types')
       .send({
         code: '材料编码',

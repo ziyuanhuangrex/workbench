@@ -81,6 +81,7 @@ export class FileUploadService {
     const originalFilename = this.normalizeFilename(dto.originalFilename)
     const extension = this.normalizeExtension(dto.extension)
     const mimeType = dto.mimeType.trim()
+    const targetFileAssetId = this.normalizeOptionalText(dto.targetFileAssetId)
 
     this.validateFilename(originalFilename)
     this.validateSize(dto.size)
@@ -88,13 +89,28 @@ export class FileUploadService {
     this.validateMimeType(mimeType)
     this.validateFilenameExtension(originalFilename, extension)
 
+    if (targetFileAssetId) {
+      const targetFileAsset = await this.fileUploadRepository.findActiveFileAssetById(targetFileAssetId)
+
+      if (!targetFileAsset) {
+        throw new BusinessException({
+          statusCode: HttpStatus.NOT_FOUND,
+          code: ERROR_CODES.NOT_FOUND,
+          message: 'Target file asset not found',
+          logContext: { targetFileAssetId },
+        })
+      }
+    }
+
     const target = this.storageAdapter.createUploadTarget({ extension })
     const expiresAt = new Date(Date.now() + this.appConfigService.upload.sessionTtlSeconds * 1000)
     const session = await this.fileUploadRepository.createSession({
       uploaderId: currentUser.id,
+      targetFileAssetId,
       originalFilename,
       displayName: this.normalizeOptionalText(dto.displayName),
       description: this.normalizeOptionalText(dto.description),
+      changeLog: this.normalizeOptionalText(dto.changeLog),
       extension,
       mimeType,
       expectedSize: dto.size,
@@ -219,6 +235,21 @@ export class FileUploadService {
       if (error instanceof Error && error.message === 'UPLOAD_SESSION_BUSY') {
         throw this.invalidUpload('Upload session is being completed')
       }
+
+      if (error instanceof Error && error.message === 'TARGET_FILE_ASSET_NOT_FOUND') {
+        throw new BusinessException({
+          statusCode: HttpStatus.NOT_FOUND,
+          code: ERROR_CODES.NOT_FOUND,
+          message: 'Target file asset not found',
+          logContext: { uploadSessionId: session.id },
+        })
+      }
+
+      this.logger.error(
+        `Upload transaction failed: sessionId=${session.id}`,
+        error instanceof Error ? error.stack ?? error.message : String(error),
+        'FileUpload',
+      )
 
       await this.deleteStoredObjectForSession(session)
       await this.fileUploadRepository.markFailed(session.id, 'Upload transaction failed')

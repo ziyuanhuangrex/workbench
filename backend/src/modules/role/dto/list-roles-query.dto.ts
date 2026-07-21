@@ -1,7 +1,7 @@
-import { Type } from 'class-transformer'
 import { IsBoolean, IsIn, IsOptional, IsString, Length } from 'class-validator'
 import { PageQueryDto } from '../../../common/dto/page-query.dto'
 import { RoleType } from './create-role.dto'
+import { StrictBooleanQuery } from '../../../common/transformers/strict-boolean.transformer'
 
 export class ListRolesQueryDto extends PageQueryDto {
   @IsOptional()
@@ -15,12 +15,12 @@ export class ListRolesQueryDto extends PageQueryDto {
   roleType?: RoleType
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   isSystem?: boolean
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   isEnabled?: boolean
 

@@ -36,6 +36,13 @@ export class FavoriteService {
     return createPaginatedResponse(items, query.page, query.pageSize, total)
   }
 
+  async listForUser(userKey: string, query: ListFavoritesQueryDto): Promise<PaginatedResponse<FavoriteRecord>> {
+    return this.list({
+      ...query,
+      userKey,
+    })
+  }
+
   async findById(id: string): Promise<FavoriteRecord> {
     const favorite = await this.favoriteRepository.findActiveRecordById(id)
 
@@ -55,7 +62,15 @@ export class FavoriteService {
     }
   }
 
-  async create(dto: CreateFavoriteDto): Promise<FavoriteRecord> {
+  async createForUser(userKey: string, dto: CreateFavoriteDto): Promise<FavoriteRecord> {
+    const normalizedUserKey = userKey.trim()
+    return this.create({
+      ...dto,
+      userKey: normalizedUserKey,
+    })
+  }
+
+  async create(dto: CreateFavoriteDto & { userKey: string }): Promise<FavoriteRecord> {
     const userKey = dto.userKey.trim()
     const userKeyHash = this.hashUserKey(userKey)
 

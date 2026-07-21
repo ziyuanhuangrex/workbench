@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import RecommendationPanel from '../recommendation/RecommendationPanel.jsx'
 import { formatCurrentPath } from '../../utils/pathUtils.js'
 import { buildRecommendationGroups } from '../../utils/recommendationUtils.js'
+import { isPreviewSupported } from '../../utils/documentViewUtils.js'
 import ResultEmptyState from './ResultEmptyState.jsx'
 
 export default function ResultPanel({
@@ -44,6 +45,7 @@ export default function ResultPanel({
   onLoadPackageDetail,
   detailReloadKey,
   onOpenDocument,
+  onPreviewDocument,
   onClearFilters,
   onPageChange,
   onReloadSearch,
@@ -296,15 +298,28 @@ export default function ResultPanel({
                             <span>文件内容尚未上传到服务器，当前仅登记元数据。</span>
                           )}
                         </div>
-                        <button
-                          disabled={!document.url}
-                          title={document.url ? '打开文件' : '该文件尚未配置访问链接'}
-                          onClick={() => {
-                            onOpenDocument(item, document)
-                          }}
-                        >
-                          打开文件
-                        </button>
+                        <div className="packageFileActions">
+                          {isPreviewSupported(document) && (
+                            <button
+                              type="button"
+                              disabled={document.storageStatus === 'metadata-only'}
+                              title={document.storageStatus === 'metadata-only' ? '文件内容尚未上传到服务器' : '在线预览'}
+                              onClick={() => onPreviewDocument?.(item, document)}
+                            >
+                              预览
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={document.storageStatus === 'metadata-only' && !document.url}
+                            title={document.storageStatus === 'metadata-only' && !document.url ? '该文件尚未配置访问链接' : '下载文件'}
+                            onClick={() => {
+                              onOpenDocument(item, document)
+                            }}
+                          >
+                            下载
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer'
 import { IsBoolean, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator'
+import { StrictBooleanQuery } from '../../../common/transformers/strict-boolean.transformer'
 
 export class DepartmentTreeQueryDto {
   @IsOptional()
@@ -7,7 +8,7 @@ export class DepartmentTreeQueryDto {
   rootId?: string
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   isEnabled?: boolean
 

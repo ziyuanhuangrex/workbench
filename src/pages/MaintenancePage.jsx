@@ -35,6 +35,7 @@ export default function MaintenancePage(props) {
     currentWorkflowTask,
     editingFileId,
     editingPackage,
+    expandedVersionFileId,
     fileDraft,
     fileAssetError,
     fileAssetLoading,
@@ -42,6 +43,8 @@ export default function MaintenancePage(props) {
     fileAssetResult,
     fileAssetSearch,
     fileAssetSelectorOpen,
+    fileAssetBindingError,
+    pendingFileAssetToBind,
     fileAssetCreateDraft,
     fileAssetCreateError,
     fileAssetCreateLoading,
@@ -50,6 +53,9 @@ export default function MaintenancePage(props) {
     fileUploadError,
     fileUploadOpen,
     fileUploadStage,
+    fileVersionError,
+    fileVersionLoadingAssetId,
+    fileVersionsByAsset,
     filteredPackages,
     filteredProducts,
     getProductBadges,
@@ -62,6 +68,8 @@ export default function MaintenancePage(props) {
     handleCreateProduct,
     handleDeletePackage,
     handleEditFile,
+    handleDownloadFile,
+    handleDownloadFileVersion,
     handleFormSceneChange,
     handleFormWorkflowStageChange,
     handleFileAssetSearchChange,
@@ -70,6 +78,8 @@ export default function MaintenancePage(props) {
     handleIpsChange,
     handleLocalFileSelect,
     handleMoveFile,
+    handlePreviewFile,
+    handlePreviewFileVersion,
     handleOpenFileAssetCreate,
     handleOpenFileAssetSelector,
     handleOpenFileUpload,
@@ -79,6 +89,8 @@ export default function MaintenancePage(props) {
     handleRemoveFile,
     handleResetDemoData,
     handleReturnToPackageList,
+    handleSetCurrentFileVersion,
+    handleToggleFileVersions,
     handleCloseFileUpload,
     handleUploadFileAsset,
     isPackageSaved,
@@ -93,6 +105,8 @@ export default function MaintenancePage(props) {
     selectedPackage,
     selectedPackageId,
     selectedProduct,
+    canDownloadFile,
+    canPreviewFile,
     setActiveAdminTab,
     setEditingFileId,
     setFileDraft,
@@ -142,6 +156,7 @@ export default function MaintenancePage(props) {
         dataError={props.dataError}
         editingFileId={editingFileId}
         editingPackage={editingPackage}
+        expandedVersionFileId={expandedVersionFileId}
         fileDraft={fileDraft}
         fileAssetError={fileAssetError}
         fileAssetLoading={fileAssetLoading}
@@ -149,6 +164,8 @@ export default function MaintenancePage(props) {
         fileAssetResult={fileAssetResult}
         fileAssetSearch={fileAssetSearch}
         fileAssetSelectorOpen={fileAssetSelectorOpen}
+        fileAssetBindingError={fileAssetBindingError}
+        pendingFileAssetToBind={pendingFileAssetToBind}
         fileAssetCreateDraft={fileAssetCreateDraft}
         fileAssetCreateError={fileAssetCreateError}
         fileAssetCreateLoading={fileAssetCreateLoading}
@@ -161,6 +178,9 @@ export default function MaintenancePage(props) {
         fileUploadError={fileUploadError}
         fileUploadOpen={fileUploadOpen}
         fileUploadStage={fileUploadStage}
+        fileVersionError={fileVersionError}
+        fileVersionLoadingAssetId={fileVersionLoadingAssetId}
+        fileVersionsByAsset={fileVersionsByAsset}
         maintenanceNotice={maintenanceNotice}
         productForm={productForm}
         productFormOpen={productFormOpen}
@@ -184,6 +204,12 @@ export default function MaintenancePage(props) {
         onFileAssetCreateFieldChange={handleFileAssetCreateFieldChange}
         onFileUploadFieldChange={handleFileUploadFieldChange}
         onEditFile={handleEditFile}
+        onDownloadFile={handleDownloadFile}
+        onDownloadFileVersion={handleDownloadFileVersion}
+        onPreviewFile={handlePreviewFile}
+        onPreviewFileVersion={handlePreviewFileVersion}
+        canDownloadFile={canDownloadFile}
+        canPreviewFile={canPreviewFile}
         onFileFieldChange={updateFileField}
         onFormSceneChange={handleFormSceneChange}
         onFormWorkflowStageChange={handleFormWorkflowStageChange}
@@ -207,7 +233,9 @@ export default function MaintenancePage(props) {
           setProductFormOpen(true)
         }}
         onSetActiveAdminTab={setActiveAdminTab}
+        onSetCurrentFileVersion={handleSetCurrentFileVersion}
         onSetFileAssetPage={setFileAssetPage}
+        onToggleFileVersions={handleToggleFileVersions}
         onUploadFileAsset={handleUploadFileAsset}
         onSelectFileAsset={setSelectedFileAssetId}
         onUpdateField={updateField}

@@ -110,8 +110,45 @@ export function createRequestClient({
     return payload
   }
 
+  async function requestBlob(path, options = {}) {
+    const method = options.method ?? 'GET'
+    const headers = {
+      Accept: options.accept ?? '*/*',
+      ...authHeadersProvider(),
+      ...(options.headers ?? {}),
+    }
+
+    let response
+    try {
+      response = await fetchImpl(buildUrl(path, baseUrl), {
+        method,
+        headers,
+      })
+    } catch (error) {
+      throw new ApiNetworkError(undefined, {
+        details: error instanceof Error ? error.message : undefined,
+      })
+    }
+
+    const requestId = response.headers.get('x-request-id') ?? ''
+
+    if (!response.ok) {
+      const payload = await parsePayload(response)
+      throw toApiError(response, payload, readRequestId(response, payload) || requestId)
+    }
+
+    return {
+      blob: await response.blob(),
+      filename: parseContentDispositionFilename(response.headers.get('content-disposition')),
+      contentType: response.headers.get('content-type') ?? '',
+      contentLength: response.headers.get('content-length') ?? '',
+      requestId,
+    }
+  }
+
   return {
     request,
+    requestBlob,
     get(path, options) {
       return request(path, {
         ...options,
@@ -143,6 +180,12 @@ export function createRequestClient({
       return request(path, {
         ...options,
         method: 'DELETE',
+      })
+    },
+    download(path, options) {
+      return requestBlob(path, {
+        ...options,
+        method: 'GET',
       })
     },
   }
@@ -209,8 +252,28 @@ function toApiError(response, payload, requestId) {
   return new ApiRequestError(message, options)
 }
 
+function parseContentDispositionFilename(value) {
+  const header = String(value ?? '')
+  const encodedMatch = header.match(/filename\*=UTF-8''([^;]+)/i)
+
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1])
+    } catch {
+      return ''
+    }
+  }
+
+  const fallbackMatch = header.match(/filename="([^"]+)"/i)
+  return fallbackMatch?.[1] ?? ''
+}
+
 export const apiClient = {
   request,
+
+  requestBlob(path, options) {
+    return defaultRequestClient.requestBlob(path, options)
+  },
 
   get(path, options) {
     return request(path, {
@@ -248,6 +311,10 @@ export const apiClient = {
       ...options,
       method: 'DELETE',
     })
+  },
+
+  download(path, options) {
+    return defaultRequestClient.download(path, options)
   },
 
   getScenes() {

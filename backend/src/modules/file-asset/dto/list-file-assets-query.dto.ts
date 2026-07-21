@@ -1,7 +1,7 @@
-import { Type } from 'class-transformer'
 import { IsBoolean, IsIn, IsOptional, IsString, Length } from 'class-validator'
 import { PageQueryDto } from '../../../common/dto/page-query.dto'
 import { FILE_ASSET_STATUSES, FileAssetStatus } from './create-file-asset.dto'
+import { StrictBooleanQuery } from '../../../common/transformers/strict-boolean.transformer'
 
 export class ListFileAssetsQueryDto extends PageQueryDto {
   @IsOptional()
@@ -15,7 +15,7 @@ export class ListFileAssetsQueryDto extends PageQueryDto {
   status?: FileAssetStatus
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   isEnabled?: boolean
 

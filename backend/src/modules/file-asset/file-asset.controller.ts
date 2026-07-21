@@ -58,6 +58,40 @@ export class FileAssetController {
     this.pipeFileResponse(response, descriptor, 'PREVIEW', request.requestId)
   }
 
+  @Get(':id/versions/:versionId/download')
+  @RequirePermissions({ permissions: [PERMISSIONS.FILE_ASSET.READ] })
+  async downloadVersion(
+    @Param() params: FileAssetParamDto & { versionId: string },
+    @CurrentUser() currentUser: CurrentUserValue,
+    @Req() request: Request & RequestWithId,
+    @Res() response: Response,
+  ): Promise<void> {
+    const descriptor = await this.fileAssetAccessService.prepareVersionDownload(
+      params.id,
+      params.versionId,
+      currentUser,
+      request.requestId,
+    )
+    this.pipeFileResponse(response, descriptor, 'DOWNLOAD', request.requestId)
+  }
+
+  @Get(':id/versions/:versionId/preview')
+  @RequirePermissions({ permissions: [PERMISSIONS.FILE_ASSET.READ] })
+  async previewVersion(
+    @Param() params: FileAssetParamDto & { versionId: string },
+    @CurrentUser() currentUser: CurrentUserValue,
+    @Req() request: Request & RequestWithId,
+    @Res() response: Response,
+  ): Promise<void> {
+    const descriptor = await this.fileAssetAccessService.prepareVersionPreview(
+      params.id,
+      params.versionId,
+      currentUser,
+      request.requestId,
+    )
+    this.pipeFileResponse(response, descriptor, 'PREVIEW', request.requestId)
+  }
+
   @Post()
   @RequirePermissions({ permissions: [PERMISSIONS.FILE_ASSET.CREATE] })
   create(@Body() dto: CreateFileAssetDto): Promise<FileAsset> {

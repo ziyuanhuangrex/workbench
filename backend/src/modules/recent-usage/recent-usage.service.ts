@@ -35,6 +35,13 @@ export class RecentUsageService {
     return createPaginatedResponse(items, query.page, query.pageSize, total)
   }
 
+  async listForUser(userKey: string, query: ListRecentUsagesQueryDto): Promise<PaginatedResponse<RecentUsageRecord>> {
+    return this.list({
+      ...query,
+      userKey,
+    })
+  }
+
   async findById(id: string): Promise<RecentUsageRecord> {
     const recentUsage = await this.recentUsageRepository.findActiveRecordById(id)
 
@@ -45,7 +52,15 @@ export class RecentUsageService {
     return recentUsage
   }
 
-  async record(dto: RecordRecentUsageDto): Promise<RecentUsageRecord> {
+  async recordForUser(userKey: string, dto: RecordRecentUsageDto): Promise<RecentUsageRecord> {
+    const normalizedUserKey = userKey.trim()
+    return this.record({
+      ...dto,
+      userKey: normalizedUserKey,
+    })
+  }
+
+  async record(dto: RecordRecentUsageDto & { userKey: string }): Promise<RecentUsageRecord> {
     const userKey = dto.userKey.trim()
     const userKeyHash = this.hashUserKey(userKey)
 

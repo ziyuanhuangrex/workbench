@@ -198,3 +198,104 @@ test('runs upload session API flow through unified apiClient without fake storag
   assert.equal(calls[2].path, '/file-uploads/session-1/complete')
   assert.equal(completeResponse.data.fileAsset.id, 'asset-uploaded')
 })
+
+test('downloads and previews FileAsset through apiClient without exposing storageKey', async () => {
+  const calls = []
+  const repository = createFileAssetApiRepository({
+    client: {
+      download(path) {
+        calls.push(path)
+        return Promise.resolve({
+          blob: new Blob(['file-content'], { type: 'application/pdf' }),
+          filename: 'BCC产品介绍.pdf',
+          contentType: 'application/pdf',
+        })
+      },
+    },
+  })
+
+  const file = {
+    fileAssetId: 'asset-1',
+    objectKey: 'uploads/should-not-be-sent.pdf',
+    storageKey: 'uploads/should-not-be-sent.pdf',
+  }
+  const downloadResponse = await repository.downloadFileAsset(file)
+  const previewResponse = await repository.previewFileAsset(file)
+
+  assert.equal(downloadResponse.success, true)
+  assert.equal(previewResponse.success, true)
+  assert.deepEqual(calls, [
+    '/file-assets/asset-1/download',
+    '/file-assets/asset-1/preview',
+  ])
+  assert.equal(downloadResponse.data.filename, 'BCC产品介绍.pdf')
+})
+
+test('initializes upload for existing FileAsset version with targetFileAssetId and changeLog', async () => {
+  const calls = []
+  const repository = createFileAssetApiRepository({
+    client: {
+      post(path, body) {
+        calls.push({ path, body })
+        return Promise.resolve({ uploadSessionId: 'session-version', status: 'PENDING' })
+      },
+    },
+  })
+
+  const response = await repository.initiateFileUpload({
+    originalFilename: '方案-v2.txt',
+    mimeType: 'text/plain',
+    size: 12,
+    extension: 'txt',
+    targetFileAssetId: 'asset-1',
+    changeLog: '补充第二版内容',
+  })
+
+  assert.equal(response.success, true)
+  assert.equal(calls[0].path, '/file-uploads/initiate')
+  assert.equal(calls[0].body.targetFileAssetId, 'asset-1')
+  assert.equal(calls[0].body.changeLog, '补充第二版内容')
+})
+
+test('uses historical FileVersion preview/download endpoints instead of current version endpoints', async () => {
+  const calls = []
+  const repository = createFileAssetApiRepository({
+    client: {
+      download(path) {
+        calls.push(path)
+        return Promise.resolve({ blob: new Blob(['v1']), filename: '方案-v1.txt', contentType: 'text/plain' })
+      },
+    },
+  })
+
+  const file = { fileAssetId: 'asset-1', storageKey: 'must-not-leak' }
+  const version = { id: 'version-1', storageKey: 'must-not-leak-version' }
+
+  await repository.previewFileVersion(file, version)
+  await repository.downloadFileVersion(file, version)
+
+  assert.deepEqual(calls, [
+    '/file-assets/asset-1/versions/version-1/preview',
+    '/file-assets/asset-1/versions/version-1/download',
+  ])
+})
+
+test('sets historical FileVersion as current through file-version update endpoint', async () => {
+  const calls = []
+  const repository = createFileAssetApiRepository({
+    client: {
+      patch(path, body) {
+        calls.push({ path, body })
+        return Promise.resolve({ id: 'version-1', isCurrent: true, version: 2 })
+      },
+    },
+  })
+
+  const response = await repository.setCurrentFileVersion('version-1', 1)
+
+  assert.equal(response.success, true)
+  assert.deepEqual(calls[0], {
+    path: '/file-versions/version-1/current',
+    body: { version: 1 },
+  })
+})

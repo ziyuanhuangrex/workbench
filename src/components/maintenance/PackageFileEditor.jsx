@@ -5,8 +5,8 @@
  * Description : 渲染资料维护详情中的包内文件管理 Tab。
  * Responsibilities :
  *   - 展示当前知识包的包内文件列表。
- *   - 提供文件新增、替换新版本、移除和排序入口。
- *   - 渲染本地多文件选择控件和文件草稿表单。
+ *   - 提供元数据维护、真实上传新文件、上传新版本、移除和排序入口。
+ *   - 在 API/localStorage 模式下展示不同能力边界，避免将本地选择误认为服务器上传。
  *
  * Dependencies :
  *   - fileUtils
@@ -25,6 +25,7 @@ import FileUploadModal from './FileUploadModal.jsx'
 export default function PackageFileEditor({
   isPackageSaved,
   editingPackage,
+  expandedVersionFileId,
   selectedPackage,
   selectedPackageId,
   editingFileId,
@@ -35,6 +36,8 @@ export default function PackageFileEditor({
   fileAssetResult,
   fileAssetSearch,
   fileAssetSelectorOpen,
+  fileAssetBindingError,
+  pendingFileAssetToBind,
   fileAssetCreateDraft,
   fileAssetCreateError,
   fileAssetCreateLoading,
@@ -43,6 +46,9 @@ export default function PackageFileEditor({
   fileUploadError,
   fileUploadOpen,
   fileUploadStage,
+  fileVersionError,
+  fileVersionLoadingAssetId,
+  fileVersionsByAsset,
   onBackToBasic,
   onNewFileDraft,
   onAddFile,
@@ -56,6 +62,10 @@ export default function PackageFileEditor({
   onFileUploadFieldChange,
   onMoveFile,
   onEditFile,
+  onDownloadFile,
+  onDownloadFileVersion,
+  onPreviewFile,
+  onPreviewFileVersion,
   onRemoveFile,
   onFileFieldChange,
   onLocalFileSelect,
@@ -63,10 +73,16 @@ export default function PackageFileEditor({
   onOpenFileAssetCreate,
   onOpenFileUpload,
   onSetFileAssetPage,
+  onSetCurrentFileVersion,
   onSelectFileAsset,
+  onToggleFileVersions,
   onUploadFileAsset,
+  canDownloadFile,
+  canPreviewFile,
   selectedFileAssetId,
 }) {
+  const isApiMode = appConfig.dataSource === 'api'
+
   if (!isPackageSaved) {
     return (
       <section className="maintenanceTabPanel packageFileEditor">
@@ -87,7 +103,7 @@ export default function PackageFileEditor({
           <h2>{editingPackage.name || selectedPackage?.name} · 包内文件</h2>
         </div>
         <div className="filePanelActions">
-          {appConfig.dataSource === 'api' && !editingFileId ? (
+          {isApiMode && !editingFileId ? (
             <>
               <button type="button" onClick={onOpenFileUpload}>上传新文件</button>
               <button type="button" onClick={onOpenFileAssetSelector}>添加已有文件</button>
@@ -96,54 +112,129 @@ export default function PackageFileEditor({
             <>
               <button type="button" onClick={onNewFileDraft}>新建文件草稿</button>
               <button type="button" onClick={onAddFile}>
-                {editingFileId ? '保存关系信息' : '新增包内文件'}
+                {editingFileId ? '保存关系信息' : isApiMode ? '新增元数据关系' : '新增包内文件'}
               </button>
             </>
           )}
         </div>
       </div>
 
+      <div className="fileModeNotice" role="note">
+        {isApiMode
+          ? '当前为 API 模式：请使用“上传新文件”进行真实服务器上传；“新增元数据关系/添加已有文件”只维护 FileAsset 与知识包关系。'
+          : '当前为 localStorage 模式：“新增包内文件/选择文件”仅记录元数据或外部链接，不会上传到服务器，也不会生成真实 FileVersion。若需 Stage 38 版本管理，请设置 VITE_DATA_SOURCE=api 后重启前端。'}
+      </div>
+
       <div className="packageFileRows">
-        {editingPackage.documents.map((document, index) => (
-          <div key={document.id} className="packageFileRow">
-            <div>
-              <span>{document.title ?? document.name}</span>
-              <small>
-                {document.format || '未填写格式'} / {formatDisplayFileSize(document)} / {getFileSourceLabel(document.url, document.fileSource)}
-              </small>
-              <small>{formatDisplayDate(document.lastModified ?? document.updatedAt)} / {document.status}</small>
-              <small className="fileUrlText">{document.url || '未配置 URL'}</small>
-              {document.description && <small className="fileUrlText">描述：{document.description}</small>}
-              {document.tags?.length > 0 && (
-                <div className="adminProductBadges fileTagLine">
-                  {document.tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
+        {editingPackage.documents.map((document, index) => {
+          const fileAssetId = document.fileAssetId ?? document.id
+          const isExpanded = expandedVersionFileId === fileAssetId
+          const versions = fileVersionsByAsset?.[fileAssetId] ?? []
+
+          return (
+            <div key={document.id} className="packageFileRowStack">
+              <div className="packageFileRow">
+                <div>
+                  <span>{document.title ?? document.name}</span>
+                  <small>
+                    {document.format || '未填写格式'} / {formatDisplayFileSize(document)} / {getFileSourceLabel(document.url, document.fileSource)}
+                  </small>
+                  <small>{formatDisplayDate(document.lastModified ?? document.updatedAt)} / {document.status}</small>
+                  <small className="fileUrlText">{document.url || '未配置 URL'}</small>
+                  {document.description && <small className="fileUrlText">描述：{document.description}</small>}
+                  {document.tags?.length > 0 && (
+                    <div className="adminProductBadges fileTagLine">
+                      {document.tags.map((tag) => (
+                        <span key={tag}>{tag}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="packageFileActions">
+                  <button
+                    type="button"
+                    onClick={() => onMoveFile(document.id, -1)}
+                    disabled={index === 0}
+                  >
+                    上移
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onMoveFile(document.id, 1)}
+                    disabled={index === editingPackage.documents.length - 1}
+                  >
+                    下移
+                  </button>
+                  {canPreviewFile?.(document) && (
+                    <button type="button" onClick={() => onPreviewFile(document)}>预览</button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onDownloadFile(document)}
+                    disabled={!canDownloadFile?.(document)}
+                    title={canDownloadFile?.(document) ? '下载文件' : '文件内容尚未上传到服务器'}
+                  >
+                    下载
+                  </button>
+                  {isApiMode && (
+                    <>
+                      <button type="button" onClick={() => onOpenFileUpload(document)}>
+                        {document.storageStatus === 'metadata-only' || !document.currentVersion ? '上传首个真实版本' : '上传新版本'}
+                      </button>
+                      <button type="button" onClick={() => onToggleFileVersions(document)}>
+                        {isExpanded ? '收起版本' : '版本'}
+                      </button>
+                    </>
+                  )}
+                  <button type="button" onClick={() => onEditFile(document)}>编辑</button>
+                  <button type="button" onClick={() => onRemoveFile(document.id)}>移除</button>
+                </div>
+              </div>
+
+              {isExpanded && (
+                <div className="fileVersionPanel">
+                  <div className="fileVersionPanelHeader">
+                    <strong>文件版本</strong>
+                    {fileVersionLoadingAssetId === fileAssetId && <span>加载中...</span>}
+                    {fileVersionError && <span className="formError">{fileVersionError}</span>}
+                  </div>
+                  {versions.length > 0 ? (
+                    <div className="fileVersionList">
+                      {versions.map((version) => (
+                        <div key={version.id} className={`fileVersionItem ${version.isCurrent ? 'active' : ''}`}>
+                          <div>
+                            <strong>v{version.versionNumber}</strong>
+                            <span>{version.originalFilename || document.originalFilename || document.name}</span>
+                            <small>
+                              {version.extension || 'file'} / {formatDisplayFileSize(version)} / {formatDisplayDate(version.createdAt)}
+                              {version.isCurrent ? ' / 当前版本' : ''}
+                            </small>
+                            {version.changeLog && <small className="fileUrlText">变更说明：{version.changeLog}</small>}
+                          </div>
+                          <div className="packageFileActions">
+                            {canPreviewFile?.({ ...document, ...version }) && (
+                              <button type="button" onClick={() => onPreviewFileVersion(document, version)}>预览</button>
+                            )}
+                            <button type="button" onClick={() => onDownloadFileVersion(document, version)}>下载</button>
+                            {!version.isCurrent && (
+                              <button type="button" onClick={() => onSetCurrentFileVersion(document, version)}>设为当前</button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="productEmpty">暂无历史版本。</div>
+                  )}
                 </div>
               )}
             </div>
-            <div className="packageFileActions">
-              <button
-                type="button"
-                onClick={() => onMoveFile(document.id, -1)}
-                disabled={index === 0}
-              >
-                上移
-              </button>
-              <button
-                type="button"
-                onClick={() => onMoveFile(document.id, 1)}
-                disabled={index === editingPackage.documents.length - 1}
-              >
-                下移
-              </button>
-              <button type="button" onClick={() => onEditFile(document)}>编辑</button>
-              <button type="button" onClick={() => onRemoveFile(document.id)}>移除</button>
-            </div>
-          </div>
-        ))}
+          )
+        })}
         {editingPackage.documents.length === 0 && (
-          <div className="productEmpty">当前知识包暂无文件，可先选择本地文件或填写下方文件信息后新增。</div>
+          <div className="productEmpty">
+            {isApiMode ? '当前知识包暂无文件，可点击“上传新文件”上传真实文件，或点击“添加已有文件”绑定已有 FileAsset。' : '当前知识包暂无文件；localStorage 模式只能新增元数据/外部链接，不能进行真实上传。'}
+          </div>
         )}
       </div>
 
@@ -151,7 +242,7 @@ export default function PackageFileEditor({
         <div className="sectionTitle compactTitle">
           <div>
             <p className="eyebrow">文件信息</p>
-            <h2>{editingFileId ? '替换为新版本' : '新增包内文件'}</h2>
+            <h2>{editingFileId ? '编辑包内文件关系' : isApiMode ? '新增元数据关系' : '新增包内文件元数据'}</h2>
           </div>
           <span>{editingFileId ? '正在编辑' : `绑定到 ${selectedPackageId}`}</span>
         </div>
@@ -162,8 +253,8 @@ export default function PackageFileEditor({
             <input
               value={fileDraft.fileAssetId}
               onChange={(event) => onFileFieldChange('fileAssetId', event.target.value)}
-              placeholder={appConfig.dataSource === 'api' ? '通过“添加已有文件”自动选择' : '本地模式自动生成或手动填写'}
-              readOnly={appConfig.dataSource === 'api'}
+              placeholder={isApiMode ? '通过“添加已有文件”自动选择；真实上传请点击顶部“上传新文件”' : '本地模式自动生成或手动填写'}
+              readOnly={isApiMode}
             />
           </label>
           <label>
@@ -260,9 +351,9 @@ export default function PackageFileEditor({
           </label>
           <label>
             选择资料
-            {appConfig.dataSource === 'api' ? (
+            {isApiMode ? (
               <div className="localFilePicker">
-                <span>API 模式暂不上传文件，请使用“添加已有文件”选择文件资产</span>
+                <span>真实文件上传请使用顶部“上传新文件”，或在文件卡片点击“上传新版本/上传首个真实版本”。此表单只维护元数据关系。</span>
               </div>
             ) : appConfig.enableUpload ? (
               <div className="localFilePicker">
@@ -277,7 +368,7 @@ export default function PackageFileEditor({
                     }}
                   />
                 </label>
-                <span>{fileDraft.title || '可一次选择多个本地文件'}</span>
+                <span>{fileDraft.title || '仅提取本地文件名、大小、格式等元数据，不会上传到服务器'}</span>
               </div>
             ) : (
               <div className="localFilePicker">
@@ -293,6 +384,8 @@ export default function PackageFileEditor({
         result={fileAssetResult}
         loading={fileAssetLoading}
         error={fileAssetError}
+        bindingError={fileAssetBindingError}
+        pendingAsset={pendingFileAssetToBind}
         search={fileAssetSearch}
         page={fileAssetPage}
         linkedFileAssetIds={new Set(editingPackage.documents.map((document) => document.fileAssetId).filter(Boolean))}

@@ -5,7 +5,47 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { ProductRepository } from '../src/modules/product/product.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type ProductOrderField = 'code' | 'name' | 'category' | 'sortOrder' | 'createdAt' | 'updatedAt'
 
@@ -147,6 +187,10 @@ describe('Product API e2e', () => {
     })
       .overrideProvider(ProductRepository)
       .useClass(InMemoryProductRepository)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -159,7 +203,7 @@ describe('Product API e2e', () => {
   })
 
   it('creates, searches, reads, updates and soft deletes a product', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/products')
       .send({
         code: 'qianfan',
@@ -178,7 +222,7 @@ describe('Product API e2e', () => {
 
     const id = createResponse.body.data.id as string
 
-    const listResponse = await request(app.getHttpServer())
+    const listResponse = await authenticatedRequest(app)
       .get('/api/v1/products?page=1&pageSize=20&keyword=千帆&category=AI&sortBy=category&sortOrder=asc')
       .expect(200)
 
@@ -186,11 +230,11 @@ describe('Product API e2e', () => {
     expect(listResponse.body.data.items).toHaveLength(1)
     expect(listResponse.body.data.pagination.total).toBe(1)
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/products/${id}`).expect(200)
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/products/${id}`).expect(200)
 
     expect(detailResponse.body.data.code).toBe('qianfan')
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/products/${id}`)
       .send({
         category: '大模型',
@@ -203,7 +247,7 @@ describe('Product API e2e', () => {
     expect(updateResponse.body.data.category).toBe('大模型')
     expect(updateResponse.body.data.version).toBe(2)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/products/${id}`)
       .send({
         name: '千帆旧版本更新',
@@ -211,13 +255,13 @@ describe('Product API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/products/${id}?version=2`).expect(204)
+    await authenticatedRequest(app).delete(`/api/v1/products/${id}?version=2`).expect(204)
 
-    await request(app.getHttpServer()).get(`/api/v1/products/${id}`).expect(404)
+    await authenticatedRequest(app).get(`/api/v1/products/${id}`).expect(404)
   })
 
   it('validates create payloads with the global validation pipeline', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/products')
       .send({
         code: '产品编码',
@@ -231,7 +275,7 @@ describe('Product API e2e', () => {
   })
 
   it('rejects missing category and empty category', async () => {
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/products')
       .send({
         code: 'missing-category',
@@ -239,7 +283,7 @@ describe('Product API e2e', () => {
       })
       .expect(400)
 
-    const emptyCategoryResponse = await request(app.getHttpServer())
+    const emptyCategoryResponse = await authenticatedRequest(app)
       .post('/api/v1/products')
       .send({
         code: 'empty-category',
@@ -252,7 +296,7 @@ describe('Product API e2e', () => {
   })
 
   it('rejects code updates through the global whitelist validation', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/products')
       .send({
         code: 'code-update-check',
@@ -261,7 +305,7 @@ describe('Product API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/products/${createResponse.body.data.id}`)
       .send({
         code: 'new-code',
@@ -271,7 +315,7 @@ describe('Product API e2e', () => {
   })
 
   it('distinguishes not found and version conflict for update and delete', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/products')
       .send({
         code: 'conflict-check',
@@ -282,7 +326,7 @@ describe('Product API e2e', () => {
 
     const id = createResponse.body.data.id as string
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put('/api/v1/products/73f945ad-8356-42f3-80e3-064e0c90db2f')
       .send({
         name: '不存在产品',
@@ -290,7 +334,7 @@ describe('Product API e2e', () => {
       })
       .expect(404)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/products/${id}`)
       .send({
         name: '错误版本',
@@ -298,10 +342,10 @@ describe('Product API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .delete('/api/v1/products/73f945ad-8356-42f3-80e3-064e0c90db2f?version=1')
       .expect(404)
 
-    await request(app.getHttpServer()).delete(`/api/v1/products/${id}?version=99`).expect(409)
+    await authenticatedRequest(app).delete(`/api/v1/products/${id}?version=99`).expect(409)
   })
 })

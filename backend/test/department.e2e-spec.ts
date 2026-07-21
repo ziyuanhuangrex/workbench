@@ -5,8 +5,48 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { DatabaseService } from '../src/infrastructure/database/database.service'
 import { DepartmentRepository } from '../src/modules/department/department.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type DepartmentOrderField = 'code' | 'name' | 'level' | 'sortOrder' | 'createdAt' | 'updatedAt'
 
@@ -254,6 +294,10 @@ describe('Department API e2e', () => {
         runInTransaction: async (operation: (transactionClient: object) => Promise<unknown>) => operation({ transaction: true }),
         checkHealth: async () => ({ status: 'skipped', message: 'e2e in-memory database' }),
       })
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -266,7 +310,7 @@ describe('Department API e2e', () => {
   })
 
   it('creates root and child departments, lists, reads, updates, moves and soft deletes', async () => {
-    const rootResponse = await request(app.getHttpServer())
+    const rootResponse = await authenticatedRequest(app)
       .post('/api/v1/departments')
       .set('x-request-id', 'stage-17-department-request')
       .send({
@@ -283,7 +327,7 @@ describe('Department API e2e', () => {
 
     const rootId = rootResponse.body.data.id as string
 
-    const childResponse = await request(app.getHttpServer())
+    const childResponse = await authenticatedRequest(app)
       .post('/api/v1/departments')
       .send({
         code: 'rd-platform',
@@ -298,23 +342,23 @@ describe('Department API e2e', () => {
 
     const childId = childResponse.body.data.id as string
 
-    const listResponse = await request(app.getHttpServer())
+    const listResponse = await authenticatedRequest(app)
       .get(`/api/v1/departments?page=1&pageSize=20&keyword=平台&parentId=${rootId}&level=2&sortBy=name&sortOrder=asc`)
       .expect(200)
 
     expect(listResponse.body.data.items).toHaveLength(1)
     expect(listResponse.body.data.pagination.total).toBe(1)
 
-    const treeResponse = await request(app.getHttpServer()).get('/api/v1/departments/tree').expect(200)
+    const treeResponse = await authenticatedRequest(app).get('/api/v1/departments/tree').expect(200)
 
     expect(treeResponse.body.data).toHaveLength(1)
     expect(treeResponse.body.data[0].children).toHaveLength(1)
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/departments/${childId}`).expect(200)
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/departments/${childId}`).expect(200)
 
     expect(detailResponse.body.data.code).toBe('rd-platform')
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/departments/${childId}`)
       .send({
         name: '平台研发组',
@@ -325,7 +369,7 @@ describe('Department API e2e', () => {
     expect(updateResponse.body.data.name).toBe('平台研发组')
     expect(updateResponse.body.data.version).toBe(2)
 
-    const moveResponse = await request(app.getHttpServer())
+    const moveResponse = await authenticatedRequest(app)
       .patch(`/api/v1/departments/${childId}/move`)
       .send({
         parentId: null,
@@ -337,12 +381,12 @@ describe('Department API e2e', () => {
     expect(moveResponse.body.data.level).toBe(1)
     expect(moveResponse.body.data.version).toBe(3)
 
-    await request(app.getHttpServer()).delete(`/api/v1/departments/${childId}?version=3`).expect(204)
-    await request(app.getHttpServer()).get(`/api/v1/departments/${childId}`).expect(404)
+    await authenticatedRequest(app).delete(`/api/v1/departments/${childId}?version=3`).expect(204)
+    await authenticatedRequest(app).get(`/api/v1/departments/${childId}`).expect(404)
   })
 
   it('rejects conflicts, missing parents, cycles, child delete and optimistic lock conflicts', async () => {
-    const rootResponse = await request(app.getHttpServer())
+    const rootResponse = await authenticatedRequest(app)
       .post('/api/v1/departments')
       .send({
         code: 'sales',
@@ -351,7 +395,7 @@ describe('Department API e2e', () => {
       .expect(201)
     const rootId = rootResponse.body.data.id as string
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/departments')
       .send({
         code: 'sales',
@@ -359,7 +403,7 @@ describe('Department API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/departments')
       .send({
         code: 'missing-parent',
@@ -368,7 +412,7 @@ describe('Department API e2e', () => {
       })
       .expect(404)
 
-    const childResponse = await request(app.getHttpServer())
+    const childResponse = await authenticatedRequest(app)
       .post('/api/v1/departments')
       .send({
         code: 'sales-east',
@@ -378,7 +422,7 @@ describe('Department API e2e', () => {
       .expect(201)
     const childId = childResponse.body.data.id as string
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .patch(`/api/v1/departments/${rootId}/move`)
       .send({
         parentId: childId,
@@ -386,9 +430,9 @@ describe('Department API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer()).delete(`/api/v1/departments/${rootId}?version=1`).expect(409)
+    await authenticatedRequest(app).delete(`/api/v1/departments/${rootId}?version=1`).expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/departments/${childId}`)
       .send({
         name: '错误版本',
@@ -398,9 +442,9 @@ describe('Department API e2e', () => {
   })
 
   it('validates invalid uuid, payloads and rejects code or parent updates', async () => {
-    await request(app.getHttpServer()).get('/api/v1/departments/not-a-uuid').expect(400)
+    await authenticatedRequest(app).get('/api/v1/departments/not-a-uuid').expect(400)
 
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/departments')
       .send({
         code: 'invalid code',
@@ -412,7 +456,7 @@ describe('Department API e2e', () => {
     expect(createResponse.body.code).toBe('VALIDATION_ERROR')
     expect(createResponse.body.stack).toBeUndefined()
 
-    const rootResponse = await request(app.getHttpServer())
+    const rootResponse = await authenticatedRequest(app)
       .post('/api/v1/departments')
       .send({
         code: 'ops',
@@ -420,7 +464,7 @@ describe('Department API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/departments/${rootResponse.body.data.id}`)
       .send({
         code: 'new-code',
@@ -428,7 +472,7 @@ describe('Department API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/departments/${rootResponse.body.data.id}`)
       .send({
         parentId: null,
@@ -441,7 +485,7 @@ describe('Department API e2e', () => {
     let parentId: string | undefined
 
     for (let index = 1; index <= 10; index += 1) {
-      const response = await request(app.getHttpServer())
+      const response = await authenticatedRequest(app)
         .post('/api/v1/departments')
         .send({
           code: `depth-${index}`,
@@ -453,7 +497,7 @@ describe('Department API e2e', () => {
       parentId = response.body.data.id as string
     }
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/departments')
       .send({
         code: 'depth-11',

@@ -3,6 +3,41 @@ import { Test } from '@nestjs/testing'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { DatabaseService } from '../src/infrastructure/database/database.service'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+class FakeDatabaseService {
+  async onModuleInit(): Promise<void> {}
+
+  async onModuleDestroy(): Promise<void> {}
+}
 
 @Controller('test-errors')
 class TestErrorController {
@@ -19,7 +54,14 @@ describe('API foundation e2e', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [TestErrorController],
-    }).compile()
+    })
+      .overrideProvider(DatabaseService)
+      .useClass(FakeDatabaseService)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
+      .compile()
 
     app = moduleRef.createNestApplication()
     configureApp(app)
@@ -94,12 +136,20 @@ describe('API foundation e2e', () => {
   })
 
   it('does not leak unknown exception details', async () => {
-    const response = await request(app.getHttpServer()).get('/api/v1/test-errors/unknown').expect(500)
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/test-errors/unknown')
+      .set('x-dev-user', AUTHENTICATED_TEST_USER)
+      .set('x-request-id', 'unknown-error-request')
+      .expect(500)
 
     expect(response.body.success).toBe(false)
     expect(response.body.code).toBe('INTERNAL_ERROR')
     expect(response.body.message).toBe('Internal server error')
+    expect(response.body.requestId).toBe('unknown-error-request')
+    expect(response.headers['x-request-id']).toBe('unknown-error-request')
     expect(JSON.stringify(response.body)).not.toContain('secret internal failure')
+    expect(JSON.stringify(response.body)).not.toContain('/Users/')
+    expect(JSON.stringify(response.body)).not.toContain('health.e2e-spec.ts')
     expect(response.body.stack).toBeUndefined()
   })
 })

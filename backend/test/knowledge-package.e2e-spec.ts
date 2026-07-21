@@ -5,7 +5,51 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
-import { KnowledgePackageRepository } from '../src/modules/knowledge-package/knowledge-package.repository'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
+import { DatabaseService } from '../src/infrastructure/database/database.service'
+import {
+  KnowledgePackageDetailRecord,
+  KnowledgePackageRepository,
+} from '../src/modules/knowledge-package/knowledge-package.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type KnowledgePackageOrderField = 'code' | 'name' | 'status' | 'sortOrder' | 'createdAt' | 'updatedAt'
 
@@ -32,6 +76,12 @@ function readConnectId(value: unknown): string | undefined {
   return typeof id === 'string' ? id : undefined
 }
 
+class FakeDatabaseService {
+  async onModuleInit(): Promise<void> {}
+
+  async onModuleDestroy(): Promise<void> {}
+}
+
 class InMemoryKnowledgePackageRepository {
   private readonly items: KnowledgePackage[] = []
 
@@ -51,10 +101,40 @@ class InMemoryKnowledgePackageRepository {
     return this.filterItems(params.where)
       .sort((left, right) => this.compareValues(left[sortBy], right[sortBy]) * multiplier)
       .slice(params.skip, params.skip + params.take)
+      .map((item) => this.cloneKnowledgePackage(item))
   }
 
   async findActiveById(id: string): Promise<KnowledgePackage | null> {
-    return this.activeItems().find((item) => item.id === id) ?? null
+    const item = this.activeItems().find((candidate) => candidate.id === id)
+
+    return item ? this.cloneKnowledgePackage(item) : null
+  }
+
+  async findActiveDetailById(id: string): Promise<KnowledgePackageDetailRecord | null> {
+    const item = this.activeItems().find((candidate) => candidate.id === id)
+
+    if (!item) {
+      return null
+    }
+
+    return {
+      id: item.id,
+      code: item.code,
+      name: item.name,
+      description: item.description,
+      owner: item.owner,
+      status: item.status,
+      sortOrder: item.sortOrder,
+      isEnabled: item.isEnabled,
+      createdAt: new Date(item.createdAt),
+      updatedAt: new Date(item.updatedAt),
+      version: item.version,
+      businessScene: this.createBusinessSceneSummary(item.businessSceneId),
+      businessStage: this.createBusinessStageSummary(item.businessStageId),
+      product: this.createProductSummary(item.productId),
+      materialType: this.createMaterialTypeSummary(item.materialTypeId),
+      packageFiles: [],
+    }
   }
 
   async findByCode(code: string): Promise<KnowledgePackage | null> {
@@ -100,7 +180,7 @@ class InMemoryKnowledgePackageRepository {
 
     this.items.push(item)
 
-    return item
+    return this.cloneKnowledgePackage(item)
   }
 
   async updateWithVersion(id: string, version: number, data: Prisma.KnowledgePackageUpdateInput): Promise<number> {
@@ -182,6 +262,15 @@ class InMemoryKnowledgePackageRepository {
     return this.items.filter((item) => item.deletedAt === null)
   }
 
+  private cloneKnowledgePackage(item: KnowledgePackage): KnowledgePackage {
+    return {
+      ...item,
+      createdAt: new Date(item.createdAt),
+      updatedAt: new Date(item.updatedAt),
+      deletedAt: item.deletedAt ? new Date(item.deletedAt) : null,
+    }
+  }
+
   private compareValues(left: string | number | boolean | Date | null, right: string | number | boolean | Date | null): number {
     if (left instanceof Date && right instanceof Date) {
       return left.getTime() - right.getTime()
@@ -209,6 +298,33 @@ class InMemoryKnowledgePackageRepository {
     } as Product
   }
 
+  private createBusinessSceneSummary(id: string) {
+    return this.createSummary(id, 'scene')
+  }
+
+  private createBusinessStageSummary(id: string) {
+    return this.createSummary(id, 'stage')
+  }
+
+  private createMaterialTypeSummary(id: string) {
+    return this.createSummary(id, 'material-type')
+  }
+
+  private createProductSummary(id: string) {
+    return {
+      ...this.createSummary(id, 'product'),
+      category: 'AI',
+    }
+  }
+
+  private createSummary(id: string, code: string) {
+    return {
+      id,
+      code,
+      name: code,
+    }
+  }
+
   private createDictionary(id: string, code: string) {
     return {
       id,
@@ -234,6 +350,12 @@ describe('KnowledgePackage API e2e', () => {
     })
       .overrideProvider(KnowledgePackageRepository)
       .useClass(InMemoryKnowledgePackageRepository)
+      .overrideProvider(DatabaseService)
+      .useClass(FakeDatabaseService)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -246,7 +368,7 @@ describe('KnowledgePackage API e2e', () => {
   })
 
   it('creates, filters, reads, updates and soft deletes a knowledge package', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/knowledge-packages')
       .send({
         code: 'qianfan-solution-package',
@@ -266,7 +388,7 @@ describe('KnowledgePackage API e2e', () => {
 
     const id = createResponse.body.data.id as string
 
-    const listResponse = await request(app.getHttpServer())
+    const listResponse = await authenticatedRequest(app)
       .get(
         `/api/v1/knowledge-packages?page=1&pageSize=20&keyword=千帆&status=DRAFT&businessSceneId=${relationIds.businessSceneId}&businessStageId=${relationIds.businessStageId}&productId=${relationIds.productId}&materialTypeId=${relationIds.materialTypeId}&isEnabled=true&sortBy=sortOrder&sortOrder=asc`,
       )
@@ -276,11 +398,24 @@ describe('KnowledgePackage API e2e', () => {
     expect(listResponse.body.data.items).toHaveLength(1)
     expect(listResponse.body.data.pagination.total).toBe(1)
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/knowledge-packages/${id}`).expect(200)
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/knowledge-packages/${id}`).expect(200)
 
     expect(detailResponse.body.data.code).toBe('qianfan-solution-package')
+    expect(detailResponse.body.data.businessScene).toMatchObject({
+      id: relationIds.businessSceneId,
+      code: 'scene',
+      name: 'scene',
+    })
+    expect(detailResponse.body.data.product).toMatchObject({
+      id: relationIds.productId,
+      code: 'product',
+      name: 'product',
+      category: 'AI',
+    })
+    expect(detailResponse.body.data.files).toEqual([])
+    expect(detailResponse.body.data.fileCount).toBe(0)
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/knowledge-packages/${id}`)
       .send({
         status: 'ACTIVE',
@@ -292,7 +427,7 @@ describe('KnowledgePackage API e2e', () => {
     expect(updateResponse.body.data.version).toBe(2)
     expect(updateResponse.body.data.code).toBe('qianfan-solution-package')
 
-    const codeUpdateResponse = await request(app.getHttpServer())
+    const codeUpdateResponse = await authenticatedRequest(app)
       .put(`/api/v1/knowledge-packages/${id}`)
       .send({
         code: 'new-package-code',
@@ -304,13 +439,13 @@ describe('KnowledgePackage API e2e', () => {
     expect(codeUpdateResponse.body.success).toBe(false)
     expect(codeUpdateResponse.body.code).toBe('VALIDATION_ERROR')
 
-    const afterRejectedCodeUpdate = await request(app.getHttpServer()).get(`/api/v1/knowledge-packages/${id}`).expect(200)
+    const afterRejectedCodeUpdate = await authenticatedRequest(app).get(`/api/v1/knowledge-packages/${id}`).expect(200)
 
     expect(afterRejectedCodeUpdate.body.data.code).toBe('qianfan-solution-package')
     expect(afterRejectedCodeUpdate.body.data.name).toBe('千帆方案知识包')
     expect(afterRejectedCodeUpdate.body.data.version).toBe(2)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/knowledge-packages/${id}`)
       .send({
         status: 'ARCHIVED',
@@ -318,17 +453,17 @@ describe('KnowledgePackage API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/knowledge-packages/${id}?version=1`).expect(409)
+    await authenticatedRequest(app).delete(`/api/v1/knowledge-packages/${id}?version=1`).expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/knowledge-packages/${id}?version=2`).expect(204)
+    await authenticatedRequest(app).delete(`/api/v1/knowledge-packages/${id}?version=2`).expect(204)
 
-    await request(app.getHttpServer()).get(`/api/v1/knowledge-packages/${id}`).expect(404)
+    await authenticatedRequest(app).get(`/api/v1/knowledge-packages/${id}`).expect(404)
 
-    await request(app.getHttpServer()).delete(`/api/v1/knowledge-packages/${id}?version=2`).expect(404)
+    await authenticatedRequest(app).delete(`/api/v1/knowledge-packages/${id}?version=2`).expect(404)
   })
 
   it('returns not found when relation does not exist', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/knowledge-packages')
       .send({
         code: 'missing-relation-package',
@@ -347,7 +482,7 @@ describe('KnowledgePackage API e2e', () => {
   })
 
   it('validates create payloads with the global validation pipeline', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/knowledge-packages')
       .send({
         code: '知识包编码',

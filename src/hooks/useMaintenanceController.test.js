@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { reloadKnowledgePackageDetail } from './maintenanceReloadUtils.js'
+
+test('useMaintenanceController keeps new uploads pending until explicit PackageFile binding', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+
+  assert.match(source, /pendingFileAssetToBind/)
+  assert.match(source, /setFileAssetSelectorOpen\(true\)/)
+  assert.match(source, /setSelectedFileAssetId\(uploadedAsset\.id\)/)
+  assert.match(source, /请在“添加已有文件”选择器中确认后绑定到当前知识包/)
+  assert.match(source, /documentService\.addFilesToKnowledgePack\(selectedPackageId, \[createPackageFileDraftFromAsset\(selectedAsset\)\]\)/)
+  assert.match(source, /setFileAssetBindingError\(errorMessage\)/)
+  assert.match(source, /setPendingFileAssetToBind\(selectedAsset\)/)
+  assert.doesNotMatch(source, /文件上传完成，并已加入当前知识包/)
+})
+
+test('useMaintenanceController still uploads a new version without opening PackageFile binding flow', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+
+  assert.match(source, /const isNewVersionUpload = Boolean\(fileUploadDraft\.targetFileAssetId\)/)
+  assert.match(source, /新版本已上传并设为当前版本/)
+  assert.match(source, /await loadFileVersions\(uploadedAsset\)/)
+})
+
+test('useMaintenanceController reloads selected package from direct detail service contract', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+  const snippet = source.match(/async function reloadSelectedPackage\(notice\) \{[\s\S]*?\n  \}/)?.[0] ?? ''
+
+  assert.match(snippet, /return reloadKnowledgePackageDetail\(/)
+  assert.match(snippet, /getKnowledgePackageDetail: knowledgePackageDetailService\.getKnowledgePackageDetail/)
+  assert.match(snippet, /showMessage/)
+  assert.doesNotMatch(snippet, /response\.success/)
+  assert.doesNotMatch(snippet, /response\.error/)
+})
+
+test('reloadKnowledgePackageDetail hydrates direct detail object and updates editing package', async () => {
+  const detail = {
+    id: 'pkg-1',
+    code: 'PKG-1',
+    name: '知识包',
+    owner: '解决方案组',
+    status: 'PUBLISHED',
+    isEnabled: true,
+    businessSceneId: 'scene-1',
+    productId: 'product-1',
+    businessStageId: 'stage-1',
+    materialTypeId: 'material-1',
+    packageFiles: [],
+  }
+  const updates = []
+  let editingPackage = null
+  let notice = ''
+
+  const result = await reloadKnowledgePackageDetail({
+    selectedPackageId: 'pkg-1',
+    scenes: [{ id: 'scene-1', name: '场景' }],
+    ipsItems: [{ id: 'ips-1', name: 'IPS' }],
+    products: [{ id: 'product-1', name: '产品' }],
+    workflowStages: [{ id: 'stage-1', name: '阶段' }],
+    workflowTasks: [],
+    getKnowledgePackageDetail: async (id) => {
+      assert.equal(id, 'pkg-1')
+      return detail
+    },
+    onPackagesChange: (updater) => updates.push(updater([{ id: 'pkg-1', name: '旧知识包' }])),
+    setEditingPackage: (value) => { editingPackage = value },
+    setMaintenanceNotice: (value) => { notice = value },
+    showMessage: async () => { throw new Error('showMessage should not be called') },
+    notice: '当前文件版本已更新。',
+  })
+
+  assert.equal(result.id, 'pkg-1')
+  assert.equal(updates[0][0].name, '知识包')
+  assert.equal(editingPackage.name, '知识包')
+  assert.equal(notice, '当前文件版本已更新。')
+})
+
+test('reloadKnowledgePackageDetail reports refresh failures without response envelope assumptions', async () => {
+  let message = ''
+  const result = await reloadKnowledgePackageDetail({
+    selectedPackageId: 'pkg-1',
+    scenes: [],
+    ipsItems: [],
+    products: [],
+    workflowStages: [],
+    workflowTasks: [],
+    getKnowledgePackageDetail: async () => { throw new Error('detail unavailable') },
+    onPackagesChange: () => { throw new Error('onPackagesChange should not be called') },
+    setEditingPackage: () => { throw new Error('setEditingPackage should not be called') },
+    setMaintenanceNotice: () => { throw new Error('setMaintenanceNotice should not be called') },
+    showMessage: async (value) => { message = value },
+    notice: 'ignored',
+  })
+
+  assert.equal(result, null)
+  assert.equal(message, 'detail unavailable')
+})

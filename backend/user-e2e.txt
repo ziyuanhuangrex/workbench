@@ -1,0 +1,251 @@
+$ jest --config test/jest-e2e.config.cjs --runTestsByPath test/user.e2e-spec.ts --runInBand
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAuthController {/api/v1/auth}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/auth/me, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mHealthController {/api/v1/health}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/health, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mSystemController {/api/v1/system}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/system/ping, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/system/pagination-demo, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mBusinessSceneController {/api/v1/business-scenes}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProductController {/api/v1/products}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mBusinessStageController {/api/v1/business-stages}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mMaterialTypeController {/api/v1/material-types}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mKnowledgePackageController {/api/v1/knowledge-packages}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFileAssetController {/api/v1/file-assets}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id/download, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id/preview, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFileUploadController {/api/v1/file-uploads}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-uploads/initiate, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-uploads/:sessionId/content, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-uploads/:sessionId/complete, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFavoriteController {/api/v1/favorites}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites/status, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFileVersionController {/api/v1/file-versions}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions/:id/current, PATCH} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPackageFileController {/api/v1/package-files}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files/:id/sort-order, PATCH} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mSearchController {/api/v1/search}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/search/knowledge-packages, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mRecentUsageController {/api/v1/recent-usages}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mDepartmentController {/api/v1/departments}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/tree, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/:id/move, PATCH} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mRoleController {/api/v1/roles}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPermissionController {/api/v1/permissions}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mRolePermissionController {/api/v1/role-permissions}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/roles/:roleId/permissions, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/permissions/:permissionId/roles, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/batch-grant, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/batch-revoke, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mUserController {/api/v1/users}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id/department, PATCH} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id/status, PATCH} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mUserRoleController {/api/v1/user-roles}:[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/users/:userId/roles, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/roles/:roleId/users, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/:id, GET} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/batch-assign, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/batch-revoke, POST} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/:id, PUT} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/:id, DELETE} route[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"stage-21-user-request","method":"POST","path":"/api/v1/users","statusCode":400,"durationMs":3}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"stage-21-user-request","method":"POST","path":"/api/v1/users","statusCode":400,"errorCode":"VALIDATION_ERROR"}[39m
+BusinessException: Request validation failed
+    at ValidationPipe.exceptionFactory (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/bootstrap.ts:33:9)
+    at ValidationPipe.transform (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.14.4_reflect-metadata@0.2.2_rxjs@7.8.2/node_modules/@nestjs/common/pipes/validation.pipe.js:79:30)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at resolveParamValue (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:151:23)
+    at async Promise.all (index 0)
+    at pipesFn (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:154:13)
+    at /Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:37:30
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"a3ac077d-312d-4759-9221-3563883083a9","method":"POST","path":"/api/v1/users","statusCode":400,"durationMs":1}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"a3ac077d-312d-4759-9221-3563883083a9","method":"POST","path":"/api/v1/users","statusCode":400,"errorCode":"VALIDATION_ERROR"}[39m
+BusinessException: Request validation failed
+    at ValidationPipe.exceptionFactory (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/bootstrap.ts:33:9)
+    at ValidationPipe.transform (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.14.4_reflect-metadata@0.2.2_rxjs@7.8.2/node_modules/@nestjs/common/pipes/validation.pipe.js:79:30)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at resolveParamValue (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:151:23)
+    at async Promise.all (index 0)
+    at pipesFn (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:154:13)
+    at /Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:37:30
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[User] [39m[32m{"action":"created","userId":"b3707984-b49b-4618-b10e-374b0dddf1bf","username":"duplicate","departmentId":null,"userType":"INTERNAL","status":"ACTIVE","isSystem":false,"version":1,"hasEmail":true,"hasExternalId":false,"hasEmployeeNumber":false}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"2fc2b236-191a-4772-bb60-0c059e78e683","method":"POST","path":"/api/v1/users","statusCode":201,"durationMs":1}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"8f18f26d-6d82-45ab-b58b-2489f6aadb93","method":"POST","path":"/api/v1/users","statusCode":409,"durationMs":1}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"8f18f26d-6d82-45ab-b58b-2489f6aadb93","method":"POST","path":"/api/v1/users","statusCode":409,"errorCode":"CONFLICT"}[39m
+BusinessException: User username already exists
+    at UserService.conflictException (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:382:12)
+    at UserService.ensureUniqueFieldsAvailable (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:303:18)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at UserService.create (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:52:5)
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"71c8cab1-4038-4fe3-a1ca-90b2a1a414a3","method":"POST","path":"/api/v1/users","statusCode":404,"durationMs":0}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"71c8cab1-4038-4fe3-a1ca-90b2a1a414a3","method":"POST","path":"/api/v1/users","statusCode":404,"errorCode":"NOT_FOUND"}[39m
+BusinessException: Department not found
+    at UserService.ensureDepartmentExists (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:359:13)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at UserService.create (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:60:7)
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"e3b64e04-1ca1-4fb2-aba3-1f901a34baa9","method":"POST","path":"/api/v1/users","statusCode":400,"durationMs":1}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"e3b64e04-1ca1-4fb2-aba3-1f901a34baa9","method":"POST","path":"/api/v1/users","statusCode":400,"errorCode":"VALIDATION_ERROR"}[39m
+BusinessException: Request validation failed
+    at ValidationPipe.exceptionFactory (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/bootstrap.ts:33:9)
+    at ValidationPipe.transform (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.14.4_reflect-metadata@0.2.2_rxjs@7.8.2/node_modules/@nestjs/common/pipes/validation.pipe.js:79:30)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at resolveParamValue (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:151:23)
+    at async Promise.all (index 0)
+    at pipesFn (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:154:13)
+    at /Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:37:30
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"2895fdb8-d8ac-4562-9f82-e5f6777cad56","method":"GET","path":"/api/v1/users/not-a-uuid","statusCode":400,"durationMs":0}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"2895fdb8-d8ac-4562-9f82-e5f6777cad56","method":"GET","path":"/api/v1/users/not-a-uuid","statusCode":400,"errorCode":"VALIDATION_ERROR"}[39m
+BusinessException: Request validation failed
+    at ValidationPipe.exceptionFactory (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/bootstrap.ts:33:9)
+    at ValidationPipe.transform (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.14.4_reflect-metadata@0.2.2_rxjs@7.8.2/node_modules/@nestjs/common/pipes/validation.pipe.js:79:30)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at resolveParamValue (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:151:23)
+    at async Promise.all (index 0)
+    at pipesFn (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:154:13)
+    at /Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:37:30
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[33m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [33m   WARN[39m [38;5;3m[User] [39m[33m{"userId":"a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","username":"system","departmentId":null,"userType":"SERVICE","status":"ACTIVE","isSystem":true,"version":1,"deniedOperation":"change-status"}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"85bd3fb3-c212-4ba3-b098-8375f2b366eb","method":"PATCH","path":"/api/v1/users/a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d/status","statusCode":409,"durationMs":1}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"85bd3fb3-c212-4ba3-b098-8375f2b366eb","method":"PATCH","path":"/api/v1/users/a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d/status","statusCode":409,"errorCode":"CONFLICT"}[39m
+BusinessException: System user cannot be disabled
+    at UserService.updateStatus (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:159:13)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[33m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [33m   WARN[39m [38;5;3m[User] [39m[33m{"userId":"a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","username":"system","departmentId":null,"userType":"SERVICE","status":"ACTIVE","isSystem":true,"version":1,"deniedOperation":"delete"}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"16a0ee80-eb60-404c-8632-fd5edffe583d","method":"DELETE","path":"/api/v1/users/a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","statusCode":409,"durationMs":1}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"16a0ee80-eb60-404c-8632-fd5edffe583d","method":"DELETE","path":"/api/v1/users/a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","statusCode":409,"errorCode":"CONFLICT"}[39m
+BusinessException: System user cannot be deleted
+    at UserService.delete (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:188:13)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at UserController.delete (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.controller.ts:59:5)
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[33m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [33m   WARN[39m [38;5;3m[User] [39m[33m{"userId":"a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","username":"system","departmentId":null,"userType":"SERVICE","status":"ACTIVE","isSystem":true,"version":1,"deniedOperation":"change-userType"}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"781d3a5f-782f-4d4b-95b7-b96777f03b6f","method":"PUT","path":"/api/v1/users/a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","statusCode":409,"durationMs":1}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"781d3a5f-782f-4d4b-95b7-b96777f03b6f","method":"PUT","path":"/api/v1/users/a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","statusCode":409,"errorCode":"CONFLICT"}[39m
+BusinessException: System user cannot change userType
+    at UserService.update (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:93:13)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"f89a052a-22f8-4b8a-977d-c2a5ffd515bf","method":"PUT","path":"/api/v1/users/a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","statusCode":409,"durationMs":0}[39m
+[31m[Nest] 44788  - [39m07/17/2026, 5:44:30 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"f89a052a-22f8-4b8a-977d-c2a5ffd515bf","method":"PUT","path":"/api/v1/users/a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d","statusCode":409,"errorCode":"VERSION_CONFLICT"}[39m
+BusinessException: User version conflict
+    at UserService.rejectMissingOrVersionConflict (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:399:11)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at UserService.update (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/user/user.service.ts:126:7)
+FAIL test/user.e2e-spec.ts
+  User API e2e
+    ✕ creates, lists, reads, updates, moves, changes status and deletes a user (37 ms)
+    ✓ rejects unique field conflict, missing department and invalid payloads (29 ms)
+    ✓ protects system users and detects optimistic lock conflict (8 ms)
+
+  ● User API e2e › creates, lists, reads, updates, moves, changes status and deletes a user
+
+    expected 201 "Created", got 400 "Bad Request"
+
+      353 |         departmentId,
+      354 |       })
+    > 355 |       .expect(201)
+          |        ^
+      356 |
+      357 |     expect(createResponse.body.success).toBe(true)
+      358 |     expect(createResponse.body.requestId).toBe('stage-21-user-request')
+
+      at Object.<anonymous> (test/user.e2e-spec.ts:355:8)
+      ----
+      at Test._assertStatus (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:309:14)
+      at node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:152:11)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 2 passed, 3 total
+Snapshots:   0 total
+Time:        2.359 s
+Ran all test suites within paths "test/user.e2e-spec.ts".
+[ELIFECYCLE] Command failed with exit code 1.

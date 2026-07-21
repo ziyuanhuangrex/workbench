@@ -1744,6 +1744,11 @@ h2 {
   display:grid
 }
 
+.packageFileRowStack {
+  gap:8px;
+  display:grid
+}
+
 .packageFileRow span,.packageFileRow small {
   display:block
 }
@@ -1768,6 +1773,54 @@ h2 {
 .packageFileActions button:disabled {
   cursor:not-allowed;
   opacity:.45
+}
+
+.fileVersionPanel {
+  background:#f8fafc;
+  border:1px solid #e4eaf3;
+  border-radius:8px;
+  gap:8px;
+  padding:10px;
+  display:grid
+}
+
+.fileVersionPanelHeader {
+  color:#43536a;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  display:flex
+}
+
+.fileVersionList {
+  gap:8px;
+  display:grid
+}
+
+.fileVersionItem {
+  background:#fff;
+  border:1px solid #e3eaf4;
+  border-radius:8px;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  padding:9px 10px;
+  display:grid
+}
+
+.fileVersionItem.active {
+  background:#eff6ff;
+  border-color:#93c5fd
+}
+
+.fileVersionItem span,.fileVersionItem small {
+  display:block
+}
+
+.fileVersionItem small {
+  color:#718197;
+  margin-top:3px;
+  line-height:1.45
 }
 
 .lockedFilePanel {

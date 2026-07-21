@@ -6,7 +6,8 @@
  * Responsibilities :
  *   - 收集本地单文件和显示信息。
  *   - 展示上传阶段状态和错误。
- *   - 保持上传成功后不自动创建 PackageFile。
+ *   - 新文件上传完成后进入 FileAsset 选择器，由用户显式确认后再创建 PackageFile 关系。
+ *   - 已有 FileAsset 上传完成后创建 FileVersion，并自动设为 current version。
  *
  * Dependencies :
  *   - fileUtils
@@ -50,7 +51,7 @@ export default function FileUploadModal({
         <div className="modalHeader">
           <div>
             <p className="eyebrow">Upload File</p>
-            <h2>上传新文件</h2>
+            <h2>{draft.targetFileAssetId ? '上传新版本' : '上传新文件'}</h2>
           </div>
           <button type="button" onClick={onCancel} disabled={busy}>关闭</button>
         </div>
@@ -87,6 +88,12 @@ export default function FileUploadModal({
           </div>
         )}
 
+        {draft.targetFileAssetId && (
+          <div className="uploadFileSummary">
+            <span>目标文件资产：{draft.targetFileName || draft.targetFileAssetId}</span>
+          </div>
+        )}
+
         <div className="formGrid">
           <label>
             显示名称
@@ -108,8 +115,22 @@ export default function FileUploadModal({
           </label>
         </div>
 
+        {draft.targetFileAssetId && (
+          <label>
+            版本变更说明
+            <input
+              value={draft.changeLog}
+              onChange={(event) => onChange('changeLog', event.target.value)}
+              placeholder="说明本次新版本的变化"
+              disabled={busy}
+            />
+          </label>
+        )}
+
         <p className="fileAssetCreateHint">
-          上传完成后只会创建 FileAsset 和初始 FileVersion，不会自动加入当前知识包；请在选择器中确认后再绑定。
+          {draft.targetFileAssetId
+            ? '上传完成后会生成新的 FileVersion，并自动设为该文件资产的当前版本。'
+            : '上传完成后会创建 FileAsset 和初始 FileVersion；请在选择器中确认后再添加到当前知识包。'}
         </p>
 
         {error && <div className="formError">{error}</div>}

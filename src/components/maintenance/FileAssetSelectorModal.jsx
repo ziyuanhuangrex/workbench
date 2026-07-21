@@ -23,6 +23,8 @@ export default function FileAssetSelectorModal({
   result,
   loading,
   error,
+  bindingError,
+  pendingAsset,
   search,
   page,
   linkedFileAssetIds,
@@ -57,7 +59,7 @@ export default function FileAssetSelectorModal({
           </div>
           <div className="fileAssetSelectorActions">
             <button type="button" onClick={onCreateNew}>新建文件资产</button>
-            <button type="button" onClick={onCancel}>关闭</button>
+            <button type="button" onClick={onCancel}>暂不加入</button>
           </div>
         </div>
 
@@ -72,10 +74,19 @@ export default function FileAssetSelectorModal({
 
         <div className="fileAssetSelectorMeta">
           <span>共匹配 {total} 个文件资产</span>
-          <span>已关联文件会自动禁用，避免重复添加。</span>
+          <span>已关联文件会自动禁用，避免重复添加；只有点击“添加到知识包”才会创建 PackageFile 关系。</span>
         </div>
 
         {error && <div className="errorNotice">{error}</div>}
+        {pendingAsset && (
+          <div className={bindingError ? 'errorNotice' : 'successNotice'}>
+            <strong>{bindingError ? '文件已上传，但加入知识包失败。' : '文件已上传，等待加入知识包。'}</strong>
+            <span>
+              {pendingAsset.name || pendingAsset.originalFilename || pendingAsset.id}
+              {bindingError ? `：${bindingError}` : '。如需加入当前知识包，请确认选择后点击“添加到知识包”。'}
+            </span>
+          </div>
+        )}
 
         <div className="fileAssetSelectorList">
           {loading && <div className="productEmpty">正在加载文件资产...</div>}
@@ -129,9 +140,9 @@ export default function FileAssetSelectorModal({
             </button>
           </div>
           <div className="fileAssetSelectorActions">
-            <button type="button" onClick={onCancel}>取消</button>
+            <button type="button" onClick={onCancel}>暂不加入</button>
             <button type="button" onClick={onConfirm} disabled={!selectedFileAssetId || loading}>
-              添加到知识包
+              {bindingError ? '重试加入知识包' : '添加到知识包'}
             </button>
           </div>
         </div>

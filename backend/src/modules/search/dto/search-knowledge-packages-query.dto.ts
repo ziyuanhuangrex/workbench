@@ -1,8 +1,8 @@
-import { Type } from 'class-transformer'
 import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator'
 import { PageQueryDto } from '../../../common/dto/page-query.dto'
 import { KNOWLEDGE_PACKAGE_STATUSES, KnowledgePackageStatus } from '../../knowledge-package/dto/create-knowledge-package.dto'
 import { FILE_ASSET_STATUSES, FileAssetStatus } from '../../file-asset/dto/create-file-asset.dto'
+import { StrictBooleanQuery } from '../../../common/transformers/strict-boolean.transformer'
 
 export class SearchKnowledgePackagesQueryDto extends PageQueryDto {
   @IsOptional()
@@ -32,7 +32,7 @@ export class SearchKnowledgePackagesQueryDto extends PageQueryDto {
   packageStatus?: KnowledgePackageStatus
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   packageIsEnabled?: boolean
 
@@ -42,12 +42,12 @@ export class SearchKnowledgePackagesQueryDto extends PageQueryDto {
   fileStatus?: FileAssetStatus
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   fileIsEnabled?: boolean
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   hasFiles?: boolean
 

@@ -5,8 +5,48 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { DatabaseService } from '../src/infrastructure/database/database.service'
 import { FileVersionRepository } from '../src/modules/file-version/file-version.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type FileVersionOrderField = 'versionNumber' | 'originalFilename' | 'size' | 'createdAt' | 'updatedAt'
 
@@ -256,6 +296,10 @@ describe('FileVersion API e2e', () => {
       .useClass(InMemoryFileVersionRepository)
       .overrideProvider(DatabaseService)
       .useClass(FakeDatabaseService)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -268,7 +312,7 @@ describe('FileVersion API e2e', () => {
   })
 
   it('creates, filters, reads, updates, sets current and soft deletes a file version', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/file-versions')
       .set('x-request-id', 'stage-12-file-version-request')
       .send({
@@ -294,17 +338,17 @@ describe('FileVersion API e2e', () => {
 
     const id = createResponse.body.data.id as string
 
-    const listResponse = await request(app.getHttpServer())
+    const listResponse = await authenticatedRequest(app)
       .get(`/api/v1/file-versions?page=1&pageSize=20&fileAssetId=${existingFileAssetId}&keyword=千帆`)
       .expect(200)
 
     expect(listResponse.body.data.items).toHaveLength(1)
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/file-versions/${id}`).expect(200)
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/file-versions/${id}`).expect(200)
 
     expect(detailResponse.body.data.originalFilename).toBe('千帆方案介绍-v1.pdf')
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/file-versions/${id}`)
       .send({
         changeLog: '补充说明',
@@ -316,7 +360,7 @@ describe('FileVersion API e2e', () => {
     expect(updateResponse.body.data.version).toBe(2)
     expect(updateResponse.body.data.size).toBe('2048')
 
-    const currentResponse = await request(app.getHttpServer())
+    const currentResponse = await authenticatedRequest(app)
       .patch(`/api/v1/file-versions/${id}/current`)
       .send({
         version: 2,
@@ -326,12 +370,12 @@ describe('FileVersion API e2e', () => {
     expect(currentResponse.body.data.isCurrent).toBe(true)
     expect(currentResponse.body.data.version).toBe(3)
 
-    await request(app.getHttpServer()).delete(`/api/v1/file-versions/${id}?version=3`).expect(204)
-    await request(app.getHttpServer()).get(`/api/v1/file-versions/${id}`).expect(404)
+    await authenticatedRequest(app).delete(`/api/v1/file-versions/${id}?version=3`).expect(204)
+    await authenticatedRequest(app).get(`/api/v1/file-versions/${id}`).expect(404)
   })
 
   it('returns not found when file asset does not exist', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/file-versions')
       .send({
         fileAssetId: '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f',
@@ -351,7 +395,7 @@ describe('FileVersion API e2e', () => {
   })
 
   it('returns conflict for duplicate version number and storage key', async () => {
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/file-versions')
       .send({
         fileAssetId: existingFileAssetId,
@@ -366,7 +410,7 @@ describe('FileVersion API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/file-versions')
       .send({
         fileAssetId: existingFileAssetId,
@@ -381,7 +425,7 @@ describe('FileVersion API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/file-versions')
       .send({
         fileAssetId: existingFileAssetId,
@@ -398,7 +442,7 @@ describe('FileVersion API e2e', () => {
   })
 
   it('returns version conflict for stale optimistic lock', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/file-versions')
       .send({
         fileAssetId: existingFileAssetId,
@@ -415,7 +459,7 @@ describe('FileVersion API e2e', () => {
 
     const id = createResponse.body.data.id as string
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/file-versions/${id}`)
       .send({
         changeLog: '第一次修改',
@@ -423,7 +467,7 @@ describe('FileVersion API e2e', () => {
       })
       .expect(200)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/file-versions/${id}`)
       .send({
         changeLog: '旧版本修改',
@@ -433,9 +477,9 @@ describe('FileVersion API e2e', () => {
   })
 
   it('validates invalid uuid and create payloads with the global validation pipeline', async () => {
-    await request(app.getHttpServer()).get('/api/v1/file-versions/not-a-uuid').expect(400)
+    await authenticatedRequest(app).get('/api/v1/file-versions/not-a-uuid').expect(400)
 
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/file-versions')
       .send({
         fileAssetId: existingFileAssetId,

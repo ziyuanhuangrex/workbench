@@ -4,7 +4,49 @@ import { Prisma } from '@prisma/client'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { SearchKnowledgePackageRecord, SearchRepository } from '../src/modules/search/search.repository'
+
+jest.setTimeout(15000)
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 const ids = {
   packageId: '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e',
@@ -188,6 +230,10 @@ describe('Search API e2e', () => {
     })
       .overrideProvider(SearchRepository)
       .useClass(InMemorySearchRepository)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -200,7 +246,7 @@ describe('Search API e2e', () => {
   })
 
   it('searches without filters and returns unified response', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .get('/api/v1/search/knowledge-packages')
       .set('x-request-id', 'stage-14-search-request')
       .expect(200)
@@ -212,13 +258,13 @@ describe('Search API e2e', () => {
   })
 
   it('supports single and multiple dimension filters', async () => {
-    const singleResponse = await request(app.getHttpServer())
+    const singleResponse = await authenticatedRequest(app)
       .get(`/api/v1/search/knowledge-packages?businessSceneId=${ids.businessSceneId}`)
       .expect(200)
 
     expect(singleResponse.body.data.items).toHaveLength(1)
 
-    const multiResponse = await request(app.getHttpServer())
+    const multiResponse = await authenticatedRequest(app)
       .get(
         `/api/v1/search/knowledge-packages?businessSceneId=${ids.businessSceneId}&businessStageId=${ids.businessStageId}&productId=${ids.productId}&materialTypeId=${ids.materialTypeId}`,
       )
@@ -228,7 +274,7 @@ describe('Search API e2e', () => {
   })
 
   it('supports keyword, packageStatus, hasFiles, pagination and sorting', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .get('/api/v1/search/knowledge-packages?keyword=千帆&packageStatus=ACTIVE&hasFiles=true&page=1&pageSize=10&sortBy=name&sortOrder=asc')
       .expect(200)
 
@@ -237,7 +283,7 @@ describe('Search API e2e', () => {
   })
 
   it('returns empty pagination for no result', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .get(`/api/v1/search/knowledge-packages?businessSceneId=${ids.businessSceneId}&keyword=不存在`)
       .expect(200)
 
@@ -247,7 +293,7 @@ describe('Search API e2e', () => {
   })
 
   it('returns currentVersion size as string and does not expose storageKey', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .get(`/api/v1/search/knowledge-packages?businessSceneId=${ids.businessSceneId}`)
       .expect(200)
 
@@ -258,8 +304,8 @@ describe('Search API e2e', () => {
   })
 
   it('validates invalid uuid, invalid boolean and non-whitelisted parameters', async () => {
-    await request(app.getHttpServer()).get('/api/v1/search/knowledge-packages?businessSceneId=not-a-uuid').expect(400)
-    await request(app.getHttpServer()).get('/api/v1/search/knowledge-packages?hasFiles=not-bool').expect(400)
-    await request(app.getHttpServer()).get('/api/v1/search/knowledge-packages?unexpected=value').expect(400)
+    await authenticatedRequest(app).get('/api/v1/search/knowledge-packages?businessSceneId=not-a-uuid').expect(400)
+    await authenticatedRequest(app).get('/api/v1/search/knowledge-packages?hasFiles=not-bool').expect(400)
+    await authenticatedRequest(app).get('/api/v1/search/knowledge-packages?unexpected=value').expect(400)
   })
 })

@@ -5,14 +5,66 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
+import { DatabaseService } from '../src/infrastructure/database/database.service'
 import { RolePermissionRecord, RolePermissionRepository } from '../src/modules/role-permission/role-permission.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type RolePermissionOrderField = 'createdAt' | 'updatedAt'
 
 const roleId = '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e'
 const disabledRoleId = 'd6ade508-5914-42b3-9f8e-912fb0e7eb14'
 const permissionId = '30e75d33-6247-4cb6-8f8a-39df019ac435'
+const batchPermissionId = '5504a376-ed77-4d5a-9552-9c0f02e830d1'
 const disabledPermissionId = '999a1324-fc93-4b3f-a976-00b081a5d215'
+
+class FakeDatabaseService {
+  async onModuleInit(): Promise<void> {}
+
+  async onModuleDestroy(): Promise<void> {}
+
+  async runInTransaction<TResult>(operation: (transactionClient: Prisma.TransactionClient) => Promise<TResult>): Promise<TResult> {
+    return operation({} as Prisma.TransactionClient)
+  }
+}
 
 class InMemoryRolePermissionRepository {
   private readonly items: RolePermission[] = []
@@ -63,6 +115,15 @@ class InMemoryRolePermissionRepository {
       return this.createPermission({ id: disabledPermissionId, isEnabled: false })
     }
 
+    if (id === batchPermissionId) {
+      return this.createPermission({
+        id: batchPermissionId,
+        code: 'knowledge-package:update',
+        name: '编辑知识包',
+        action: 'update',
+      })
+    }
+
     if (id !== permissionId) {
       return null
     }
@@ -73,8 +134,15 @@ class InMemoryRolePermissionRepository {
   async findPermissionsByIds(ids: string[]): Promise<Permission[]> {
     return ids
       .map((id) => {
-        if (id === permissionId) {
-          return this.createPermission()
+        if (id === permissionId || id === batchPermissionId) {
+          return id === batchPermissionId
+            ? this.createPermission({
+                id: batchPermissionId,
+                code: 'knowledge-package:update',
+                name: '编辑知识包',
+                action: 'update',
+              })
+            : this.createPermission()
         }
         if (id === disabledPermissionId) {
           return this.createPermission({ id: disabledPermissionId, isEnabled: false })
@@ -267,11 +335,11 @@ class InMemoryRolePermissionRepository {
         isEnabled: true,
       },
       permission: {
-        id: permissionId,
-        code: 'knowledge-package:view',
-        name: '查看知识包',
+        id: item.permissionId,
+        code: item.permissionId === batchPermissionId ? 'knowledge-package:update' : 'knowledge-package:view',
+        name: item.permissionId === batchPermissionId ? '编辑知识包' : '查看知识包',
         module: 'knowledge-package',
-        action: 'view',
+        action: item.permissionId === batchPermissionId ? 'update' : 'view',
         scope: 'GLOBAL',
         permissionType: 'API',
         isSystem: false,
@@ -349,6 +417,12 @@ describe('RolePermission API e2e', () => {
     })
       .overrideProvider(RolePermissionRepository)
       .useClass(InMemoryRolePermissionRepository)
+      .overrideProvider(DatabaseService)
+      .useClass(FakeDatabaseService)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -361,7 +435,7 @@ describe('RolePermission API e2e', () => {
   })
 
   it('grants, lists, updates and revokes a role permission', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/role-permissions')
       .set('x-request-id', 'stage-20-role-permission-request')
       .send({
@@ -378,7 +452,7 @@ describe('RolePermission API e2e', () => {
 
     const relationId = createResponse.body.data.id as string
 
-    const duplicateResponse = await request(app.getHttpServer())
+    const duplicateResponse = await authenticatedRequest(app)
       .post('/api/v1/role-permissions')
       .send({
         roleId,
@@ -389,11 +463,11 @@ describe('RolePermission API e2e', () => {
 
     expect(duplicateResponse.body.data.id).toBe(relationId)
 
-    await request(app.getHttpServer()).get(`/api/v1/role-permissions/${relationId}`).expect(200)
-    await request(app.getHttpServer()).get(`/api/v1/role-permissions/roles/${roleId}/permissions`).expect(200)
-    await request(app.getHttpServer()).get(`/api/v1/role-permissions/permissions/${permissionId}/roles`).expect(200)
+    await authenticatedRequest(app).get(`/api/v1/role-permissions/${relationId}`).expect(200)
+    await authenticatedRequest(app).get(`/api/v1/role-permissions/roles/${roleId}/permissions`).expect(200)
+    await authenticatedRequest(app).get(`/api/v1/role-permissions/permissions/${permissionId}/roles`).expect(200)
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/role-permissions/${relationId}`)
       .send({
         note: '',
@@ -403,11 +477,11 @@ describe('RolePermission API e2e', () => {
 
     expect(updateResponse.body.data.note).toBeNull()
 
-    await request(app.getHttpServer()).delete(`/api/v1/role-permissions/${relationId}?version=2`).expect(204)
+    await authenticatedRequest(app).delete(`/api/v1/role-permissions/${relationId}?version=2`).expect(204)
   })
 
   it('rejects disabled role and disabled permission with conflict', async () => {
-    const disabledRoleResponse = await request(app.getHttpServer())
+    const disabledRoleResponse = await authenticatedRequest(app)
       .post('/api/v1/role-permissions')
       .send({
         roleId: disabledRoleId,
@@ -419,7 +493,7 @@ describe('RolePermission API e2e', () => {
     expect(disabledRoleResponse.body.code).toBe('CONFLICT')
     expect(disabledRoleResponse.body.message).toBe('Role is disabled')
 
-    const disabledPermissionResponse = await request(app.getHttpServer())
+    const disabledPermissionResponse = await authenticatedRequest(app)
       .post('/api/v1/role-permissions')
       .send({
         roleId,
@@ -433,7 +507,7 @@ describe('RolePermission API e2e', () => {
   })
 
   it('fails whole batch grant when one permission is disabled', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/role-permissions/batch-grant')
       .send({
         roleId,
@@ -446,25 +520,43 @@ describe('RolePermission API e2e', () => {
   })
 
   it('batch grants and batch revokes role permissions', async () => {
-    const batchResponse = await request(app.getHttpServer())
+    const batchResponse = await authenticatedRequest(app)
       .post('/api/v1/role-permissions/batch-grant')
       .send({
         roleId,
-        permissionIds: [permissionId],
+        permissionIds: [batchPermissionId],
         grantedBy: 'admin-001',
       })
       .expect(201)
 
     expect(batchResponse.body.data.items).toHaveLength(1)
     expect(batchResponse.body.data.createdCount).toBe(1)
+    expect(batchResponse.body.data.existingCount).toBe(0)
+    expect(batchResponse.body.data.restoredCount).toBe(0)
 
     const item = batchResponse.body.data.items[0]
+    expect(item.permissionId).toBe(batchPermissionId)
 
-    const revokeResponse = await request(app.getHttpServer())
+    const idempotentResponse = await authenticatedRequest(app)
+      .post('/api/v1/role-permissions/batch-grant')
+      .send({
+        roleId,
+        permissionIds: [batchPermissionId],
+        grantedBy: 'admin-001',
+      })
+      .expect(201)
+
+    expect(idempotentResponse.body.data.items).toHaveLength(1)
+    expect(idempotentResponse.body.data.items[0].id).toBe(item.id)
+    expect(idempotentResponse.body.data.createdCount).toBe(0)
+    expect(idempotentResponse.body.data.existingCount).toBe(1)
+    expect(idempotentResponse.body.data.restoredCount).toBe(0)
+
+    const revokeResponse = await authenticatedRequest(app)
       .post('/api/v1/role-permissions/batch-revoke')
       .send({
         roleId,
-        permissionIds: [permissionId, disabledPermissionId],
+        permissionIds: [batchPermissionId, disabledPermissionId],
       })
       .expect(201)
 
@@ -472,6 +564,18 @@ describe('RolePermission API e2e', () => {
     expect(revokeResponse.body.data.revokedCount).toBe(1)
     expect(revokeResponse.body.data.notAssignedCount).toBe(1)
 
-    await request(app.getHttpServer()).get(`/api/v1/role-permissions/${item.id}`).expect(404)
+    await authenticatedRequest(app).get(`/api/v1/role-permissions/${item.id}`).expect(404)
+
+    const idempotentRevokeResponse = await authenticatedRequest(app)
+      .post('/api/v1/role-permissions/batch-revoke')
+      .send({
+        roleId,
+        permissionIds: [batchPermissionId],
+      })
+      .expect(201)
+
+    expect(idempotentRevokeResponse.body.data.requestedCount).toBe(1)
+    expect(idempotentRevokeResponse.body.data.revokedCount).toBe(0)
+    expect(idempotentRevokeResponse.body.data.notAssignedCount).toBe(1)
   })
 })

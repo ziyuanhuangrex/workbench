@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer'
 import { IsEmail, IsIn, IsInt, IsOptional, IsString, Length, Matches, Min } from 'class-validator'
+import { NormalizeEmail } from '../../../common/transformers/normalize-email.transformer'
 import { PHONE_PATTERN, UserType } from './create-user.dto'
 
 export class UpdateUserDto {
@@ -9,6 +10,7 @@ export class UpdateUserDto {
   displayName?: string
 
   @IsOptional()
+  @NormalizeEmail()
   @IsEmail()
   @Length(0, 255)
   email?: string

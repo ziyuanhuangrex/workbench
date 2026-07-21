@@ -7,6 +7,8 @@ import { RecentUsageParamDto } from './dto/recent-usage-param.dto'
 import { RecordRecentUsageDto } from './dto/record-recent-usage.dto'
 import { PERMISSIONS } from '../authorization/authorization.constants'
 import { RequirePermissions } from '../authorization/decorators/require-permissions.decorator'
+import { CurrentUser } from '../auth/decorators/current-user.decorator'
+import type { CurrentUser as CurrentUserValue } from '../auth/interfaces/current-user.interface'
 import { RecentUsageRecord } from './recent-usage.repository'
 import { RecentUsageService } from './recent-usage.service'
 
@@ -16,8 +18,11 @@ export class RecentUsageController {
 
   @Get()
   @RequirePermissions({ permissions: [PERMISSIONS.RECENT_USAGE.READ] })
-  list(@Query() query: ListRecentUsagesQueryDto): Promise<PaginatedResponse<RecentUsageRecord>> {
-    return this.recentUsageService.list(query)
+  list(
+    @Query() query: ListRecentUsagesQueryDto,
+    @CurrentUser() currentUser: CurrentUserValue,
+  ): Promise<PaginatedResponse<RecentUsageRecord>> {
+    return this.recentUsageService.listForUser(currentUser.id, query)
   }
 
   @Get(':id')
@@ -28,14 +33,17 @@ export class RecentUsageController {
 
   @Post()
   @RequirePermissions({ permissions: [PERMISSIONS.RECENT_USAGE.CREATE] })
-  record(@Body() dto: RecordRecentUsageDto): Promise<RecentUsageRecord> {
-    return this.recentUsageService.record(dto)
+  record(
+    @Body() dto: RecordRecentUsageDto,
+    @CurrentUser() currentUser: CurrentUserValue,
+  ): Promise<RecentUsageRecord> {
+    return this.recentUsageService.recordForUser(currentUser.id, dto)
   }
 
   @Delete()
   @RequirePermissions({ permissions: [PERMISSIONS.RECENT_USAGE.DELETE] })
-  async clearByUser(@Query() query: ClearRecentUsagesQueryDto): Promise<{ deletedCount: number }> {
-    return this.recentUsageService.clearByUser(query.userKey)
+  async clearByUser(@CurrentUser() currentUser: CurrentUserValue): Promise<{ deletedCount: number }> {
+    return this.recentUsageService.clearByUser(currentUser.id)
   }
 
   @Delete(':id')

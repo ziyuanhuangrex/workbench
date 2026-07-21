@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer'
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator'
 import { PageQueryDto } from '../../../common/dto/page-query.dto'
+import { StrictBooleanQuery } from '../../../common/transformers/strict-boolean.transformer'
 
 export class ListDepartmentsQueryDto extends PageQueryDto {
   @IsOptional()
@@ -20,7 +21,7 @@ export class ListDepartmentsQueryDto extends PageQueryDto {
   level?: number
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   isEnabled?: boolean
 

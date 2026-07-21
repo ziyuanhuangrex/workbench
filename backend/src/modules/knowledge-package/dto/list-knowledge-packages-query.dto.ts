@@ -1,7 +1,7 @@
-import { Type } from 'class-transformer'
 import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator'
 import { PageQueryDto } from '../../../common/dto/page-query.dto'
 import { KNOWLEDGE_PACKAGE_STATUSES, KnowledgePackageStatus } from './create-knowledge-package.dto'
+import { StrictBooleanQuery } from '../../../common/transformers/strict-boolean.transformer'
 
 export class ListKnowledgePackagesQueryDto extends PageQueryDto {
   @IsOptional()
@@ -31,7 +31,7 @@ export class ListKnowledgePackagesQueryDto extends PageQueryDto {
   status?: KnowledgePackageStatus
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   isEnabled?: boolean
 

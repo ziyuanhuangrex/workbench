@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer'
 import { IsEmail, IsIn, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator'
+import { NormalizeEmail } from '../../../common/transformers/normalize-email.transformer'
 
 export type UserType = 'INTERNAL' | 'EXTERNAL' | 'SERVICE'
 export type UserStatus = 'ACTIVE' | 'DISABLED' | 'LOCKED'
@@ -25,6 +26,7 @@ export class CreateUserDto {
   displayName!: string
 
   @IsOptional()
+  @NormalizeEmail()
   @IsEmail()
   @Length(0, 255)
   email?: string

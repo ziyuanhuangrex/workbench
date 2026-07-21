@@ -23,9 +23,11 @@ function createSession(overrides: Partial<UploadSession> = {}): UploadSession {
   return {
     id: '7dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f',
     uploaderId: currentUser.id,
+    targetFileAssetId: null,
     originalFilename: '方案.pdf',
     displayName: '方案',
     description: '上传测试',
+    changeLog: null,
     extension: 'pdf',
     mimeType: 'application/pdf',
     expectedSize: 4,
@@ -49,11 +51,13 @@ describe('FileUploadService', () => {
   let repository: jest.Mocked<FileUploadRepository>
   let storage: jest.Mocked<LocalStorageAdapter>
   let service: FileUploadService
+  let logger: jest.Mocked<BackendLoggerService>
 
   beforeEach(() => {
     repository = {
       createSession: jest.fn(),
       findSessionById: jest.fn(),
+      findActiveFileAssetById: jest.fn(),
       markUploading: jest.fn(),
       markFailed: jest.fn(),
       markExpired: jest.fn(),
@@ -77,10 +81,10 @@ describe('FileUploadService', () => {
         sessionTtlSeconds: 900,
       },
     } as AppConfigService
-    const logger = {
+    logger = {
       log: jest.fn(),
       error: jest.fn(),
-    } as unknown as BackendLoggerService
+    } as unknown as jest.Mocked<BackendLoggerService>
 
     service = new FileUploadService(repository, storage, config, logger)
   })
@@ -105,8 +109,56 @@ describe('FileUploadService', () => {
       storageKey: session.storageKey,
       status: 'PENDING',
     }))
+    expect(logger.log).toHaveBeenCalledWith(
+      expect.not.stringContaining(session.storageKey),
+      'FileUpload',
+    )
     expect(result.uploadSessionId).toBe(session.id)
     expect(result.uploadMethod).toBe('multipart')
+  })
+
+  it('initiates upload for an existing FileAsset version', async () => {
+    const targetFileAssetId = '8dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f'
+    const session = createSession({
+      targetFileAssetId,
+      changeLog: '补充案例',
+    })
+    repository.findActiveFileAssetById.mockResolvedValue({
+      id: targetFileAssetId,
+      name: '方案',
+      originalFilename: '方案.pdf',
+      extension: 'pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      storageType: 'METADATA_ONLY',
+      storageKey: 'metadata-only/plan.pdf',
+      checksum: null,
+      status: 'ACTIVE',
+      owner: '系统管理员',
+      description: null,
+      isEnabled: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+      version: 1,
+    })
+    storage.createUploadTarget.mockReturnValue({ storageType: 'LOCAL', storageKey: session.storageKey })
+    repository.createSession.mockResolvedValue(session)
+
+    await service.initiate({
+      originalFilename: '方案-v2.pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      extension: 'pdf',
+      targetFileAssetId,
+      changeLog: '补充案例',
+    }, currentUser)
+
+    expect(repository.findActiveFileAssetById).toHaveBeenCalledWith(targetFileAssetId)
+    expect(repository.createSession).toHaveBeenCalledWith(expect.objectContaining({
+      targetFileAssetId,
+      changeLog: '补充案例',
+    }))
   })
 
   it('rejects oversized files before creating a session', async () => {
@@ -301,8 +353,111 @@ describe('FileUploadService', () => {
     expect(repository.completeSession).toHaveBeenCalledWith(session.id, expect.objectContaining({
       createdBy: currentUser.username,
     }))
+    expect(logger.log).toHaveBeenCalledWith(
+      expect.not.stringContaining(session.storageKey),
+      'FileUpload',
+    )
     expect(result.fileAsset.id).toBe('8dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f')
     expect(result.fileVersion.versionNumber).toBe(1)
+  })
+
+  it('completes an upload session as a new version of an existing FileAsset', async () => {
+    const targetFileAssetId = '8dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f'
+    const session = createSession({
+      targetFileAssetId,
+      originalFilename: '方案-v2.pdf',
+      displayName: '方案',
+      changeLog: '补充案例',
+      status: 'UPLOADING',
+      actualSize: 4,
+      checksum: 'checksum-v2',
+      storageKey: 'uploads/2026/07/20/file-v2.pdf',
+    })
+    repository.findSessionById.mockResolvedValue(session)
+    storage.exists.mockResolvedValue(true)
+    storage.getMetadata.mockResolvedValue({ size: 4, updatedAt: new Date() })
+    repository.completeSession.mockResolvedValue({
+      uploadSession: createSession({
+        ...session,
+        status: 'COMPLETED',
+        fileAssetId: targetFileAssetId,
+        fileVersionId: '9dbdc1d2-8ef8-4e49-8e4d-e87805e16a20',
+      }),
+      fileAsset: {
+        id: targetFileAssetId,
+        name: '方案',
+        originalFilename: '方案-v2.pdf',
+        extension: 'pdf',
+        mimeType: 'application/pdf',
+        size: 4,
+        storageType: 'LOCAL',
+        storageKey: session.storageKey,
+        checksum: 'checksum-v2',
+        status: 'ACTIVE',
+        owner: '系统管理员',
+        description: '上传测试',
+        isEnabled: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+        version: 2,
+      },
+      fileVersion: {
+        id: '9dbdc1d2-8ef8-4e49-8e4d-e87805e16a20',
+        fileAssetId: targetFileAssetId,
+        versionNumber: 2,
+        originalFilename: '方案-v2.pdf',
+        extension: 'pdf',
+        mimeType: 'application/pdf',
+        size: BigInt(4),
+        storageType: 'LOCAL',
+        storageKey: session.storageKey,
+        checksum: 'checksum-v2',
+        changeLog: '补充案例',
+        isCurrent: true,
+        createdBy: 'dev-system-admin',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+        version: 1,
+      },
+    })
+
+    const result = await service.complete(session.id, currentUser)
+
+    expect(repository.completeSession).toHaveBeenCalledWith(session.id, expect.objectContaining({
+      name: '方案',
+      createdBy: currentUser.username,
+    }))
+    expect(result.fileAsset.id).toBe(targetFileAssetId)
+    expect(result.fileVersion.fileAssetId).toBe(targetFileAssetId)
+    expect(result.fileVersion.versionNumber).toBe(2)
+    expect(result.fileAsset.checksum).toBe('checksum-v2')
+  })
+
+  it('does not expose storageKey in upload transaction failure log message', async () => {
+    const session = createSession({
+      status: 'UPLOADING',
+      actualSize: 4,
+      checksum: 'checksum',
+      storageKey: 'uploads/private/file.pdf',
+    })
+    repository.findSessionById.mockResolvedValue(session)
+    storage.exists.mockResolvedValue(true)
+    storage.getMetadata.mockResolvedValue({ size: 4, updatedAt: new Date() })
+    repository.completeSession.mockRejectedValue(new Error('database unavailable'))
+
+    await expect(service.complete(session.id, currentUser)).rejects.toMatchObject({
+      code: 'UPLOAD_TRANSACTION_FAILED',
+    })
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.not.stringContaining(session.storageKey),
+      expect.not.stringContaining(session.storageKey),
+      'FileUpload',
+    )
+    expect(storage.delete).toHaveBeenCalledWith(session.storageKey)
+    expect(repository.markFailed).toHaveBeenCalledWith(session.id, 'Upload transaction failed')
   })
 
   it('returns existing FileAsset and FileVersion for repeated complete', async () => {

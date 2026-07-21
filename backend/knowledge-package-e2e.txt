@@ -1,0 +1,192 @@
+$ jest --config test/jest-e2e.config.cjs -- knowledge-package.e2e-spec.ts --runInBand
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAuthController {/api/v1/auth}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/auth/me, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mHealthController {/api/v1/health}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/health, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mSystemController {/api/v1/system}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/system/ping, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/system/pagination-demo, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mBusinessSceneController {/api/v1/business-scenes}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-scenes/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProductController {/api/v1/products}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/products/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mBusinessStageController {/api/v1/business-stages}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/business-stages/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mMaterialTypeController {/api/v1/material-types}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/material-types/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mKnowledgePackageController {/api/v1/knowledge-packages}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/knowledge-packages/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFileAssetController {/api/v1/file-assets}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id/download, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id/preview, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-assets/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFileUploadController {/api/v1/file-uploads}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-uploads/initiate, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-uploads/:sessionId/content, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-uploads/:sessionId/complete, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFavoriteController {/api/v1/favorites}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites/status, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/favorites/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mFileVersionController {/api/v1/file-versions}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions/:id/current, PATCH} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/file-versions/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPackageFileController {/api/v1/package-files}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files/:id/sort-order, PATCH} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/package-files/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mSearchController {/api/v1/search}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/search/knowledge-packages, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mRecentUsageController {/api/v1/recent-usages}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/recent-usages/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mDepartmentController {/api/v1/departments}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/tree, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/:id/move, PATCH} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/departments/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mRoleController {/api/v1/roles}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/roles/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPermissionController {/api/v1/permissions}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/permissions/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mRolePermissionController {/api/v1/role-permissions}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/roles/:roleId/permissions, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/permissions/:permissionId/roles, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/batch-grant, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/batch-revoke, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/role-permissions/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mUserController {/api/v1/users}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id/department, PATCH} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id/status, PATCH} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/users/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mUserRoleController {/api/v1/user-roles}:[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/users/:userId/roles, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/roles/:roleId/users, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/:id, GET} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/batch-assign, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/batch-revoke, POST} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/:id, PUT} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/user-roles/:id, DELETE} route[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[KnowledgePackage] [39m[32mKnowledge package created: 3359b28c-080c-4866-a1c4-3083923f62c1[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"09b7f966-da35-4e55-b0d7-6899f2956f9e","method":"POST","path":"/api/v1/knowledge-packages","statusCode":201,"durationMs":3}[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"021664f6-6bd5-421e-8110-4dfbe26893f1","method":"GET","path":"/api/v1/knowledge-packages","statusCode":200,"durationMs":1}[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"05f9d5bd-de47-459b-968f-b59391b0ca93","method":"GET","path":"/api/v1/knowledge-packages/3359b28c-080c-4866-a1c4-3083923f62c1","statusCode":500,"durationMs":0}[39m
+[31m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"05f9d5bd-de47-459b-968f-b59391b0ca93","method":"GET","path":"/api/v1/knowledge-packages/3359b28c-080c-4866-a1c4-3083923f62c1","statusCode":500,"errorCode":"INTERNAL_ERROR"}[39m
+TypeError: this.knowledgePackageRepository.findActiveDetailById is not a function
+    at KnowledgePackageService.findDetailById (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/knowledge-package/knowledge-package.service.ts:109:68)
+    at KnowledgePackageController.findById (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/knowledge-package/knowledge-package.controller.ts:26:41)
+    at /Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:38:29
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"25194e2f-216f-40a3-b2dd-a8563a50e16c","method":"POST","path":"/api/v1/knowledge-packages","statusCode":404,"durationMs":0}[39m
+[31m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"25194e2f-216f-40a3-b2dd-a8563a50e16c","method":"POST","path":"/api/v1/knowledge-packages","statusCode":404,"errorCode":"NOT_FOUND"}[39m
+BusinessException: Product not found
+    at KnowledgePackageService.relationNotFoundException (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/knowledge-package/knowledge-package.service.ts:406:12)
+    at KnowledgePackageService.ensureRelationsExist (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/knowledge-package/knowledge-package.service.ts:392:20)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at KnowledgePackageService.create (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/modules/knowledge-package/knowledge-package.service.ts:120:5)
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Auth] [39m[32m{"authenticationSource":"DEVELOPMENT","userId":"11111111-1111-4111-8111-111111111111","status":"ACTIVE","usernameHash":"c5151d42f778","externalIdHash":null}[39m
+[32m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [32m    LOG[39m [38;5;3m[Request] [39m[32m{"requestId":"ee71b099-5d00-4b48-b7b6-d82cfd83d0c2","method":"POST","path":"/api/v1/knowledge-packages","statusCode":400,"durationMs":1}[39m
+[31m[Nest] 24315  - [39m07/17/2026, 5:06:40 PM [31m  ERROR[39m [38;5;3m[Exception] [39m[31m{"requestId":"ee71b099-5d00-4b48-b7b6-d82cfd83d0c2","method":"POST","path":"/api/v1/knowledge-packages","statusCode":400,"errorCode":"VALIDATION_ERROR"}[39m
+BusinessException: Request validation failed
+    at ValidationPipe.exceptionFactory (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/src/bootstrap.ts:33:9)
+    at ValidationPipe.transform (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.14.4_reflect-metadata@0.2.2_rxjs@7.8.2/node_modules/@nestjs/common/pipes/validation.pipe.js:79:30)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at resolveParamValue (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:151:23)
+    at async Promise.all (index 0)
+    at pipesFn (/Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:154:13)
+    at /Users/huangziyuan/Documents/Codex/2026-07-06/react-vite-demo-1-2-3/backend/node_modules/.pnpm/@nestjs+core@11.1.28_@nestjs+common@11.1.28_class-transformer@0.5.1_class-validator@0.1_eae2bcb28ab2d8d31226079b12ae0fc7/node_modules/@nestjs/core/router/router-execution-context.js:37:30
+FAIL test/knowledge-package.e2e-spec.ts
+  KnowledgePackage API e2e
+    ✕ creates, filters, reads, updates and soft deletes a knowledge package (47 ms)
+    ✓ returns not found when relation does not exist (3 ms)
+    ✓ validates create payloads with the global validation pipeline (13 ms)
+
+  ● KnowledgePackage API e2e › creates, filters, reads, updates and soft deletes a knowledge package
+
+    expected 200 "OK", got 500 "Internal Server Error"
+
+      321 |     expect(listResponse.body.data.pagination.total).toBe(1)
+      322 |
+    > 323 |     const detailResponse = await authenticatedRequest(app).get(`/api/v1/knowledge-packages/${id}`).expect(200)
+          |                                                                                                    ^
+      324 |
+      325 |     expect(detailResponse.body.data.code).toBe('qianfan-solution-package')
+      326 |
+
+      at Object.<anonymous> (test/knowledge-package.e2e-spec.ts:323:100)
+      ----
+      at Test._assertStatus (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:309:14)
+      at node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/.pnpm/supertest@7.2.2/node_modules/supertest/lib/test.js:152:11)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 2 passed, 3 total
+Snapshots:   0 total
+Time:        2.257 s
+Ran all test suites matching knowledge-package.e2e-spec.ts|--runInBand.
+[ELIFECYCLE] Command failed with exit code 1.

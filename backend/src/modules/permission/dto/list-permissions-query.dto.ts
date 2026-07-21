@@ -1,7 +1,8 @@
-import { Transform, Type } from 'class-transformer'
+import { Transform } from 'class-transformer'
 import { IsBoolean, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator'
 import { PageQueryDto } from '../../../common/dto/page-query.dto'
 import { PERMISSION_KEY_PATTERN, PermissionScope, PermissionType } from './create-permission.dto'
+import { StrictBooleanQuery } from '../../../common/transformers/strict-boolean.transformer'
 
 export class ListPermissionsQueryDto extends PageQueryDto {
   @IsOptional()
@@ -34,12 +35,12 @@ export class ListPermissionsQueryDto extends PageQueryDto {
   permissionType?: PermissionType
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   isSystem?: boolean
 
   @IsOptional()
-  @Type(() => Boolean)
+  @StrictBooleanQuery()
   @IsBoolean()
   isEnabled?: boolean
 

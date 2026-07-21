@@ -5,13 +5,60 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { DatabaseService } from '../src/infrastructure/database/database.service'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { UserRecord, UserRepository } from '../src/modules/user/user.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type UserOrderField = 'username' | 'displayName' | 'email' | 'userType' | 'status' | 'createdAt' | 'updatedAt'
 
 const departmentId = '30e75d33-6247-4cb6-8f8a-39df019ac435'
 const missingDepartmentId = '93fa1757-780a-4c07-9e26-4a05586b2d4c'
 const systemUserId = 'a4dd3b9f-a3ce-4fb5-b0fa-6dc3a47fe16d'
+
+class FakeDatabaseService {
+  async onModuleInit(): Promise<void> {}
+
+  async onModuleDestroy(): Promise<void> {}
+}
 
 class InMemoryUserRepository {
   private readonly items: User[] = [
@@ -285,8 +332,14 @@ describe('User API e2e', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     })
+      .overrideProvider(DatabaseService)
+      .useClass(FakeDatabaseService)
       .overrideProvider(UserRepository)
       .useClass(InMemoryUserRepository)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -299,7 +352,7 @@ describe('User API e2e', () => {
   })
 
   it('creates, lists, reads, updates, moves, changes status and deletes a user', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/users')
       .set('x-request-id', 'stage-21-user-request')
       .send({
@@ -320,20 +373,22 @@ describe('User API e2e', () => {
 
     const created = createResponse.body.data
 
-    await request(app.getHttpServer()).get('/api/v1/users?keyword=alice').expect(200)
-    await request(app.getHttpServer()).get(`/api/v1/users/${created.id}`).expect(200)
+    await authenticatedRequest(app).get('/api/v1/users?keyword=alice').expect(200)
+    await authenticatedRequest(app).get(`/api/v1/users/${created.id}`).expect(200)
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/users/${created.id}`)
       .send({
         displayName: 'Alice New',
+        email: ' ALICE.NEW@EXAMPLE.COM ',
         version: 1,
       })
       .expect(200)
 
     expect(updateResponse.body.data.displayName).toBe('Alice New')
+    expect(updateResponse.body.data.email).toBe('alice.new@example.com')
 
-    const departmentResponse = await request(app.getHttpServer())
+    const departmentResponse = await authenticatedRequest(app)
       .patch(`/api/v1/users/${created.id}/department`)
       .send({
         departmentId: null,
@@ -343,7 +398,7 @@ describe('User API e2e', () => {
 
     expect(departmentResponse.body.data.departmentId).toBeNull()
 
-    const statusResponse = await request(app.getHttpServer())
+    const statusResponse = await authenticatedRequest(app)
       .patch(`/api/v1/users/${created.id}/status`)
       .send({
         status: 'DISABLED',
@@ -353,12 +408,12 @@ describe('User API e2e', () => {
 
     expect(statusResponse.body.data.status).toBe('DISABLED')
 
-    await request(app.getHttpServer()).delete(`/api/v1/users/${created.id}?version=4`).expect(204)
-    await request(app.getHttpServer()).get(`/api/v1/users/${created.id}`).expect(404)
+    await authenticatedRequest(app).delete(`/api/v1/users/${created.id}?version=4`).expect(204)
+    await authenticatedRequest(app).get(`/api/v1/users/${created.id}`).expect(404)
   })
 
   it('rejects unique field conflict, missing department and invalid payloads', async () => {
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/users')
       .send({
         username: 'duplicate',
@@ -368,7 +423,7 @@ describe('User API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/users')
       .send({
         username: 'duplicate',
@@ -377,7 +432,7 @@ describe('User API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/users')
       .send({
         username: 'duplicate',
@@ -385,7 +440,16 @@ describe('User API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
+      .post('/api/v1/users')
+      .send({
+        username: 'duplicate-email',
+        displayName: 'Duplicate Email',
+        email: ' DUPLICATE@EXAMPLE.COM ',
+      })
+      .expect(409)
+
+    await authenticatedRequest(app)
       .post('/api/v1/users')
       .send({
         username: 'missing-department',
@@ -394,7 +458,7 @@ describe('User API e2e', () => {
       })
       .expect(404)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/users')
       .send({
         username: 'bad-email',
@@ -403,11 +467,20 @@ describe('User API e2e', () => {
       })
       .expect(400)
 
-    await request(app.getHttpServer()).get('/api/v1/users/not-a-uuid').expect(400)
+    await authenticatedRequest(app)
+      .post('/api/v1/users')
+      .send({
+        username: 'blank-email',
+        displayName: 'Blank Email',
+        email: '   ',
+      })
+      .expect(400)
+
+    await authenticatedRequest(app).get('/api/v1/users/not-a-uuid').expect(400)
   })
 
   it('protects system users and detects optimistic lock conflict', async () => {
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .patch(`/api/v1/users/${systemUserId}/status`)
       .send({
         status: 'DISABLED',
@@ -415,9 +488,9 @@ describe('User API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer()).delete(`/api/v1/users/${systemUserId}?version=1`).expect(409)
+    await authenticatedRequest(app).delete(`/api/v1/users/${systemUserId}?version=1`).expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/users/${systemUserId}`)
       .send({
         displayName: '系统用户',
@@ -426,7 +499,7 @@ describe('User API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/users/${systemUserId}`)
       .send({
         displayName: '系统用户',

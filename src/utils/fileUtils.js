@@ -44,10 +44,12 @@ function isInternalAccessUrl(url) {
 }
 
 export function formatDisplayFileSize(document) {
-  if (typeof document.size === 'number' && document.size > 0) {
-    if (document.size >= 1024 * 1024) return `${(document.size / 1024 / 1024).toFixed(2)} MB`
-    if (document.size >= 1024) return `${(document.size / 1024).toFixed(1)} KB`
-    return `${document.size} B`
+  const size = Number(document.size ?? document.fileSize)
+
+  if (Number.isFinite(size) && size > 0) {
+    if (size >= 1024 * 1024) return `${(size / 1024 / 1024).toFixed(2)} MB`
+    if (size >= 1024) return `${(size / 1024).toFixed(1)} KB`
+    return `${size} B`
   }
 
   return document.fileSize ?? '未记录大小'

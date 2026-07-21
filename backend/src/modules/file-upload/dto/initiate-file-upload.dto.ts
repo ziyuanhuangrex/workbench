@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer'
-import { IsInt, IsOptional, IsString, Length, Matches, Min } from 'class-validator'
+import { IsInt, IsOptional, IsString, IsUUID, Length, Matches, Min } from 'class-validator'
 
 export class InitiateFileUploadDto {
   @IsString()
@@ -29,4 +29,13 @@ export class InitiateFileUploadDto {
   @IsString()
   @Length(0, 1000)
   description?: string
+
+  @IsOptional()
+  @IsUUID()
+  targetFileAssetId?: string
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 1000)
+  changeLog?: string
 }

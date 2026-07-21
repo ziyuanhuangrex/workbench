@@ -5,7 +5,47 @@ import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
+import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { PackageFileRepository } from '../src/modules/package-file/package-file.repository'
+
+const AUTHENTICATED_TEST_USER = 'dev-system-admin'
+
+const e2eAuthUserRepository = {
+  findByUsername: jest.fn(async (username: string) =>
+    username === AUTHENTICATED_TEST_USER
+      ? {
+          id: '11111111-1111-4111-8111-111111111111',
+          externalId: null,
+          username: AUTHENTICATED_TEST_USER,
+          displayName: 'Dev System Admin',
+          departmentId: null,
+          userType: 'INTERNAL',
+          status: 'ACTIVE',
+          isSystem: true,
+          deletedAt: null,
+        }
+      : null,
+  ),
+  findByExternalId: jest.fn(async () => null),
+}
+
+const e2ePermissionService = {
+  getEffectivePermissions: jest.fn(async () => new Set(ALL_PERMISSION_CODES)),
+}
+
+function authenticatedRequest(app: INestApplication) {
+  const server = app.getHttpServer()
+
+  return {
+    get: (url: string) => request(server).get(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    post: (url: string) => request(server).post(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    put: (url: string) => request(server).put(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    patch: (url: string) => request(server).patch(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+    delete: (url: string) => request(server).delete(url).set('x-dev-user', AUTHENTICATED_TEST_USER),
+  }
+}
 
 type PackageFileOrderField = 'sortOrder' | 'displayName' | 'createdAt' | 'updatedAt'
 
@@ -228,6 +268,10 @@ describe('PackageFile API e2e', () => {
     })
       .overrideProvider(PackageFileRepository)
       .useClass(InMemoryPackageFileRepository)
+      .overrideProvider(AuthUserRepository)
+      .useValue(e2eAuthUserRepository)
+      .overrideProvider(EffectivePermissionService)
+      .useValue(e2ePermissionService)
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -240,7 +284,7 @@ describe('PackageFile API e2e', () => {
   })
 
   it('adds, lists, reads, updates, reorders and removes a package file relation', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/package-files')
       .set('x-request-id', 'stage-13-package-file-request')
       .send({
@@ -261,17 +305,17 @@ describe('PackageFile API e2e', () => {
 
     const id = createResponse.body.data.id as string
 
-    const listResponse = await request(app.getHttpServer())
+    const listResponse = await authenticatedRequest(app)
       .get(`/api/v1/package-files?page=1&pageSize=20&knowledgePackageId=${existingPackageId}&keyword=千帆`)
       .expect(200)
 
     expect(listResponse.body.data.items).toHaveLength(1)
 
-    const detailResponse = await request(app.getHttpServer()).get(`/api/v1/package-files/${id}`).expect(200)
+    const detailResponse = await authenticatedRequest(app).get(`/api/v1/package-files/${id}`).expect(200)
 
     expect(detailResponse.body.data.fileAssetId).toBe(existingFileAssetId)
 
-    const updateResponse = await request(app.getHttpServer())
+    const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/package-files/${id}`)
       .send({
         isRequired: false,
@@ -283,7 +327,7 @@ describe('PackageFile API e2e', () => {
     expect(updateResponse.body.data.version).toBe(2)
     expect(updateResponse.body.data.isRequired).toBe(false)
 
-    const reorderResponse = await request(app.getHttpServer())
+    const reorderResponse = await authenticatedRequest(app)
       .patch(`/api/v1/package-files/${id}/sort-order`)
       .send({
         sortOrder: 99,
@@ -294,12 +338,12 @@ describe('PackageFile API e2e', () => {
     expect(reorderResponse.body.data.sortOrder).toBe(99)
     expect(reorderResponse.body.data.version).toBe(3)
 
-    await request(app.getHttpServer()).delete(`/api/v1/package-files/${id}?version=3`).expect(204)
-    await request(app.getHttpServer()).get(`/api/v1/package-files/${id}`).expect(404)
+    await authenticatedRequest(app).delete(`/api/v1/package-files/${id}?version=3`).expect(204)
+    await authenticatedRequest(app).get(`/api/v1/package-files/${id}`).expect(404)
   })
 
   it('returns not found for missing knowledge package or file asset', async () => {
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/package-files')
       .send({
         knowledgePackageId: '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f',
@@ -308,7 +352,7 @@ describe('PackageFile API e2e', () => {
       })
       .expect(404)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/package-files')
       .send({
         knowledgePackageId: existingPackageId,
@@ -319,7 +363,7 @@ describe('PackageFile API e2e', () => {
   })
 
   it('returns conflict for duplicate active relation and stale optimistic lock', async () => {
-    const createResponse = await request(app.getHttpServer())
+    const createResponse = await authenticatedRequest(app)
       .post('/api/v1/package-files')
       .send({
         knowledgePackageId: existingPackageId,
@@ -329,7 +373,7 @@ describe('PackageFile API e2e', () => {
       })
       .expect(201)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .post('/api/v1/package-files')
       .send({
         knowledgePackageId: existingPackageId,
@@ -339,7 +383,7 @@ describe('PackageFile API e2e', () => {
       })
       .expect(409)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/package-files/${createResponse.body.data.id}`)
       .send({
         note: '第一次更新',
@@ -347,7 +391,7 @@ describe('PackageFile API e2e', () => {
       })
       .expect(200)
 
-    await request(app.getHttpServer())
+    await authenticatedRequest(app)
       .put(`/api/v1/package-files/${createResponse.body.data.id}`)
       .send({
         note: '旧版本更新',
@@ -357,9 +401,9 @@ describe('PackageFile API e2e', () => {
   })
 
   it('validates invalid uuid and create payloads with the global validation pipeline', async () => {
-    await request(app.getHttpServer()).get('/api/v1/package-files/not-a-uuid').expect(400)
+    await authenticatedRequest(app).get('/api/v1/package-files/not-a-uuid').expect(400)
 
-    const response = await request(app.getHttpServer())
+    const response = await authenticatedRequest(app)
       .post('/api/v1/package-files')
       .send({
         knowledgePackageId: existingPackageId,

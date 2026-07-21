@@ -33,6 +33,8 @@ export class FileRepository {
   cancelUpload() { throw new Error('Not implemented') }
   getPreviewUrl() { throw new Error('Not implemented') }
   requestDownload() { throw new Error('Not implemented') }
+  previewFileAsset() { throw new Error('Not implemented') }
+  downloadFileAsset() { throw new Error('Not implemented') }
   addFileToKnowledgePackage() { throw new Error('Not implemented') }
   removeFileFromKnowledgePackage() { throw new Error('Not implemented') }
   reorderPackageFiles() { throw new Error('Not implemented') }
