@@ -118,14 +118,17 @@ model KnowledgePackage {
 model Favorite {
   id                 String           @id @default(uuid()) @db.Uuid
   userKey            String           @db.VarChar(128)
+  userId             String?          @db.Uuid
   knowledgePackageId String           @db.Uuid
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   deletedAt          DateTime?
   version            Int              @default(1)
+  user               User?            @relation(fields: [userId], references: [id], onDelete: Restrict)
   knowledgePackage   KnowledgePackage @relation(fields: [knowledgePackageId], references: [id], onDelete: Restrict)
 
   @@index([userKey, deletedAt])
+  @@index([userId, deletedAt])
   @@index([knowledgePackageId, deletedAt])
   @@index([deletedAt, createdAt])
   @@map("favorites")
@@ -134,6 +137,7 @@ model Favorite {
 model RecentUsage {
   id                 String           @id @default(uuid()) @db.Uuid
   userKey            String           @db.VarChar(128)
+  userId             String?          @db.Uuid
   knowledgePackageId String           @db.Uuid
   lastUsedAt         DateTime         @default(now())
   useCount           Int              @default(1)
@@ -141,9 +145,11 @@ model RecentUsage {
   updatedAt          DateTime         @updatedAt
   deletedAt          DateTime?
   version            Int              @default(1)
+  user               User?            @relation(fields: [userId], references: [id], onDelete: Restrict)
   knowledgePackage   KnowledgePackage @relation(fields: [knowledgePackageId], references: [id], onDelete: Restrict)
 
   @@index([userKey, deletedAt, lastUsedAt])
+  @@index([userId, deletedAt, lastUsedAt])
   @@index([knowledgePackageId, deletedAt])
   @@index([deletedAt, lastUsedAt])
   @@map("recent_usages")
@@ -175,23 +181,25 @@ model Department {
 }
 
 model User {
-  id             String      @id @default(uuid()) @db.Uuid
-  externalId     String?     @unique @db.VarChar(128)
-  username       String      @unique @db.VarChar(128)
-  displayName    String      @db.VarChar(128)
-  email          String?     @unique @db.VarChar(255)
-  phone          String?     @db.VarChar(32)
-  employeeNumber String?     @unique @db.VarChar(64)
-  departmentId   String?     @db.Uuid
-  userType       String      @default("INTERNAL") @db.VarChar(32)
-  status         String      @default("ACTIVE") @db.VarChar(32)
-  isSystem       Boolean     @default(false)
+  id             String        @id @default(uuid()) @db.Uuid
+  externalId     String?       @unique @db.VarChar(128)
+  username       String        @unique @db.VarChar(128)
+  displayName    String        @db.VarChar(128)
+  email          String?       @unique @db.VarChar(255)
+  phone          String?       @db.VarChar(32)
+  employeeNumber String?       @unique @db.VarChar(64)
+  departmentId   String?       @db.Uuid
+  userType       String        @default("INTERNAL") @db.VarChar(32)
+  status         String        @default("ACTIVE") @db.VarChar(32)
+  isSystem       Boolean       @default(false)
   lastLoginAt    DateTime?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
   deletedAt      DateTime?
-  version        Int         @default(1)
-  department     Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  version        Int           @default(1)
+  department     Department?   @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  favorites      Favorite[]
+  recentUsages   RecentUsage[]
   userRoles      UserRole[]
 
   @@index([departmentId, deletedAt])

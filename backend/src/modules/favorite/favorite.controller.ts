@@ -36,8 +36,8 @@ export class FavoriteController {
 
   @Get(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.FAVORITE.READ] })
-  findById(@Param() params: FavoriteParamDto): Promise<FavoriteRecord> {
-    return this.favoriteService.findById(params.id)
+  findById(@Param() params: FavoriteParamDto, @CurrentUser() currentUser: CurrentUserValue): Promise<FavoriteRecord> {
+    return this.favoriteService.findById(params.id, currentUser.id)
   }
 
   @Post()
@@ -52,7 +52,7 @@ export class FavoriteController {
   @Delete(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.FAVORITE.DELETE] })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param() params: FavoriteParamDto, @Query() query: DeleteFavoriteQueryDto): Promise<void> {
-    await this.favoriteService.delete(params.id, query.version)
+  async delete(@Param() params: FavoriteParamDto, @Query() query: DeleteFavoriteQueryDto, @CurrentUser() currentUser: CurrentUserValue): Promise<void> {
+    await this.favoriteService.delete(params.id, query.version, currentUser.id)
   }
 }

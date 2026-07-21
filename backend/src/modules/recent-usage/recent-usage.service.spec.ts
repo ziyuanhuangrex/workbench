@@ -7,7 +7,7 @@ import { RecentUsageService } from './recent-usage.service'
 
 const recentUsageId = 'f28ad3ca-5f44-4d0b-aa64-7fbb92101c29'
 const knowledgePackageId = '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e'
-const userKey = 'user-001'
+const userKey = '11111111-1111-4111-8111-111111111111'
 
 function createKnowledgePackage(): KnowledgePackage {
   const now = new Date('2026-07-15T00:00:00.000Z')
@@ -38,6 +38,7 @@ function createRecentUsage(overrides: Partial<RecentUsage> = {}): RecentUsage {
   return {
     id: recentUsageId,
     userKey,
+    userId: userKey,
     knowledgePackageId,
     lastUsedAt: now,
     useCount: 1,
@@ -113,7 +114,7 @@ describe('RecentUsageService', () => {
     repository.create.mockResolvedValue(recentUsage)
 
     const result = await service.record({
-      userKey: ' user-001 ',
+      userKey: ` ${userKey} `,
       knowledgePackageId,
     })
 
@@ -286,7 +287,7 @@ describe('RecentUsageService', () => {
     const result = await service.list({
       page: 1,
       pageSize: 20,
-      userKey: ' user-001 ',
+      userKey: ` ${userKey} `,
       knowledgePackageId,
       keyword: '千帆',
       sortBy: 'lastUsedAt',
@@ -347,7 +348,7 @@ describe('RecentUsageService', () => {
   it('clears all active recent usages for one user', async () => {
     repository.softDeleteByUser.mockResolvedValue(3)
 
-    const result = await service.clearByUser(' user-001 ')
+    const result = await service.clearByUser(` ${userKey} `)
 
     expect(result).toEqual({ deletedCount: 3 })
     expect(repository.softDeleteByUser).toHaveBeenCalledWith(userKey)
@@ -382,7 +383,7 @@ describe('RecentUsageService', () => {
 
     const logText = logger.log.mock.calls.map((call) => String(call[0])).join('\n')
 
-    expect(logText).toContain('userKeyHash=')
+    expect(logText).toContain('userIdHash=')
     expect(logText).not.toContain(userKey)
   })
 

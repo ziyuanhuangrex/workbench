@@ -1,6 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common'
 import { PaginatedResponse } from '../../common/response/pagination'
-import { ClearRecentUsagesQueryDto } from './dto/clear-recent-usages-query.dto'
 import { DeleteRecentUsageQueryDto } from './dto/delete-recent-usage-query.dto'
 import { ListRecentUsagesQueryDto } from './dto/list-recent-usages-query.dto'
 import { RecentUsageParamDto } from './dto/recent-usage-param.dto'
@@ -27,8 +26,8 @@ export class RecentUsageController {
 
   @Get(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.RECENT_USAGE.READ] })
-  findById(@Param() params: RecentUsageParamDto): Promise<RecentUsageRecord> {
-    return this.recentUsageService.findById(params.id)
+  findById(@Param() params: RecentUsageParamDto, @CurrentUser() currentUser: CurrentUserValue): Promise<RecentUsageRecord> {
+    return this.recentUsageService.findById(params.id, currentUser.id)
   }
 
   @Post()
@@ -49,7 +48,7 @@ export class RecentUsageController {
   @Delete(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.RECENT_USAGE.DELETE] })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param() params: RecentUsageParamDto, @Query() query: DeleteRecentUsageQueryDto): Promise<void> {
-    await this.recentUsageService.delete(params.id, query.version)
+  async delete(@Param() params: RecentUsageParamDto, @Query() query: DeleteRecentUsageQueryDto, @CurrentUser() currentUser: CurrentUserValue): Promise<void> {
+    await this.recentUsageService.delete(params.id, query.version, currentUser.id)
   }
 }

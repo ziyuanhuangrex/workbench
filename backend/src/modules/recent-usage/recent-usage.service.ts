@@ -20,8 +20,8 @@ export class RecentUsageService {
     private readonly logger: BackendLoggerService,
   ) {}
 
-  async list(query: ListRecentUsagesQueryDto): Promise<PaginatedResponse<RecentUsageRecord>> {
-    const where = this.buildListWhere(query)
+  async list(query: ListRecentUsagesQueryDto & { userKey?: string }, userId?: string): Promise<PaginatedResponse<RecentUsageRecord>> {
+    const where = this.buildListWhere(query, userId)
     const total = await this.recentUsageRepository.count(where)
     const items = await this.recentUsageRepository.findMany({
       where,
@@ -35,15 +35,12 @@ export class RecentUsageService {
     return createPaginatedResponse(items, query.page, query.pageSize, total)
   }
 
-  async listForUser(userKey: string, query: ListRecentUsagesQueryDto): Promise<PaginatedResponse<RecentUsageRecord>> {
-    return this.list({
-      ...query,
-      userKey,
-    })
+  async listForUser(userId: string, query: ListRecentUsagesQueryDto): Promise<PaginatedResponse<RecentUsageRecord>> {
+    return this.list(query, userId)
   }
 
-  async findById(id: string): Promise<RecentUsageRecord> {
-    const recentUsage = await this.recentUsageRepository.findActiveRecordById(id)
+  async findById(id: string, userId?: string): Promise<RecentUsageRecord> {
+    const recentUsage = await this.recentUsageRepository.findActiveRecordById(id, userId)
 
     if (!recentUsage) {
       throw this.notFoundException(id)
@@ -52,31 +49,27 @@ export class RecentUsageService {
     return recentUsage
   }
 
-  async recordForUser(userKey: string, dto: RecordRecentUsageDto): Promise<RecentUsageRecord> {
-    const normalizedUserKey = userKey.trim()
-    return this.record({
-      ...dto,
-      userKey: normalizedUserKey,
-    })
+  async recordForUser(userId: string, dto: RecordRecentUsageDto): Promise<RecentUsageRecord> {
+    return this.record(dto, userId)
   }
 
-  async record(dto: RecordRecentUsageDto & { userKey: string }): Promise<RecentUsageRecord> {
-    const userKey = dto.userKey.trim()
-    const userKeyHash = this.hashUserKey(userKey)
+  async record(dto: RecordRecentUsageDto & { userKey?: string }, authenticatedUserId?: string): Promise<RecentUsageRecord> {
+    const userId = authenticatedUserId ?? dto.userKey?.trim() ?? ''
+    const userIdHash = this.hashUserId(userId)
 
     try {
       const result = await this.databaseService.runInTransaction(async (transactionClient) => {
         await this.ensureKnowledgePackageExists(dto.knowledgePackageId, transactionClient)
 
         const existing = await this.recentUsageRepository.findAnyByUserAndPackage(
-          userKey,
+          userId,
           dto.knowledgePackageId,
           transactionClient,
         )
 
         if (existing?.deletedAt === null) {
           const touched = await this.recentUsageRepository.touch(existing.id, transactionClient)
-          await this.pruneUserRecords(userKey, transactionClient)
+          await this.pruneUserRecords(userId, transactionClient)
 
           return {
             record: touched,
@@ -86,7 +79,7 @@ export class RecentUsageService {
 
         if (existing?.deletedAt) {
           const restored = await this.recentUsageRepository.restore(existing.id, transactionClient)
-          await this.pruneUserRecords(userKey, transactionClient)
+          await this.pruneUserRecords(userId, transactionClient)
 
           return {
             record: restored,
@@ -96,7 +89,8 @@ export class RecentUsageService {
 
         const recentUsage = await this.recentUsageRepository.create(
           {
-            userKey,
+            userKey: userId,
+            ...(authenticatedUserId ? { user: { connect: { id: userId } } } : {}),
             lastUsedAt: new Date(),
             useCount: 1,
             knowledgePackage: {
@@ -107,7 +101,7 @@ export class RecentUsageService {
           },
           transactionClient,
         )
-        await this.pruneUserRecords(userKey, transactionClient)
+        await this.pruneUserRecords(userId, transactionClient)
 
         return {
           record: recentUsage,
@@ -117,7 +111,7 @@ export class RecentUsageService {
 
       if (result.action === 'touched') {
         this.logger.log(
-          `Recent usage touched: recentUsageId=${result.record.id}, knowledgePackageId=${result.record.knowledgePackageId}, userKeyHash=${userKeyHash}, useCount=${result.record.useCount}`,
+          `Recent usage touched: recentUsageId=${result.record.id}, knowledgePackageId=${result.record.knowledgePackageId}, userIdHash=${userIdHash}, useCount=${result.record.useCount}`,
           'RecentUsage',
         )
 
@@ -126,7 +120,7 @@ export class RecentUsageService {
 
       if (result.action === 'restored') {
         this.logger.log(
-          `Recent usage restored: recentUsageId=${result.record.id}, knowledgePackageId=${result.record.knowledgePackageId}, userKeyHash=${userKeyHash}, useCount=${result.record.useCount}`,
+          `Recent usage restored: recentUsageId=${result.record.id}, knowledgePackageId=${result.record.knowledgePackageId}, userIdHash=${userIdHash}, useCount=${result.record.useCount}`,
           'RecentUsage',
         )
 
@@ -134,7 +128,7 @@ export class RecentUsageService {
       }
 
       this.logger.log(
-        `Recent usage created: recentUsageId=${result.record.id}, knowledgePackageId=${result.record.knowledgePackageId}, userKeyHash=${userKeyHash}`,
+        `Recent usage created: recentUsageId=${result.record.id}, knowledgePackageId=${result.record.knowledgePackageId}, userIdHash=${userIdHash}`,
         'RecentUsage',
       )
 
@@ -146,7 +140,7 @@ export class RecentUsageService {
 
       const touched = await this.databaseService.runInTransaction(async (transactionClient) => {
         const concurrentRecentUsage = await this.recentUsageRepository.findActiveByUserAndPackage(
-          userKey,
+          userId,
           dto.knowledgePackageId,
           transactionClient,
         )
@@ -156,14 +150,14 @@ export class RecentUsageService {
         }
 
         const touchedRecord = await this.recentUsageRepository.touch(concurrentRecentUsage.id, transactionClient)
-        await this.pruneUserRecords(userKey, transactionClient)
+        await this.pruneUserRecords(userId, transactionClient)
 
         return touchedRecord
       })
 
       if (touched) {
         this.logger.log(
-          `Recent usage touched after unique conflict: recentUsageId=${touched.id}, knowledgePackageId=${touched.knowledgePackageId}, userKeyHash=${userKeyHash}, useCount=${touched.useCount}`,
+          `Recent usage touched after unique conflict: recentUsageId=${touched.id}, knowledgePackageId=${touched.knowledgePackageId}, userIdHash=${userIdHash}, useCount=${touched.useCount}`,
           'RecentUsage',
         )
 
@@ -181,14 +175,19 @@ export class RecentUsageService {
     }
   }
 
-  async delete(id: string, version: number): Promise<void> {
-    await this.recentUsageRepository.findActiveById(id).then((recentUsage) => {
+  async delete(id: string, version: number, userId?: string): Promise<void> {
+    const lookup = userId
+      ? this.recentUsageRepository.findActiveRecordById(id, userId)
+      : this.recentUsageRepository.findActiveById(id)
+    await lookup.then((recentUsage) => {
       if (!recentUsage) {
         throw this.notFoundException(id)
       }
     })
 
-    const deletedCount = await this.recentUsageRepository.softDeleteWithVersion(id, version)
+    const deletedCount = userId
+      ? await this.recentUsageRepository.softDeleteWithVersion(id, version, userId)
+      : await this.recentUsageRepository.softDeleteWithVersion(id, version)
 
     if (deletedCount === 0) {
       await this.rejectMissingOrVersionConflict(id, version)
@@ -197,29 +196,26 @@ export class RecentUsageService {
     this.logger.log(`Recent usage soft deleted: recentUsageId=${id}, version=${version}`, 'RecentUsage')
   }
 
-  async clearByUser(userKey: string): Promise<{ deletedCount: number }> {
-    const normalizedUserKey = userKey.trim()
-    const deletedCount = await this.recentUsageRepository.softDeleteByUser(normalizedUserKey)
+  async clearByUser(userId: string): Promise<{ deletedCount: number }> {
+    const normalizedUserId = userId.trim()
+    const deletedCount = await this.recentUsageRepository.softDeleteByUser(normalizedUserId)
 
     this.logger.log(
-      `Recent usage cleared by user: userKeyHash=${this.hashUserKey(normalizedUserKey)}, deletedCount=${deletedCount}`,
+      `Recent usage cleared by user: userIdHash=${this.hashUserId(normalizedUserId)}, deletedCount=${deletedCount}`,
       'RecentUsage',
     )
 
     return { deletedCount }
   }
 
-  private buildListWhere(query: ListRecentUsagesQueryDto): Prisma.RecentUsageWhereInput {
+  private buildListWhere(query: ListRecentUsagesQueryDto & { userKey?: string }, userId?: string): Prisma.RecentUsageWhereInput {
     const trimmedKeyword = query.keyword?.trim()
     const where: Prisma.RecentUsageWhereInput = {
       deletedAt: null,
       knowledgePackage: {
         deletedAt: null,
       },
-    }
-
-    if (query.userKey) {
-      where.userKey = query.userKey.trim()
+      ...(userId ? { userId } : query.userKey ? { userKey: query.userKey.trim() } : {}),
     }
 
     if (query.knowledgePackageId) {
@@ -273,9 +269,9 @@ export class RecentUsageService {
     }
   }
 
-  private async pruneUserRecords(userKey: string, transactionClient?: Prisma.TransactionClient): Promise<void> {
+  private async pruneUserRecords(userId: string, transactionClient?: Prisma.TransactionClient): Promise<void> {
     const excessIds = await this.recentUsageRepository.findActiveIdsBeyondLimit(
-      userKey,
+      userId,
       MAX_RECENT_USAGE_PER_USER,
       transactionClient,
     )
@@ -283,7 +279,7 @@ export class RecentUsageService {
 
     if (deletedCount > 0) {
       this.logger.log(
-        `Recent usage pruned: userKeyHash=${this.hashUserKey(userKey)}, deletedCount=${deletedCount}, limit=${MAX_RECENT_USAGE_PER_USER}`,
+        `Recent usage pruned: userIdHash=${this.hashUserId(userId)}, deletedCount=${deletedCount}, limit=${MAX_RECENT_USAGE_PER_USER}`,
         'RecentUsage',
       )
     }
@@ -322,7 +318,7 @@ export class RecentUsageService {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
   }
 
-  private hashUserKey(userKey: string): string {
-    return createHash('sha256').update(userKey).digest('hex').slice(0, 12)
+  private hashUserId(userId: string): string {
+    return createHash('sha256').update(userId).digest('hex').slice(0, 12)
   }
 }

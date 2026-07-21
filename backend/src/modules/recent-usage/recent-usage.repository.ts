@@ -4,7 +4,6 @@ import { DatabaseService } from '../../infrastructure/database/database.service'
 
 export const recentUsageSelect = {
   id: true,
-  userKey: true,
   knowledgePackageId: true,
   lastUsedAt: true,
   useCount: true,
@@ -64,10 +63,11 @@ export class RecentUsageRepository {
     })
   }
 
-  async findActiveRecordById(id: string): Promise<RecentUsageRecord | null> {
+  async findActiveRecordById(id: string, userId?: string): Promise<RecentUsageRecord | null> {
     return this.databaseService.recentUsage.findFirst({
       where: {
         id,
+        ...(userId ? { userId } : {}),
         deletedAt: null,
         knowledgePackage: {
           deletedAt: null,
@@ -87,13 +87,13 @@ export class RecentUsageRepository {
   }
 
   async findActiveByUserAndPackage(
-    userKey: string,
+    userId: string,
     knowledgePackageId: string,
     client?: Prisma.TransactionClient,
   ): Promise<RecentUsageRecord | null> {
     return this.getClient(client).recentUsage.findFirst({
       where: {
-        userKey,
+        userId,
         knowledgePackageId,
         deletedAt: null,
         knowledgePackage: {
@@ -105,13 +105,13 @@ export class RecentUsageRepository {
   }
 
   async findAnyByUserAndPackage(
-    userKey: string,
+    userId: string,
     knowledgePackageId: string,
     client?: Prisma.TransactionClient,
   ): Promise<RecentUsageRecord | null> {
     return this.getClient(client).recentUsage.findFirst({
       where: {
-        userKey,
+        userId,
         knowledgePackageId,
       },
       orderBy: {
@@ -163,10 +163,10 @@ export class RecentUsageRepository {
     })
   }
 
-  async findActiveIdsBeyondLimit(userKey: string, limit: number, client?: Prisma.TransactionClient): Promise<string[]> {
+  async findActiveIdsBeyondLimit(userId: string, limit: number, client?: Prisma.TransactionClient): Promise<string[]> {
     const items = await this.getClient(client).recentUsage.findMany({
       where: {
-        userKey,
+        userId,
         deletedAt: null,
         knowledgePackage: {
           deletedAt: null,
@@ -207,10 +207,11 @@ export class RecentUsageRepository {
     return result.count
   }
 
-  async softDeleteWithVersion(id: string, version: number): Promise<number> {
+  async softDeleteWithVersion(id: string, version: number, userId?: string): Promise<number> {
     const result = await this.databaseService.recentUsage.updateMany({
       where: {
         id,
+        ...(userId ? { userId } : {}),
         version,
         deletedAt: null,
       },
@@ -225,10 +226,10 @@ export class RecentUsageRepository {
     return result.count
   }
 
-  async softDeleteByUser(userKey: string): Promise<number> {
+  async softDeleteByUser(userId: string): Promise<number> {
     const result = await this.databaseService.recentUsage.updateMany({
       where: {
-        userKey,
+        userId,
         deletedAt: null,
       },
       data: {

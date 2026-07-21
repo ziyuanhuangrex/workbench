@@ -4,7 +4,6 @@ import { DatabaseService } from '../../infrastructure/database/database.service'
 
 export const favoriteSelect = {
   id: true,
-  userKey: true,
   knowledgePackageId: true,
   createdAt: true,
   updatedAt: true,
@@ -58,10 +57,11 @@ export class FavoriteRepository {
     })
   }
 
-  async findActiveRecordById(id: string): Promise<FavoriteRecord | null> {
+  async findActiveRecordById(id: string, userId?: string): Promise<FavoriteRecord | null> {
     return this.databaseService.favorite.findFirst({
       where: {
         id,
+        ...(userId ? { userId } : {}),
         deletedAt: null,
       },
       select: favoriteSelect,
@@ -77,10 +77,10 @@ export class FavoriteRepository {
     })
   }
 
-  async findActiveByUserAndPackage(userKey: string, knowledgePackageId: string): Promise<FavoriteRecord | null> {
+  async findActiveByUserAndPackage(userId: string, knowledgePackageId: string): Promise<FavoriteRecord | null> {
     return this.databaseService.favorite.findFirst({
       where: {
-        userKey,
+        userId,
         knowledgePackageId,
         deletedAt: null,
         knowledgePackage: {
@@ -91,10 +91,10 @@ export class FavoriteRepository {
     })
   }
 
-  async findAnyByUserAndPackage(userKey: string, knowledgePackageId: string): Promise<FavoriteRecord | null> {
+  async findAnyByUserAndPackage(userId: string, knowledgePackageId: string): Promise<FavoriteRecord | null> {
     return this.databaseService.favorite.findFirst({
       where: {
-        userKey,
+        userId,
         knowledgePackageId,
       },
       orderBy: {
@@ -126,10 +126,11 @@ export class FavoriteRepository {
     })
   }
 
-  async softDeleteWithVersion(id: string, version: number): Promise<number> {
+  async softDeleteWithVersion(id: string, version: number, userId?: string): Promise<number> {
     const result = await this.databaseService.favorite.updateMany({
       where: {
         id,
+        ...(userId ? { userId } : {}),
         version,
         deletedAt: null,
       },

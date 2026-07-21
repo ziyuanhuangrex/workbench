@@ -7,7 +7,7 @@ import { FavoriteService } from './favorite.service'
 
 const favoriteId = 'a81e9e46-2b14-463f-87c4-09cbfd542a20'
 const knowledgePackageId = '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e'
-const userKey = 'user-001'
+const userKey = '11111111-1111-4111-8111-111111111111'
 
 function createKnowledgePackage(): KnowledgePackage {
   const now = new Date('2026-07-15T00:00:00.000Z')
@@ -38,6 +38,7 @@ function createFavorite(overrides: Partial<Favorite> = {}): Favorite {
   return {
     id: favoriteId,
     userKey,
+    userId: userKey,
     knowledgePackageId,
     createdAt: now,
     updatedAt: now,
@@ -99,7 +100,7 @@ describe('FavoriteService', () => {
     repository.create.mockResolvedValue(favorite)
 
     const result = await service.create({
-      userKey: ' user-001 ',
+      userKey: ` ${userKey} `,
       knowledgePackageId,
     })
 
@@ -234,7 +235,7 @@ describe('FavoriteService', () => {
 
     const logText = logger.log.mock.calls.map((call) => String(call[0])).join('\n')
 
-    expect(logText).toContain('userKeyHash=')
+    expect(logText).toContain('userIdHash=')
     expect(logText).not.toContain(userKey)
   })
 
@@ -258,7 +259,7 @@ describe('FavoriteService', () => {
     const result = await service.list({
       page: 1,
       pageSize: 20,
-      userKey: ' user-001 ',
+      userKey: ` ${userKey} `,
       knowledgePackageId,
       keyword: '千帆',
       sortBy: 'createdAt',

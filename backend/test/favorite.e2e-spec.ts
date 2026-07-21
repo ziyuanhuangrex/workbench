@@ -114,6 +114,7 @@ class InMemoryFavoriteRepository {
     const item: Favorite = {
       id: randomUUID(),
       userKey: data.userKey,
+      userId: AUTHENTICATED_TEST_USER_ID,
       knowledgePackageId: this.readConnectId(data.knowledgePackage) ?? existingPackageId,
       createdAt: now,
       updatedAt: now,
@@ -300,7 +301,7 @@ describe('Favorite API e2e', () => {
     expect(detailResponse.body.data.knowledgePackageId).toBe(existingPackageId)
 
     const statusResponse = await authenticatedRequest(app)
-      .get(`/api/v1/favorites/status?userKey=${AUTHENTICATED_TEST_USER_ID}&knowledgePackageId=${existingPackageId}`)
+      .get(`/api/v1/favorites/status?knowledgePackageId=${existingPackageId}`)
       .expect(200)
 
     expect(statusResponse.body.data.isFavorited).toBe(true)
@@ -310,7 +311,7 @@ describe('Favorite API e2e', () => {
     await authenticatedRequest(app).get(`/api/v1/favorites/${id}`).expect(404)
 
     const removedStatusResponse = await authenticatedRequest(app)
-      .get(`/api/v1/favorites/status?userKey=${AUTHENTICATED_TEST_USER_ID}&knowledgePackageId=${existingPackageId}`)
+      .get(`/api/v1/favorites/status?knowledgePackageId=${existingPackageId}`)
       .expect(200)
 
     expect(removedStatusResponse.body.data.isFavorited).toBe(false)
@@ -396,5 +397,16 @@ describe('Favorite API e2e', () => {
 
     expect(response.body.success).toBe(true)
     expect(response.body.data.knowledgePackageId).toBe(existingPackageId)
+  })
+
+  it('rejects client-supplied favorite owner identity', async () => {
+    await authenticatedRequest(app)
+      .get(`/api/v1/favorites/status?knowledgePackageId=${existingPackageId}&userKey=${AUTHENTICATED_TEST_USER_ID}`)
+      .expect(400)
+
+    await authenticatedRequest(app)
+      .post('/api/v1/favorites')
+      .send({ knowledgePackageId: existingPackageId, userId: AUTHENTICATED_TEST_USER_ID })
+      .expect(400)
   })
 })

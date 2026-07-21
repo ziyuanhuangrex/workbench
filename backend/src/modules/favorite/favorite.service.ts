@@ -21,8 +21,8 @@ export class FavoriteService {
     private readonly logger: BackendLoggerService,
   ) {}
 
-  async list(query: ListFavoritesQueryDto): Promise<PaginatedResponse<FavoriteRecord>> {
-    const where = this.buildListWhere(query)
+  async list(query: ListFavoritesQueryDto & { userKey?: string }, userId?: string): Promise<PaginatedResponse<FavoriteRecord>> {
+    const where = this.buildListWhere(query, userId)
     const total = await this.favoriteRepository.count(where)
     const items = await this.favoriteRepository.findMany({
       where,
@@ -36,15 +36,12 @@ export class FavoriteService {
     return createPaginatedResponse(items, query.page, query.pageSize, total)
   }
 
-  async listForUser(userKey: string, query: ListFavoritesQueryDto): Promise<PaginatedResponse<FavoriteRecord>> {
-    return this.list({
-      ...query,
-      userKey,
-    })
+  async listForUser(userId: string, query: ListFavoritesQueryDto): Promise<PaginatedResponse<FavoriteRecord>> {
+    return this.list(query, userId)
   }
 
-  async findById(id: string): Promise<FavoriteRecord> {
-    const favorite = await this.favoriteRepository.findActiveRecordById(id)
+  async findById(id: string, userId?: string): Promise<FavoriteRecord> {
+    const favorite = await this.favoriteRepository.findActiveRecordById(id, userId)
 
     if (!favorite) {
       throw this.notFoundException(id)
@@ -53,8 +50,8 @@ export class FavoriteService {
     return favorite
   }
 
-  async getStatus(userKey: string, knowledgePackageId: string): Promise<FavoriteStatusResponse> {
-    const favorite = await this.favoriteRepository.findActiveByUserAndPackage(userKey.trim(), knowledgePackageId)
+  async getStatus(userId: string, knowledgePackageId: string): Promise<FavoriteStatusResponse> {
+    const favorite = await this.favoriteRepository.findActiveByUserAndPackage(userId, knowledgePackageId)
 
     return {
       isFavorited: Boolean(favorite),
@@ -62,25 +59,21 @@ export class FavoriteService {
     }
   }
 
-  async createForUser(userKey: string, dto: CreateFavoriteDto): Promise<FavoriteRecord> {
-    const normalizedUserKey = userKey.trim()
-    return this.create({
-      ...dto,
-      userKey: normalizedUserKey,
-    })
+  async createForUser(userId: string, dto: CreateFavoriteDto): Promise<FavoriteRecord> {
+    return this.create(dto, userId)
   }
 
-  async create(dto: CreateFavoriteDto & { userKey: string }): Promise<FavoriteRecord> {
-    const userKey = dto.userKey.trim()
-    const userKeyHash = this.hashUserKey(userKey)
+  async create(dto: CreateFavoriteDto & { userKey?: string }, authenticatedUserId?: string): Promise<FavoriteRecord> {
+    const userId = authenticatedUserId ?? dto.userKey?.trim() ?? ''
+    const userIdHash = this.hashUserId(userId)
 
     await this.ensureKnowledgePackageExists(dto.knowledgePackageId)
 
-    const existing = await this.favoriteRepository.findAnyByUserAndPackage(userKey, dto.knowledgePackageId)
+    const existing = await this.favoriteRepository.findAnyByUserAndPackage(userId, dto.knowledgePackageId)
 
     if (existing?.deletedAt === null) {
       this.logger.log(
-        `Favorite idempotent hit: favoriteId=${existing.id}, knowledgePackageId=${existing.knowledgePackageId}, userKeyHash=${userKeyHash}`,
+        `Favorite idempotent hit: favoriteId=${existing.id}, knowledgePackageId=${existing.knowledgePackageId}, userIdHash=${userIdHash}`,
         'Favorite',
       )
 
@@ -91,7 +84,7 @@ export class FavoriteService {
       const restored = await this.favoriteRepository.restore(existing.id)
 
       this.logger.log(
-        `Favorite restored: favoriteId=${restored.id}, knowledgePackageId=${restored.knowledgePackageId}, userKeyHash=${userKeyHash}, version=${restored.version}`,
+        `Favorite restored: favoriteId=${restored.id}, knowledgePackageId=${restored.knowledgePackageId}, userIdHash=${userIdHash}, version=${restored.version}`,
         'Favorite',
       )
 
@@ -100,7 +93,8 @@ export class FavoriteService {
 
     try {
       const favorite = await this.favoriteRepository.create({
-        userKey,
+        userKey: userId,
+        ...(authenticatedUserId ? { user: { connect: { id: userId } } } : {}),
         knowledgePackage: {
           connect: {
             id: dto.knowledgePackageId,
@@ -109,7 +103,7 @@ export class FavoriteService {
       })
 
       this.logger.log(
-        `Favorite created: favoriteId=${favorite.id}, knowledgePackageId=${favorite.knowledgePackageId}, userKeyHash=${userKeyHash}`,
+        `Favorite created: favoriteId=${favorite.id}, knowledgePackageId=${favorite.knowledgePackageId}, userIdHash=${userIdHash}`,
         'Favorite',
       )
 
@@ -119,11 +113,11 @@ export class FavoriteService {
         throw error
       }
 
-      const concurrentFavorite = await this.favoriteRepository.findActiveByUserAndPackage(userKey, dto.knowledgePackageId)
+      const concurrentFavorite = await this.favoriteRepository.findActiveByUserAndPackage(userId, dto.knowledgePackageId)
 
       if (concurrentFavorite) {
         this.logger.log(
-          `Favorite idempotent hit after unique conflict: favoriteId=${concurrentFavorite.id}, knowledgePackageId=${concurrentFavorite.knowledgePackageId}, userKeyHash=${userKeyHash}`,
+          `Favorite idempotent hit after unique conflict: favoriteId=${concurrentFavorite.id}, knowledgePackageId=${concurrentFavorite.knowledgePackageId}, userIdHash=${userIdHash}`,
           'Favorite',
         )
 
@@ -141,14 +135,19 @@ export class FavoriteService {
     }
   }
 
-  async delete(id: string, version: number): Promise<void> {
-    await this.favoriteRepository.findActiveById(id).then((favorite) => {
+  async delete(id: string, version: number, userId?: string): Promise<void> {
+    const lookup = userId
+      ? this.favoriteRepository.findActiveRecordById(id, userId)
+      : this.favoriteRepository.findActiveById(id)
+    await lookup.then((favorite) => {
       if (!favorite) {
         throw this.notFoundException(id)
       }
     })
 
-    const deletedCount = await this.favoriteRepository.softDeleteWithVersion(id, version)
+    const deletedCount = userId
+      ? await this.favoriteRepository.softDeleteWithVersion(id, version, userId)
+      : await this.favoriteRepository.softDeleteWithVersion(id, version)
 
     if (deletedCount === 0) {
       await this.rejectMissingOrVersionConflict(id, version)
@@ -157,17 +156,14 @@ export class FavoriteService {
     this.logger.log(`Favorite soft deleted: favoriteId=${id}, version=${version}`, 'Favorite')
   }
 
-  private buildListWhere(query: ListFavoritesQueryDto): Prisma.FavoriteWhereInput {
+  private buildListWhere(query: ListFavoritesQueryDto & { userKey?: string }, userId?: string): Prisma.FavoriteWhereInput {
     const trimmedKeyword = query.keyword?.trim()
     const where: Prisma.FavoriteWhereInput = {
       deletedAt: null,
       knowledgePackage: {
         deletedAt: null,
       },
-    }
-
-    if (query.userKey) {
-      where.userKey = query.userKey.trim()
+      ...(userId ? { userId } : query.userKey ? { userKey: query.userKey.trim() } : {}),
     }
 
     if (query.knowledgePackageId) {
@@ -248,7 +244,7 @@ export class FavoriteService {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
   }
 
-  private hashUserKey(userKey: string): string {
-    return createHash('sha256').update(userKey).digest('hex').slice(0, 12)
+  private hashUserId(userId: string): string {
+    return createHash('sha256').update(userId).digest('hex').slice(0, 12)
   }
 }

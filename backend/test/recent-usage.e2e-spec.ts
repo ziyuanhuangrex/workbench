@@ -114,6 +114,7 @@ class InMemoryRecentUsageRepository {
     const item: RecentUsage = {
       id: randomUUID(),
       userKey: data.userKey,
+      userId: AUTHENTICATED_TEST_USER_ID,
       knowledgePackageId: this.readConnectId(data.knowledgePackage) ?? existingPackageId,
       lastUsedAt: data.lastUsedAt instanceof Date ? data.lastUsedAt : now,
       useCount: typeof data.useCount === 'number' ? data.useCount : 1,
@@ -473,5 +474,16 @@ describe('RecentUsage API e2e', () => {
 
     expect(response.body.success).toBe(true)
     expect(response.body.data.knowledgePackageId).toBe(existingPackageId)
+  })
+
+  it('rejects client-supplied recent usage owner identity', async () => {
+    await authenticatedRequest(app)
+      .get(`/api/v1/recent-usages?page=1&pageSize=20&userKey=${AUTHENTICATED_TEST_USER_ID}`)
+      .expect(400)
+
+    await authenticatedRequest(app)
+      .post('/api/v1/recent-usages')
+      .send({ knowledgePackageId: existingPackageId, userId: AUTHENTICATED_TEST_USER_ID })
+      .expect(400)
   })
 })
