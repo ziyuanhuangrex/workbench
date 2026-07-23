@@ -10,6 +10,7 @@ import type { CurrentUser } from '../auth/interfaces/current-user.interface'
 import { InitiateFileUploadDto } from './dto/initiate-file-upload.dto'
 import { FileUploadRepository } from './file-upload.repository'
 import { UploadedContentFile } from './interfaces/uploaded-content-file.interface'
+import { OperationAuditService } from '../operation-audit/operation-audit.service'
 
 export interface InitiateUploadResponse {
   uploadSessionId: string
@@ -75,6 +76,7 @@ export class FileUploadService {
     private readonly storageAdapter: LocalStorageAdapter,
     private readonly appConfigService: AppConfigService,
     private readonly logger: BackendLoggerService,
+    private readonly operationAuditService?: OperationAuditService,
   ) {}
 
   async initiate(dto: InitiateFileUploadDto, currentUser: CurrentUser): Promise<InitiateUploadResponse> {
@@ -184,7 +186,7 @@ export class FileUploadService {
     }
   }
 
-  async complete(sessionId: string, currentUser: CurrentUser): Promise<CompleteUploadResponse> {
+  async complete(sessionId: string, currentUser: CurrentUser, requestId?: string): Promise<CompleteUploadResponse> {
     const session = await this.getOwnedSession(sessionId, currentUser)
 
     if (session.status === 'COMPLETED' && session.fileAssetId && session.fileVersionId) {
@@ -225,6 +227,9 @@ export class FileUploadService {
       })
 
       this.logger.log(`Upload session completed: sessionId=${session.id}, fileAssetId=${result.fileAsset.id}`, 'FileUpload')
+      if (session.targetFileAssetId) {
+        await this.operationAuditService?.recordSuccess({ context: { actorUserId: currentUser.id, requestId }, action: 'file-version:upload', resourceType: 'file-version', resourceId: result.fileVersion.id, summary: `为已有文件上传新版本 ${result.fileVersion.versionNumber}`, metadata: { fileAssetId: result.fileAsset.id, versionNumber: result.fileVersion.versionNumber } })
+      }
 
       return this.toCompleteResponse(result)
     } catch (error) {

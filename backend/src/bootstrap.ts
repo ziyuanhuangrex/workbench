@@ -42,7 +42,10 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalInterceptors(new RequestLoggingInterceptor(logger), new SuccessResponseInterceptor(app.get(Reflector)))
 
   app.setGlobalPrefix(serverConfig.apiPrefix, {
-    exclude: [{ path: 'health', method: RequestMethod.GET }],
+    exclude: [
+      { path: 'health', method: RequestMethod.GET },
+      { path: 'health/ready', method: RequestMethod.GET },
+    ],
   })
 
   app.enableCors({

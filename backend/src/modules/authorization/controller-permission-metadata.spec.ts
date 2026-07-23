@@ -10,6 +10,7 @@ import { FileVersionController } from '../file-version/file-version.controller'
 import { HealthController } from '../health/health.controller'
 import { KnowledgePackageController } from '../knowledge-package/knowledge-package.controller'
 import { MaterialTypeController } from '../material-type/material-type.controller'
+import { OperationAuditController } from '../operation-audit/operation-audit.controller'
 import { PackageFileController } from '../package-file/package-file.controller'
 import { PermissionController } from '../permission/permission.controller'
 import { ProductController } from '../product/product.controller'
@@ -44,6 +45,7 @@ const protectedControllerExpectations: readonly ControllerMethodExpectation[] = 
   ...crud(FileAssetController, 'FILE_ASSET'),
   ...crud(FileVersionController, 'FILE_VERSION', { setCurrent: 'UPDATE' }),
   ...crud(PackageFileController, 'PACKAGE_FILE', { reorder: 'UPDATE' }),
+  { controller: OperationAuditController, methodName: 'list', permissions: [PERMISSIONS.OPERATION_AUDIT.READ] },
   ...crud(DepartmentController, 'DEPARTMENT', { tree: 'READ', move: 'UPDATE' }),
   ...crud(RoleController, 'ROLE'),
   ...crud(PermissionController, 'PERMISSION'),

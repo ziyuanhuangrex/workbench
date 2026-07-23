@@ -1,4 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Req } from '@nestjs/common'
+import type { RequestWithId } from '../../common/types/request-with-id'
+import { CurrentUser } from '../auth/decorators/current-user.decorator'
+import type { CurrentUser as CurrentUserValue } from '../auth/interfaces/current-user.interface'
 import { PaginatedResponse } from '../../common/response/pagination'
 import { CreateFileVersionDto } from './dto/create-file-version.dto'
 import { DeleteFileVersionQueryDto } from './dto/delete-file-version-query.dto'
@@ -43,8 +46,10 @@ export class FileVersionController {
   setCurrent(
     @Param() params: FileVersionParamDto,
     @Body() dto: SetCurrentFileVersionDto,
+    @CurrentUser() user: CurrentUserValue,
+    @Req() request: RequestWithId,
   ): Promise<FileVersionResponse> {
-    return this.fileVersionService.setCurrent(params.id, dto.version)
+    return this.fileVersionService.setCurrent(params.id, dto.version, { actorUserId: user.id, requestId: request.requestId })
   }
 
   @Delete(':id')

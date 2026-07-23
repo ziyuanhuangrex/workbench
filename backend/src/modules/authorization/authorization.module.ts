@@ -17,5 +17,6 @@ import { NoopEffectivePermissionCache } from './noop-effective-permission.cache'
       useClass: PermissionGuard,
     },
   ],
+  exports: [EffectivePermissionService],
 })
 export class AuthorizationModule {}

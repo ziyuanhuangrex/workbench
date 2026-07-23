@@ -3,9 +3,10 @@ import { BackendInfrastructureModule } from '../../infrastructure/backend-infras
 import { PackageFileController } from './package-file.controller'
 import { PackageFileRepository } from './package-file.repository'
 import { PackageFileService } from './package-file.service'
+import { OperationAuditModule } from '../operation-audit/operation-audit.module'
 
 @Module({
-  imports: [BackendInfrastructureModule],
+  imports: [BackendInfrastructureModule, OperationAuditModule],
   controllers: [PackageFileController],
   providers: [PackageFileRepository, PackageFileService],
 })

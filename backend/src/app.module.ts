@@ -11,7 +11,9 @@ import { FileVersionModule } from './modules/file-version/file-version.module'
 import { FileUploadModule } from './modules/file-upload/file-upload.module'
 import { HealthModule } from './modules/health/health.module'
 import { KnowledgePackageModule } from './modules/knowledge-package/knowledge-package.module'
+import { DemoDataModule } from './modules/demo-data/demo-data.module'
 import { MaterialTypeModule } from './modules/material-type/material-type.module'
+import { OperationAuditModule } from './modules/operation-audit/operation-audit.module'
 import { PackageFileModule } from './modules/package-file/package-file.module'
 import { PermissionModule } from './modules/permission/permission.module'
 import { ProductModule } from './modules/product/product.module'
@@ -34,7 +36,9 @@ import { UserRoleModule } from './modules/user-role/user-role.module'
     ProductModule,
     BusinessStageModule,
     MaterialTypeModule,
+    OperationAuditModule,
     KnowledgePackageModule,
+    DemoDataModule,
     FileAssetModule,
     FileUploadModule,
     FavoriteModule,

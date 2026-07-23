@@ -1,5 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query, Req } from '@nestjs/common'
 import { KnowledgePackage } from '@prisma/client'
+import type { RequestWithId } from '../../common/types/request-with-id'
+import { CurrentUser } from '../auth/decorators/current-user.decorator'
+import type { CurrentUser as CurrentUserValue } from '../auth/interfaces/current-user.interface'
 import { PaginatedResponse } from '../../common/response/pagination'
 import { CreateKnowledgePackageDto } from './dto/create-knowledge-package.dto'
 import { DeleteKnowledgePackageQueryDto } from './dto/delete-knowledge-package-query.dto'
@@ -28,20 +31,20 @@ export class KnowledgePackageController {
 
   @Post()
   @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.CREATE] })
-  create(@Body() dto: CreateKnowledgePackageDto): Promise<KnowledgePackage> {
-    return this.knowledgePackageService.create(dto)
+  create(@Body() dto: CreateKnowledgePackageDto, @CurrentUser() user: CurrentUserValue, @Req() request: RequestWithId): Promise<KnowledgePackage> {
+    return this.knowledgePackageService.create(dto, { actorUserId: user.id, requestId: request.requestId })
   }
 
   @Put(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.UPDATE] })
-  update(@Param() params: KnowledgePackageParamDto, @Body() dto: UpdateKnowledgePackageDto): Promise<KnowledgePackage> {
-    return this.knowledgePackageService.update(params.id, dto)
+  update(@Param() params: KnowledgePackageParamDto, @Body() dto: UpdateKnowledgePackageDto, @CurrentUser() user: CurrentUserValue, @Req() request: RequestWithId): Promise<KnowledgePackage> {
+    return this.knowledgePackageService.update(params.id, dto, { actorUserId: user.id, requestId: request.requestId })
   }
 
   @Delete(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.KNOWLEDGE_PACKAGE.DELETE] })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param() params: KnowledgePackageParamDto, @Query() query: DeleteKnowledgePackageQueryDto): Promise<void> {
-    await this.knowledgePackageService.delete(params.id, query.version)
+  async delete(@Param() params: KnowledgePackageParamDto, @Query() query: DeleteKnowledgePackageQueryDto, @CurrentUser() user: CurrentUserValue, @Req() request: RequestWithId): Promise<void> {
+    await this.knowledgePackageService.delete(params.id, query.version, { actorUserId: user.id, requestId: request.requestId })
   }
 }

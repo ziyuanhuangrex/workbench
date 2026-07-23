@@ -9,12 +9,15 @@ import { ListPackageFilesQueryDto } from './dto/list-package-files-query.dto'
 import { ReorderPackageFileDto } from './dto/reorder-package-file.dto'
 import { UpdatePackageFileDto } from './dto/update-package-file.dto'
 import { PackageFileRepository } from './package-file.repository'
+import { OperationAuditContext } from '../operation-audit/operation-audit.constants'
+import { OperationAuditService } from '../operation-audit/operation-audit.service'
 
 @Injectable()
 export class PackageFileService {
   constructor(
     private readonly packageFileRepository: PackageFileRepository,
     private readonly logger: BackendLoggerService,
+    private readonly operationAuditService?: OperationAuditService,
   ) {}
 
   async list(query: ListPackageFilesQueryDto): Promise<PaginatedResponse<PackageFile>> {
@@ -42,7 +45,7 @@ export class PackageFileService {
     return packageFile
   }
 
-  async create(dto: CreatePackageFileDto): Promise<PackageFile> {
+  async create(dto: CreatePackageFileDto, auditContext?: OperationAuditContext): Promise<PackageFile> {
     await this.ensureKnowledgePackageExists(dto.knowledgePackageId)
     await this.ensureFileAssetExists(dto.fileAssetId)
     await this.ensurePackageFileIsAvailable(dto.knowledgePackageId, dto.fileAssetId)
@@ -69,6 +72,7 @@ export class PackageFileService {
       `Package file created: packageFileId=${packageFile.id}, knowledgePackageId=${packageFile.knowledgePackageId}, fileAssetId=${packageFile.fileAssetId}`,
       'PackageFile',
     )
+    if (auditContext) await this.operationAuditService?.recordSuccess({ context: auditContext, action: 'package-file:bind', resourceType: 'package-file', resourceId: packageFile.id, summary: '将文件绑定到知识包', metadata: { knowledgePackageId: packageFile.knowledgePackageId, fileAssetId: packageFile.fileAssetId } })
 
     return packageFile
   }
@@ -110,8 +114,8 @@ export class PackageFileService {
     return updated
   }
 
-  async delete(id: string, version: number): Promise<void> {
-    await this.findById(id)
+  async delete(id: string, version: number, auditContext?: OperationAuditContext): Promise<void> {
+    const current = await this.findById(id)
 
     const deletedCount = await this.packageFileRepository.softDeleteWithVersion(id, version)
 
@@ -120,6 +124,7 @@ export class PackageFileService {
     }
 
     this.logger.log(`Package file soft deleted: packageFileId=${id}, version=${version}`, 'PackageFile')
+    if (auditContext) await this.operationAuditService?.recordSuccess({ context: auditContext, action: 'package-file:unbind', resourceType: 'package-file', resourceId: id, summary: '从知识包解绑文件', metadata: { knowledgePackageId: current.knowledgePackageId, fileAssetId: current.fileAssetId } })
   }
 
   private buildListWhere(query: ListPackageFilesQueryDto): Prisma.PackageFileWhereInput {

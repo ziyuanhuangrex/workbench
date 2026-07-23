@@ -7,5 +7,6 @@ export interface CurrentUser {
   userType: string
   status: string
   isSystem: boolean
+  permissionCodes: string[]
   authenticationSource: string
 }

@@ -1,4 +1,5 @@
-import { Body, Controller, Param, Post, Put, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { Body, Controller, Param, Post, Put, Req, UploadedFile, UseInterceptors } from '@nestjs/common'
+import type { RequestWithId } from '../../common/types/request-with-id'
 import { PERMISSIONS } from '../authorization/authorization.constants'
 import { RequirePermissions } from '../authorization/decorators/require-permissions.decorator'
 import { CurrentUser } from '../auth/decorators/current-user.decorator'
@@ -38,7 +39,8 @@ export class FileUploadController {
   complete(
     @Param() params: UploadSessionParamDto,
     @CurrentUser() currentUser: CurrentUserValue,
+    @Req() request: RequestWithId,
   ): Promise<CompleteUploadResponse> {
-    return this.fileUploadService.complete(params.sessionId, currentUser)
+    return this.fileUploadService.complete(params.sessionId, currentUser, request.requestId)
   }
 }

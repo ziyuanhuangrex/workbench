@@ -10,6 +10,7 @@ import { IS_PUBLIC_ROUTE } from './auth.constants'
 import { AuthService } from './auth.service'
 import { AuthUserRecord, AuthUserRepository } from './auth-user.repository'
 import { AuthenticationGuard } from './guards/authentication.guard'
+import { EffectivePermissionService } from '../authorization/effective-permission.service'
 import type { AuthIdentityProvider } from './interfaces/auth-identity-provider.interface'
 import type { RequestWithCurrentUser } from './interfaces/request-with-current-user.interface'
 
@@ -80,6 +81,7 @@ describe('DevelopmentAuthAdapter', () => {
 describe('AuthService', () => {
   let repository: jest.Mocked<AuthUserRepository>
   let logger: { log: jest.Mock; warn: jest.Mock; error: jest.Mock }
+  let effectivePermissionService: jest.Mocked<EffectivePermissionService>
 
   beforeEach(() => {
     repository = {
@@ -91,17 +93,20 @@ describe('AuthService', () => {
       warn: jest.fn(),
       error: jest.fn(),
     }
+    effectivePermissionService = {
+      getEffectivePermissions: jest.fn().mockResolvedValue(new Set()),
+    } as unknown as jest.Mocked<EffectivePermissionService>
   })
 
   it('allows development provider in development and test but rejects production', () => {
     expect(
-      () => new AuthService(repository, createConfig({ nodeEnv: 'development' }), logger as unknown as BackendLoggerService).onModuleInit(),
+      () => new AuthService(repository, createConfig({ nodeEnv: 'development' }), logger as unknown as BackendLoggerService, effectivePermissionService).onModuleInit(),
     ).not.toThrow()
     expect(
-      () => new AuthService(repository, createConfig({ nodeEnv: 'test' }), logger as unknown as BackendLoggerService).onModuleInit(),
+      () => new AuthService(repository, createConfig({ nodeEnv: 'test' }), logger as unknown as BackendLoggerService, effectivePermissionService).onModuleInit(),
     ).not.toThrow()
     expect(() =>
-      new AuthService(repository, createConfig({ nodeEnv: 'production' }), logger as unknown as BackendLoggerService).onModuleInit(),
+      new AuthService(repository, createConfig({ nodeEnv: 'production' }), logger as unknown as BackendLoggerService, effectivePermissionService).onModuleInit(),
     ).toThrow('Invalid authentication configuration')
   })
 
@@ -111,13 +116,15 @@ describe('AuthService', () => {
         repository,
         createConfig({ nodeEnv: 'development', provider: 'baidu-sso' }),
         logger as unknown as BackendLoggerService,
+        effectivePermissionService,
       ).onModuleInit(),
     ).toThrow('Unsupported authentication provider')
   })
 
   it('maps ACTIVE user by username to stable CurrentUser without sensitive fields', async () => {
     repository.findByUsername.mockResolvedValue(createAuthUser())
-    const service = new AuthService(repository, createConfig(), logger as unknown as BackendLoggerService)
+    effectivePermissionService.getEffectivePermissions.mockResolvedValue(new Set(['operation-audit:read', 'operation-audit:read']))
+    const service = new AuthService(repository, createConfig(), logger as unknown as BackendLoggerService, effectivePermissionService)
 
     const result = await service.resolveCurrentUser({
       username: 'demo-user',
@@ -133,6 +140,7 @@ describe('AuthService', () => {
       userType: 'INTERNAL',
       status: 'ACTIVE',
       isSystem: false,
+      permissionCodes: ['operation-audit:read'],
       authenticationSource: 'DEVELOPMENT',
     })
     expect(Object.keys(result)).not.toContain('email')
@@ -140,10 +148,13 @@ describe('AuthService', () => {
     expect(Object.keys(result)).not.toContain('employeeNumber')
     expect(Object.keys(result)).not.toContain('roles')
     expect(Object.keys(result)).not.toContain('permissions')
+    expect(Object.keys(result)).not.toContain('passwordHash')
+    expect(Object.keys(result)).not.toContain('token')
+    expect(effectivePermissionService.getEffectivePermissions).toHaveBeenCalledWith(result.id)
   })
 
   it('returns UNAUTHORIZED for missing or soft deleted user and FORBIDDEN for disabled or locked user', async () => {
-    const service = new AuthService(repository, createConfig(), logger as unknown as BackendLoggerService)
+    const service = new AuthService(repository, createConfig(), logger as unknown as BackendLoggerService, effectivePermissionService)
 
     repository.findByUsername.mockResolvedValueOnce(null)
     await expect(service.resolveCurrentUser({ username: 'missing', source: 'DEVELOPMENT' })).rejects.toMatchObject({
@@ -171,7 +182,7 @@ describe('AuthService', () => {
 
   it('uses externalId lookup when provided and does not create users or update lastLoginAt', async () => {
     repository.findByExternalId.mockResolvedValue(createAuthUser({ externalId: 'sso-001' }))
-    const service = new AuthService(repository, createConfig(), logger as unknown as BackendLoggerService)
+    const service = new AuthService(repository, createConfig(), logger as unknown as BackendLoggerService, effectivePermissionService)
 
     await service.resolveCurrentUser({
       externalId: 'sso-001',
@@ -184,7 +195,7 @@ describe('AuthService', () => {
 
   it('does not log username in plain text and uses usernameHash', async () => {
     repository.findByUsername.mockResolvedValue(createAuthUser())
-    const service = new AuthService(repository, createConfig(), logger as unknown as BackendLoggerService)
+    const service = new AuthService(repository, createConfig(), logger as unknown as BackendLoggerService, effectivePermissionService)
 
     await service.resolveCurrentUser({
       username: 'demo-user',
@@ -242,6 +253,7 @@ describe('AuthenticationGuard', () => {
       userType: 'INTERNAL',
       status: 'ACTIVE',
       isSystem: false,
+      permissionCodes: [],
       authenticationSource: 'DEVELOPMENT',
     }
     const authService = {

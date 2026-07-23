@@ -83,6 +83,16 @@ describe('API foundation e2e', () => {
     expect(response.headers['x-request-id']).toBeDefined()
   })
 
+  it('GET /health/ready exposes only safe database readiness fields', async () => {
+    const response = await request(app.getHttpServer()).get('/health/ready').expect(200)
+
+    expect(response.body.status).toBe('ok')
+    expect(response.body.timestamp).toBeDefined()
+    expect(Object.keys(response.body).sort()).toEqual(['status', 'timestamp'])
+    expect(JSON.stringify(response.body)).not.toContain('DATABASE_URL')
+    expect(JSON.stringify(response.body)).not.toContain('postgresql://')
+  })
+
   it('GET /api/v1/system/ping returns a wrapped success response', async () => {
     const response = await request(app.getHttpServer()).get('/api/v1/system/ping').expect(200)
 

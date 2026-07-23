@@ -1,5 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Req } from '@nestjs/common'
 import { PackageFile } from '@prisma/client'
+import type { RequestWithId } from '../../common/types/request-with-id'
+import { CurrentUser } from '../auth/decorators/current-user.decorator'
+import type { CurrentUser as CurrentUserValue } from '../auth/interfaces/current-user.interface'
 import { PaginatedResponse } from '../../common/response/pagination'
 import { CreatePackageFileDto } from './dto/create-package-file.dto'
 import { DeletePackageFileQueryDto } from './dto/delete-package-file-query.dto'
@@ -29,8 +32,8 @@ export class PackageFileController {
 
   @Post()
   @RequirePermissions({ permissions: [PERMISSIONS.PACKAGE_FILE.CREATE] })
-  create(@Body() dto: CreatePackageFileDto): Promise<PackageFile> {
-    return this.packageFileService.create(dto)
+  create(@Body() dto: CreatePackageFileDto, @CurrentUser() user: CurrentUserValue, @Req() request: RequestWithId): Promise<PackageFile> {
+    return this.packageFileService.create(dto, { actorUserId: user.id, requestId: request.requestId })
   }
 
   @Put(':id')
@@ -48,7 +51,7 @@ export class PackageFileController {
   @Delete(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.PACKAGE_FILE.DELETE] })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param() params: PackageFileParamDto, @Query() query: DeletePackageFileQueryDto): Promise<void> {
-    await this.packageFileService.delete(params.id, query.version)
+  async delete(@Param() params: PackageFileParamDto, @Query() query: DeletePackageFileQueryDto, @CurrentUser() user: CurrentUserValue, @Req() request: RequestWithId): Promise<void> {
+    await this.packageFileService.delete(params.id, query.version, { actorUserId: user.id, requestId: request.requestId })
   }
 }

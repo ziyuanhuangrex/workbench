@@ -8,6 +8,8 @@ import { CreateKnowledgePackageDto } from './dto/create-knowledge-package.dto'
 import { ListKnowledgePackagesQueryDto } from './dto/list-knowledge-packages-query.dto'
 import { UpdateKnowledgePackageDto } from './dto/update-knowledge-package.dto'
 import { KnowledgePackageDetailRecord, KnowledgePackageRepository } from './knowledge-package.repository'
+import { OperationAuditContext } from '../operation-audit/operation-audit.constants'
+import { OperationAuditService } from '../operation-audit/operation-audit.service'
 
 interface SummaryResponse {
   id: string
@@ -78,6 +80,7 @@ export class KnowledgePackageService {
   constructor(
     private readonly knowledgePackageRepository: KnowledgePackageRepository,
     private readonly logger: BackendLoggerService,
+    private readonly operationAuditService?: OperationAuditService,
   ) {}
 
   async list(query: ListKnowledgePackagesQueryDto): Promise<PaginatedResponse<KnowledgePackage>> {
@@ -115,7 +118,7 @@ export class KnowledgePackageService {
     return this.toDetailResponse(knowledgePackage)
   }
 
-  async create(dto: CreateKnowledgePackageDto): Promise<KnowledgePackage> {
+  async create(dto: CreateKnowledgePackageDto, auditContext?: OperationAuditContext): Promise<KnowledgePackage> {
     await this.ensureCodeIsAvailable(dto.code)
     await this.ensureRelationsExist({
       businessSceneId: dto.businessSceneId,
@@ -155,11 +158,12 @@ export class KnowledgePackageService {
     })
 
     this.logger.log(`Knowledge package created: ${knowledgePackage.id}`, 'KnowledgePackage')
+    if (auditContext) await this.operationAuditService?.recordSuccess({ context: auditContext, action: 'knowledge-package:create', resourceType: 'knowledge-package', resourceId: knowledgePackage.id, summary: `创建知识包：${knowledgePackage.name}`, metadata: { code: knowledgePackage.code } })
 
     return knowledgePackage
   }
 
-  async update(id: string, dto: UpdateKnowledgePackageDto): Promise<KnowledgePackage> {
+  async update(id: string, dto: UpdateKnowledgePackageDto, auditContext?: OperationAuditContext): Promise<KnowledgePackage> {
     await this.findById(id)
 
     await this.ensureRelationsExist({
@@ -210,11 +214,13 @@ export class KnowledgePackageService {
       await this.rejectMissingOrVersionConflict(id, dto.version)
     }
 
-    return this.findById(id)
+    const updated = await this.findById(id)
+    if (auditContext) await this.operationAuditService?.recordSuccess({ context: auditContext, action: 'knowledge-package:update', resourceType: 'knowledge-package', resourceId: id, summary: `更新知识包：${updated.name}`, metadata: { code: updated.code } })
+    return updated
   }
 
-  async delete(id: string, version: number): Promise<void> {
-    await this.findById(id)
+  async delete(id: string, version: number, auditContext?: OperationAuditContext): Promise<void> {
+    const current = await this.findById(id)
 
     const deletedCount = await this.knowledgePackageRepository.softDeleteWithVersion(id, version)
 
@@ -223,6 +229,7 @@ export class KnowledgePackageService {
     }
 
     this.logger.log(`Knowledge package soft deleted: ${id}`, 'KnowledgePackage')
+    if (auditContext) await this.operationAuditService?.recordSuccess({ context: auditContext, action: 'knowledge-package:delete', resourceType: 'knowledge-package', resourceId: id, summary: `删除知识包：${current.name}`, metadata: { code: current.code } })
   }
 
   private buildListWhere(query: ListKnowledgePackagesQueryDto): Prisma.KnowledgePackageWhereInput {

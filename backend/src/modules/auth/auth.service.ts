@@ -4,6 +4,7 @@ import { ERROR_CODES } from '../../common/constants/error-codes'
 import { BusinessException } from '../../common/exceptions/business.exception'
 import { AppConfigService } from '../../config/app-config.service'
 import { BackendLoggerService } from '../../infrastructure/logger/backend-logger.service'
+import { EffectivePermissionService } from '../authorization/effective-permission.service'
 import { AuthenticatedIdentity } from './interfaces/authenticated-identity.interface'
 import { CurrentUser } from './interfaces/current-user.interface'
 import { AuthUserRecord, AuthUserRepository } from './auth-user.repository'
@@ -14,6 +15,7 @@ export class AuthService implements OnModuleInit {
     private readonly authUserRepository: AuthUserRepository,
     private readonly appConfigService: AppConfigService,
     private readonly logger: BackendLoggerService,
+    private readonly effectivePermissionService: EffectivePermissionService,
   ) {}
 
   onModuleInit(): void {
@@ -67,7 +69,8 @@ export class AuthService implements OnModuleInit {
       })
     }
 
-    const currentUser = this.toCurrentUser(user, identity.source)
+    const permissionCodes = [...await this.effectivePermissionService.getEffectivePermissions(user.id)].sort()
+    const currentUser = this.toCurrentUser(user, identity.source, permissionCodes)
     this.logger.log(
       JSON.stringify({
         authenticationSource: identity.source,
@@ -98,7 +101,7 @@ export class AuthService implements OnModuleInit {
     })
   }
 
-  private toCurrentUser(user: AuthUserRecord, authenticationSource: string): CurrentUser {
+  private toCurrentUser(user: AuthUserRecord, authenticationSource: string, permissionCodes: string[]): CurrentUser {
     return {
       id: user.id,
       externalId: user.externalId,
@@ -108,6 +111,7 @@ export class AuthService implements OnModuleInit {
       userType: user.userType,
       status: user.status,
       isSystem: user.isSystem,
+      permissionCodes,
       authenticationSource,
     }
   }

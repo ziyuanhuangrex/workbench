@@ -4,6 +4,7 @@ import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
 import { AuthUserRecord, AuthUserRepository } from '../src/modules/auth/auth-user.repository'
+import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 
 const activeUser = createUser({ username: 'demo-user', status: 'ACTIVE' })
 const disabledUser = createUser({ username: 'disabled-user', status: 'DISABLED' })
@@ -45,6 +46,8 @@ describe('Authentication API e2e', () => {
     })
       .overrideProvider(AuthUserRepository)
       .useValue(new InMemoryAuthUserRepository())
+      .overrideProvider(EffectivePermissionService)
+      .useValue({ getEffectivePermissions: async (userId: string) => new Set(userId === activeUser.id ? ['operation-audit:read'] : []) })
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -86,6 +89,7 @@ describe('Authentication API e2e', () => {
       userType: 'INTERNAL',
       status: 'ACTIVE',
       isSystem: false,
+      permissionCodes: ['operation-audit:read'],
       authenticationSource: 'DEVELOPMENT',
     })
     expect(response.body.data).not.toHaveProperty('email')
@@ -94,6 +98,7 @@ describe('Authentication API e2e', () => {
     expect(response.body.data).not.toHaveProperty('roles')
     expect(response.body.data).not.toHaveProperty('permissions')
     expect(response.body.data).not.toHaveProperty('token')
+    expect(response.body.data).not.toHaveProperty('passwordHash')
   })
 
   it('requires authentication before business APIs can reach permission checks', async () => {

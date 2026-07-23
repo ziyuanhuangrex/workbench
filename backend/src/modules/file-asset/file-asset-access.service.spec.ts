@@ -14,6 +14,7 @@ const currentUser: CurrentUser = {
   userType: 'INTERNAL',
   status: 'ACTIVE',
   isSystem: false,
+  permissionCodes: [],
   authenticationSource: 'DEVELOPMENT',
 }
 

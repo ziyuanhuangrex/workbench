@@ -9,6 +9,8 @@ import { CreateFileVersionDto } from './dto/create-file-version.dto'
 import { ListFileVersionsQueryDto } from './dto/list-file-versions-query.dto'
 import { UpdateFileVersionDto } from './dto/update-file-version.dto'
 import { FileVersionRepository } from './file-version.repository'
+import { OperationAuditContext } from '../operation-audit/operation-audit.constants'
+import { OperationAuditService } from '../operation-audit/operation-audit.service'
 
 export interface FileVersionResponse extends Omit<FileVersion, 'size'> {
   size: string
@@ -20,6 +22,7 @@ export class FileVersionService {
     private readonly fileVersionRepository: FileVersionRepository,
     private readonly databaseService: DatabaseService,
     private readonly logger: BackendLoggerService,
+    private readonly operationAuditService?: OperationAuditService,
   ) {}
 
   async list(query: ListFileVersionsQueryDto): Promise<PaginatedResponse<FileVersionResponse>> {
@@ -125,7 +128,7 @@ export class FileVersionService {
     return this.toResponse(updated)
   }
 
-  async setCurrent(id: string, version: number): Promise<FileVersionResponse> {
+  async setCurrent(id: string, version: number, auditContext?: OperationAuditContext): Promise<FileVersionResponse> {
     const fileVersion = await this.databaseService.runInTransaction(async (transactionClient) => {
       const current = await this.fileVersionRepository.findActiveById(id, transactionClient)
 
@@ -161,6 +164,7 @@ export class FileVersionService {
       `File version set current: fileVersionId=${fileVersion.id}, fileAssetId=${fileVersion.fileAssetId}, versionNumber=${fileVersion.versionNumber}, version=${fileVersion.version}`,
       'FileVersion',
     )
+    if (auditContext) await this.operationAuditService?.recordSuccess({ context: auditContext, action: 'file-version:set-current', resourceType: 'file-version', resourceId: fileVersion.id, summary: `设置文件版本 ${fileVersion.versionNumber} 为当前版本`, metadata: { fileAssetId: fileVersion.fileAssetId, versionNumber: fileVersion.versionNumber } })
 
     return this.toResponse(fileVersion)
   }

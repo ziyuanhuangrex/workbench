@@ -7,7 +7,7 @@ const BUSINESS_DEMO_ACTOR = 'seed-business-demo'
 
 type SeedAction = 'existing' | 'created' | 'restored'
 
-interface EntitySeedStats {
+export interface EntitySeedStats {
   existing: number
   created: number
   restored: number

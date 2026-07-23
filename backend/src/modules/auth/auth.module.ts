@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
 import { AppConfigService } from '../../config/app-config.service'
 import { BackendInfrastructureModule } from '../../infrastructure/backend-infrastructure.module'
+import { AuthorizationModule } from '../authorization/authorization.module'
 import { DevelopmentAuthAdapter } from './adapters/development-auth.adapter'
 import { AUTH_IDENTITY_PROVIDER } from './auth.constants'
 import { AuthController } from './auth.controller'
@@ -10,7 +11,7 @@ import { AuthUserRepository } from './auth-user.repository'
 import { AuthenticationGuard } from './guards/authentication.guard'
 
 @Module({
-  imports: [BackendInfrastructureModule],
+  imports: [BackendInfrastructureModule, AuthorizationModule],
   controllers: [AuthController],
   providers: [
     AuthService,

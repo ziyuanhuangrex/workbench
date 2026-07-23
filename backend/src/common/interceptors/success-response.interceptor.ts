@@ -15,7 +15,7 @@ export class SuccessResponseInterceptor<TData> implements NestInterceptor<TData,
     const request = httpContext.getRequest<RequestWithId>()
     const response = httpContext.getResponse()
 
-    if (request.path === '/health') {
+    if (request.path === '/health' || request.path === '/health/ready') {
       return next.handle()
     }
 

@@ -3,9 +3,10 @@ import { BackendInfrastructureModule } from '../../infrastructure/backend-infras
 import { KnowledgePackageController } from './knowledge-package.controller'
 import { KnowledgePackageRepository } from './knowledge-package.repository'
 import { KnowledgePackageService } from './knowledge-package.service'
+import { OperationAuditModule } from '../operation-audit/operation-audit.module'
 
 @Module({
-  imports: [BackendInfrastructureModule],
+  imports: [BackendInfrastructureModule, OperationAuditModule],
   controllers: [KnowledgePackageController],
   providers: [KnowledgePackageRepository, KnowledgePackageService],
 })

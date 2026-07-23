@@ -105,6 +105,9 @@ export const PERMISSIONS = {
   SEARCH: {
     EXECUTE: 'search:execute',
   },
+  OPERATION_AUDIT: {
+    READ: 'operation-audit:read',
+  },
 } as const
 
 const CRUD_ACTION_NAMES = {
@@ -132,6 +135,7 @@ const RESOURCE_NAMES = {
   FAVORITE: '收藏',
   RECENT_USAGE: '最近使用',
   SEARCH: '统一检索',
+  OPERATION_AUDIT: '操作审计',
 } as const
 
 const SORT_ORDER_BASE = {
@@ -152,6 +156,7 @@ const SORT_ORDER_BASE = {
   FAVORITE: 1500,
   RECENT_USAGE: 1600,
   SEARCH: 1700,
+  OPERATION_AUDIT: 1800,
 } as const
 
 const ACTION_SORT_OFFSET = {
