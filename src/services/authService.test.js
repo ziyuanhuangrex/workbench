@@ -12,6 +12,7 @@ test('normalizes stable CurrentUser fields and excludes roles, permissions and s
     userType: 'DEVELOPMENT',
     status: 'ACTIVE',
     isSystem: true,
+    permissionCodes: ['operation-audit:read', 'operation-audit:read', '', 7, null],
     authenticationSource: 'DEVELOPMENT',
     roles: ['system-admin'],
     permissions: ['product:read'],
@@ -30,6 +31,7 @@ test('normalizes stable CurrentUser fields and excludes roles, permissions and s
     userType: 'DEVELOPMENT',
     status: 'ACTIVE',
     isSystem: true,
+    permissionCodes: ['operation-audit:read'],
     authenticationSource: 'DEVELOPMENT',
   })
   assert.equal(Object.hasOwn(user, 'roles'), false)
@@ -38,6 +40,13 @@ test('normalizes stable CurrentUser fields and excludes roles, permissions and s
   assert.equal(Object.hasOwn(user, 'phone'), false)
   assert.equal(Object.hasOwn(user, 'employeeNumber'), false)
   assert.equal(Object.hasOwn(user, 'token'), false)
+})
+
+test('missing or invalid permissionCodes normalize to an empty array', () => {
+  const base = { id: 'user-1', username: 'employee', status: 'ACTIVE' }
+  assert.deepEqual(normalizeCurrentUser(base).permissionCodes, [])
+  assert.deepEqual(normalizeCurrentUser({ ...base, permissionCodes: 'operation-audit:read' }).permissionCodes, [])
+  assert.deepEqual(normalizeCurrentUser({ ...base, permissionCodes: [null, 1, '  '] }).permissionCodes, [])
 })
 
 test('rejects invalid CurrentUser response', () => {

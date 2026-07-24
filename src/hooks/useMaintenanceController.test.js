@@ -35,6 +35,16 @@ test('useMaintenanceController reloads selected package from direct detail servi
   assert.doesNotMatch(snippet, /response\.error/)
 })
 
+test('demo reset uses truthful API result, protects user data copy, loading guard and failure path', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+  assert.match(source, /仅恢复项目预定义的演示知识包及必要关联，不会删除或覆盖用户自行创建的数据/)
+  assert.equal(source.includes('if (demoResetLoading) return'), true)
+  assert.match(source, /await onResetKnowledgePacks()/)
+  assert.match(source, /result.summary.restoredCount/)
+  assert.equal(source.includes('catch (error)'), true)
+  assert.doesNotMatch(source, /onPackagesChange([])/)
+})
+
 test('reloadKnowledgePackageDetail hydrates direct detail object and updates editing package', async () => {
   const detail = {
     id: 'pkg-1',

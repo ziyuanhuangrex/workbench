@@ -10,7 +10,27 @@ dist/
 # local environment overrides
 .env.local
 .env.*.local
+.env.docker
 
 # local backend upload storage
 backend/var/uploads/
 backend/var/uploads.tmp/
+
+# Runtime environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+backend/.env
+backend/.env.*
+!backend/.env.example
+!backend/.env.*.example
+
+# Secrets and database exports
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.backup

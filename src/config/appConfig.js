@@ -15,6 +15,7 @@
  * Project     : Manufacturing Knowledge Workbench
  * ------------------------------------------------------------------
  */
+import { validateFrontendEnvironment } from './runtimeConfigValidation.js'
 
 function readBoolean(value, fallback = false) {
   if (value === undefined || value === null || value === '') return fallback
@@ -39,16 +40,17 @@ function readList(value, fallback = []) {
 }
 
 const viteEnv = import.meta.env ?? {}
-const env = readString(viteEnv.VITE_APP_ENV, viteEnv.MODE || 'development')
-const isProduction = env === 'production' || viteEnv.PROD === true
+const validatedEnvironment = validateFrontendEnvironment(viteEnv)
+const env = validatedEnvironment.appEnv
+const isProduction = validatedEnvironment.production
 
 export const appConfig = {
   appName: readString(viteEnv.VITE_APP_NAME, 'Manufacturing Knowledge Workbench'),
   env,
   isProduction,
-  dataSource: readString(viteEnv.VITE_DATA_SOURCE, 'local'),
-  apiBaseUrl: readString(viteEnv.VITE_API_BASE_URL, '/api/v1'),
-  authProvider: readString(viteEnv.VITE_AUTH_PROVIDER, 'development'),
+  dataSource: validatedEnvironment.dataSource,
+  apiBaseUrl: validatedEnvironment.apiBaseUrl,
+  authProvider: validatedEnvironment.authProvider,
   devUsername: readString(viteEnv.VITE_DEV_USERNAME, 'dev-system-admin'),
   enableDemoData: readBoolean(viteEnv.VITE_ENABLE_DEMO_DATA, env !== 'production'),
   enableMockApi: readBoolean(viteEnv.VITE_ENABLE_MOCK_API, env !== 'production'),
@@ -56,7 +58,7 @@ export const appConfig = {
   enableAiAssistant: readBoolean(viteEnv.VITE_ENABLE_AI_ASSISTANT, true),
   enableDevTools: readBoolean(viteEnv.VITE_ENABLE_DEV_TOOLS, env !== 'production'),
   enableResetButton: readBoolean(viteEnv.VITE_ENABLE_RESET_BUTTON, env !== 'production'),
-  fileUploadMode: readString(viteEnv.VITE_FILE_UPLOAD_MODE, 'metadata-only'),
+  fileUploadMode: validatedEnvironment.uploadMode,
   maxUploadSize: readNumber(viteEnv.VITE_MAX_UPLOAD_SIZE, 52428800),
   allowedFileTypes: readList(viteEnv.VITE_ALLOWED_FILE_TYPES, [
     'pptx',

@@ -17,7 +17,7 @@
 
 import { appConfig } from '../../config/appConfig.js'
 
-export default function MaintenanceHero({ onCreate, onReset }) {
+export default function MaintenanceHero({ onCreate, onReset, resetLoading = false }) {
   return (
     <div className="maintenanceHero">
       <div>
@@ -27,7 +27,7 @@ export default function MaintenanceHero({ onCreate, onReset }) {
       </div>
       <button onClick={onCreate}>新增知识包</button>
       {appConfig.enableDevTools && appConfig.enableResetButton && (
-        <button className="secondaryHeroButton" onClick={onReset}>重置演示数据</button>
+        <button className="secondaryHeroButton" onClick={onReset} disabled={resetLoading}>{resetLoading ? '正在恢复…' : '重置演示数据'}</button>
       )}
     </div>
   )

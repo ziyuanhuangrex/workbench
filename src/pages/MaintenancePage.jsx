@@ -22,10 +22,22 @@
 import MaintenanceEditor from '../components/maintenance/MaintenanceEditor.jsx'
 import MaintenanceHero from '../components/maintenance/MaintenanceHero.jsx'
 import MaintenanceList from '../components/maintenance/MaintenanceList.jsx'
+import OperationAuditPanel from '../components/maintenance/OperationAuditPanel.jsx'
+import { useAuth } from '../auth/useAuth.js'
+import { hasPermission, PERMISSION_CODES, resolveAuthorizedView } from '../auth/permissions.js'
+import { useEffect, useState } from 'react'
 import { useMaintenanceController } from '../hooks/useMaintenanceController.js'
 import { createEmptyPackageFileForm, createEmptyProductForm } from '../utils/maintenanceFormUtils.js'
 
 export default function MaintenancePage(props) {
+  const { currentUser } = useAuth()
+  const [listView, setListView] = useState('packages')
+  const canReadOperationAudit = hasPermission(currentUser, PERMISSION_CODES.OPERATION_AUDIT_READ)
+
+  useEffect(() => {
+    const authorizedView = resolveAuthorizedView(currentUser, listView, PERMISSION_CODES.OPERATION_AUDIT_READ)
+    if (authorizedView !== listView) setListView(authorizedView)
+  }, [currentUser, listView])
   const controller = useMaintenanceController(props)
   const {
     activeAdminTab,
@@ -88,6 +100,7 @@ export default function MaintenancePage(props) {
     handleProductSelect,
     handleRemoveFile,
     handleResetDemoData,
+    demoResetLoading,
     handleReturnToPackageList,
     handleSetCurrentFileVersion,
     handleToggleFileVersions,
@@ -124,7 +137,13 @@ export default function MaintenancePage(props) {
   if (maintenanceMode === 'list') {
     return (
       <section className="mainPanel maintenancePage">
-        <MaintenanceHero onCreate={handleCreatePackageDraft} onReset={handleResetDemoData} />
+        <MaintenanceHero onCreate={handleCreatePackageDraft} onReset={handleResetDemoData} resetLoading={demoResetLoading} />
+        {canReadOperationAudit && (
+          <div className="maintenanceTabs maintenanceViewTabs" role="tablist" aria-label="资料维护视图">
+            <button type="button" role="tab" aria-selected={listView === 'packages'} className={listView === 'packages' ? 'active' : ''} onClick={() => setListView('packages')}>知识包</button>
+            <button type="button" role="tab" aria-selected={listView === 'audits'} className={listView === 'audits' ? 'active' : ''} onClick={() => setListView('audits')}>操作日志</button>
+          </div>
+        )}
         {props.dataError && (
           <div className="errorNotice">
             <strong>资料数据加载异常</strong>
@@ -132,7 +151,7 @@ export default function MaintenancePage(props) {
           </div>
         )}
         {maintenanceNotice && <div className="successNotice">{maintenanceNotice}</div>}
-        <MaintenanceList
+        {listView === 'audits' && canReadOperationAudit ? <OperationAuditPanel canReadDetail={canReadOperationAudit} sessionIdentity={currentUser?.id ?? ''} /> : <MaintenanceList
           packages={props.packages}
           filteredPackages={filteredPackages}
           packageSearch={packageSearch}
@@ -140,7 +159,7 @@ export default function MaintenancePage(props) {
           onCreate={handleCreatePackageDraft}
           onOpenPackage={handleOpenPackage}
           onDeletePackage={handleDeletePackage}
-        />
+        />}
       </section>
     )
   }

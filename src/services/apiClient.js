@@ -42,6 +42,7 @@ import { workflowTasks } from '../data/workflowTasks.js'
 import { documents } from '../data/documents.js'
 import { createId } from '../mappers/fileMapper.js'
 import { getDevelopmentAuthHeaders } from '../auth/developmentIdentityProvider.js'
+import { notifySessionExpired } from '../auth/sessionExpiry.js'
 import { knowledgeBaseStore } from './knowledgeBaseStore.js'
 
 function slugify(value) {
@@ -64,6 +65,7 @@ export function createRequestClient({
   baseUrl = appConfig.apiBaseUrl,
   authHeadersProvider = getDevelopmentAuthHeaders,
   fetchImpl = globalThis.fetch,
+  sessionExpiredHandler = notifySessionExpired,
 } = {}) {
   async function request(path, options = {}) {
     const method = options.method ?? 'GET'
@@ -100,7 +102,9 @@ export function createRequestClient({
     const requestId = readRequestId(response, payload)
 
     if (!response.ok) {
-      throw toApiError(response, payload, requestId)
+      const apiError = toApiError(response, payload, requestId)
+      if (apiError instanceof ApiUnauthorizedError) sessionExpiredHandler()
+      throw apiError
     }
 
     if (payload && typeof payload === 'object' && 'data' in payload) {
@@ -134,7 +138,9 @@ export function createRequestClient({
 
     if (!response.ok) {
       const payload = await parsePayload(response)
-      throw toApiError(response, payload, readRequestId(response, payload) || requestId)
+      const apiError = toApiError(response, payload, readRequestId(response, payload) || requestId)
+      if (apiError instanceof ApiUnauthorizedError) sessionExpiredHandler()
+      throw apiError
     }
 
     return {

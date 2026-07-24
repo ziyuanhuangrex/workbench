@@ -31,6 +31,7 @@ import { apiClient } from './apiClient.js'
  * @property {string} userType
  * @property {string} status
  * @property {boolean} isSystem
+ * @property {string[]} permissionCodes
  * @property {string} authenticationSource
  */
 
@@ -55,6 +56,7 @@ export function normalizeCurrentUser(user) {
     userType: String(user.userType ?? ''),
     status: String(user.status ?? ''),
     isSystem: user.isSystem === true,
+    permissionCodes: normalizePermissionCodes(user.permissionCodes),
     authenticationSource: String(user.authenticationSource ?? ''),
   }
 
@@ -63,4 +65,9 @@ export function normalizeCurrentUser(user) {
   }
 
   return normalized
+}
+
+function normalizePermissionCodes(value) {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.filter((code) => typeof code === 'string').map((code) => code.trim()).filter(Boolean))]
 }

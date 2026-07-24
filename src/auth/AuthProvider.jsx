@@ -26,7 +26,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authService } from '../services/authService.js'
 import { authConfig } from './authConfig.js'
 import { AUTH_STATUS, AuthContext } from './AuthContext.jsx'
-import { getInitialAuthState, mapAuthError } from './authStateUtils.js'
+import {
+  getAuthenticatedAuthState,
+  getExpiredAuthState,
+  getInitialAuthState,
+  mapAuthError,
+} from './authStateUtils.js'
+import { resetSessionExpiry, subscribeSessionExpiry } from './sessionExpiry.js'
 import {
   resolveDevelopmentUsername,
   setDevelopmentUsername,
@@ -40,6 +46,7 @@ export default function AuthProvider({ children }) {
   )
 
   const refreshCurrentUser = useCallback(async () => {
+    resetSessionExpiry()
     if (authConfig.configurationError) {
       setAuthState({
         status: AUTH_STATUS.ERROR,
@@ -63,21 +70,24 @@ export default function AuthProvider({ children }) {
 
     try {
       const user = await authService.getCurrentUser()
-      setAuthState({
-        status: AUTH_STATUS.AUTHENTICATED,
-        currentUser: user,
-        error: null,
-      })
+      setAuthState(getAuthenticatedAuthState(user))
+      resetSessionExpiry()
       return user
     } catch (requestError) {
       const nextState = mapAuthError(requestError)
-      setAuthState({
-        ...nextState,
-        currentUser: null,
-      })
+      if (nextState.status !== AUTH_STATUS.UNAUTHORIZED) {
+        setAuthState({
+          ...nextState,
+          currentUser: null,
+        })
+      }
       return null
     }
   }, [])
+
+  useEffect(() => subscribeSessionExpiry(() => {
+    setAuthState(getExpiredAuthState())
+  }), [])
 
   const switchDevelopmentUser = useCallback(async (username) => {
     if (!authConfig.canShowDevelopmentSwitcher) return false

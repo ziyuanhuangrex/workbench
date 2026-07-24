@@ -27,6 +27,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import AuthProvider from './auth/AuthProvider.jsx'
 import { AUTH_STATUS, useAuth } from './auth/AuthContext.jsx'
+import { getExpiredSessionViewState } from './auth/sessionScopedState.js'
 import FloatingAssistant from './components/assistant/FloatingAssistant.jsx'
 import ErrorBoundary from './components/layout/ErrorBoundary.jsx'
 import TopHeader from './components/layout/TopHeader.jsx'
@@ -47,6 +48,8 @@ import {
   previewBlobResponse,
 } from './utils/documentViewUtils.js'
 import { addRecentUsage, clearRecentUsage, getRecentUsage } from './utils/recentUsage.js'
+import { favoriteService } from './services/favoriteService.js'
+import { recentUsageService } from './services/recentUsageService.js'
 import { createRecentFileItem, createRecentPackageItem } from './utils/recentUsageUtils.js'
 import './styles.css'
 
@@ -105,6 +108,8 @@ function App() {
     }
   })
   const [recentUsage, setRecentUsage] = useState(() => getRecentUsage())
+  const [favorites, setFavorites] = useState([])
+  const [favoritePendingIds, setFavoritePendingIds] = useState([])
   const [focusedPackageId, setFocusedPackageId] = useState(null)
   const [query, setQuery] = useState('')
   const [searchPage, setSearchPage] = useState(1)
@@ -137,6 +142,40 @@ function App() {
       }
     })
   }, [])
+
+  useEffect(() => {
+    if (appConfig.dataSource === 'api' && auth.status !== AUTH_STATUS.AUTHENTICATED) {
+      setFavorites([])
+      setRecentUsage([])
+      setFavoritePendingIds([])
+      return undefined
+    }
+
+    let active = true
+    Promise.all([favoriteService.list(), recentUsageService.list()])
+      .then(([nextFavorites, nextRecentUsage]) => {
+        if (!active) return
+        setFavorites(nextFavorites)
+        setRecentUsage(nextRecentUsage)
+      })
+      .catch(() => {
+        if (appConfig.dataSource !== 'api') setRecentUsage(getRecentUsage())
+      })
+    return () => { active = false }
+  }, [auth.currentUser?.id])
+
+  useEffect(() => {
+    if (appConfig.dataSource !== 'api' || auth.status !== AUTH_STATUS.UNAUTHORIZED) return
+    const cleared = getExpiredSessionViewState()
+    searchRequestSeq.current += 1
+    setActivePage(cleared.activePage)
+    setFavorites(cleared.favorites)
+    setRecentUsage(cleared.recentUsage)
+    setFavoritePendingIds(cleared.favoritePendingIds)
+    setFocusedPackageId(cleared.focusedPackageId)
+    setManagedPackages(cleared.managedPackages)
+    setSearchState(cleared.searchState)
+  }, [auth.status])
 
   useEffect(() => {
     if (appConfig.dataSource !== 'api' || auth.status !== AUTH_STATUS.AUTHENTICATED) return
@@ -344,12 +383,28 @@ function App() {
     setActiveWorkflowTask(nextWorkflowTask)
   }
 
-  function handlePackageUse(packageItem) {
-    setRecentUsage(addRecentUsage(createRecentPackageItem(packageItem)))
+  async function handleLoadPackageDetail(packageItem) {
+    const detail = await knowledgePackageDetailService.getKnowledgePackageDetail(packageItem?.id)
+    try {
+      await recentUsageService.record(packageItem)
+      setRecentUsage(await recentUsageService.list())
+    } catch {
+      // Detail access remains successful when non-critical usage recording fails.
+    }
+    return detail
   }
 
-  function handleLoadPackageDetail(packageItem) {
-    return knowledgePackageDetailService.getKnowledgePackageDetail(packageItem?.id)
+  async function handleToggleFavorite(packageItem) {
+    if (favoritePendingIds.includes(packageItem.id)) return
+    setFavoritePendingIds((items) => [...items, packageItem.id])
+    try {
+      const existing = favorites.find((item) => item.knowledgePackageId === packageItem.id)
+      if (existing) await favoriteService.remove(existing)
+      else await favoriteService.create(packageItem.id)
+      setFavorites(await favoriteService.list())
+    } finally {
+      setFavoritePendingIds((items) => items.filter((id) => id !== packageItem.id))
+    }
   }
 
   function handleDocumentUse(packageItem, documentItem) {
@@ -462,7 +517,8 @@ function App() {
       danger: true,
     })
     if (!ok) return
-    setRecentUsage(clearRecentUsage())
+    await recentUsageService.clear()
+    setRecentUsage([])
   }
 
   if (auth.authRequired && [AUTH_STATUS.IDLE, AUTH_STATUS.LOADING].includes(auth.status)) {
@@ -506,11 +562,19 @@ function App() {
           workflowTasks={workflowTasks}
           onPackagesChange={setManagedPackages}
           onProductsChange={setProducts}
-          onResetKnowledgePacks={() => {
-            documentService.resetKnowledgePacks()
-            const refreshedPackages = documentService.getKnowledgePackages({ status: null })
+          onResetKnowledgePacks={async () => {
+            if (appConfig.dataSource !== 'api') {
+              const refreshedPackages = documentService.resetKnowledgePacks()
+              setManagedPackages(refreshedPackages)
+              return { summary: null, packages: refreshedPackages }
+            }
+            const summary = await documentService.resetKnowledgePacks()
+            const dictionaries = { scenes: workScenes, products, workflowStages, workflowTasks }
+            const refreshedPackages = await maintenanceApiService.getKnowledgePackages(dictionaries)
             setManagedPackages(refreshedPackages)
-            return refreshedPackages
+            setFocusedPackageId(null)
+            setSearchReloadKey((current) => current + 1)
+            return { summary, packages: refreshedPackages }
           }}
           dataError={currentDataError}
         />
@@ -550,8 +614,10 @@ function App() {
           onClearQuery={() => setQuery('')}
           onClearAllFilters={handleClearAllFilters}
           recentUsage={recentUsage}
+          favorites={favorites}
+          favoritePendingIds={favoritePendingIds}
           focusedPackageId={focusedPackageId}
-          onPackageUse={handlePackageUse}
+          onToggleFavorite={handleToggleFavorite}
           onLoadPackageDetail={handleLoadPackageDetail}
           detailReloadKey={`${auth.status}:${auth.currentUser?.id ?? ''}`}
           onOpenDocument={handleOpenPackageDocument}
@@ -589,7 +655,7 @@ createRoot(document.getElementById('root')).render(
 )
 
 function getAuthStateTitle(status) {
-  if (status === AUTH_STATUS.UNAUTHORIZED) return '身份验证失败'
+  if (status === AUTH_STATUS.UNAUTHORIZED) return '登录状态已失效'
   if (status === AUTH_STATUS.FORBIDDEN) return '当前开发账号不可用'
   return '后端服务暂不可用'
 }

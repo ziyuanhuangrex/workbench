@@ -22,4 +22,5 @@ export const STORAGE_KEYS = {
   KNOWLEDGE_PACKAGES: 'workbench_knowledge_packs_v1',
   PRODUCTS: 'workbench_products_v1',
   RECENT_USAGE: 'workbench_recent_usage_v1',
+  FAVORITES: 'workbench_favorites_v1',
 }

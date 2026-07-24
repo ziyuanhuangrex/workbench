@@ -1,0 +1,13 @@
+.git
+.gitignore
+node_modules
+backend
+dist
+outputs
+work
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+docs

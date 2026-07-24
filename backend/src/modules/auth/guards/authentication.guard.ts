@@ -25,7 +25,7 @@ export class AuthenticationGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<RequestWithCurrentUser>()
-    const identity = await this.authIdentityProvider.extractIdentity(request)
+    const identity = await this.authIdentityProvider.authenticate(request)
     request.currentUser = await this.authService.resolveCurrentUser(identity)
 
     return true

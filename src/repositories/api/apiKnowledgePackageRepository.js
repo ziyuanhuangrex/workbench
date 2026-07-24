@@ -45,7 +45,7 @@ export const apiKnowledgePackageRepository = {
   removeFileFromKnowledgePackage(packageId, fileId, payload) { return removeFileFromKnowledgePackage(packageId, fileId, payload) },
   reorderPackageFiles(packageId, files) { return reorderPackageFiles(packageId, files) },
   deleteFile(packageId, fileId, payload) { return removeFileFromKnowledgePackage(packageId, fileId, payload) },
-  reset() { return [] },
+  reset() { return resetDemoKnowledgePackages() },
   subscribe() { return () => {} },
 }
 
@@ -75,7 +75,14 @@ export function createKnowledgePackageApiRepository({ client = apiClient } = {})
     reorderPackageFiles(packageId, files) {
       return reorderPackageFiles(packageId, files, client)
     },
+    reset() {
+      return resetDemoKnowledgePackages(client)
+    },
   }
+}
+
+export function resetDemoKnowledgePackages(client = apiClient) {
+  return client.post('/demo-data/knowledge-packages/reset')
 }
 
 export async function getKnowledgePackageDetail(id, client = apiClient) {

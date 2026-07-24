@@ -21,7 +21,7 @@
 
 import { appConfig } from '../config/appConfig.js'
 
-export const SUPPORTED_AUTH_PROVIDERS = ['development']
+export const SUPPORTED_AUTH_PROVIDERS = ['development', 'baidu-sso']
 
 export function createAuthConfig(config = appConfig) {
   const provider = String(config.authProvider ?? 'development').trim() || 'development'
@@ -29,12 +29,10 @@ export function createAuthConfig(config = appConfig) {
   const dataSource = String(config.dataSource ?? 'local').trim() || 'local'
   const developmentUsername = String(config.devUsername ?? '').trim()
   const supportedProvider = SUPPORTED_AUTH_PROVIDERS.includes(provider)
-  const developmentIdentityEnabled = provider === 'development' && !production
+  const developmentIdentityEnabled = provider === 'development'
   const configurationError = !supportedProvider
     ? '当前前端认证 Provider 暂不支持。'
-    : production && provider === 'development'
-      ? '生产环境禁止使用开发身份认证。'
-      : ''
+    : ''
 
   return {
     provider,

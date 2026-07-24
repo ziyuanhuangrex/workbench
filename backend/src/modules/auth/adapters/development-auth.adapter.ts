@@ -10,7 +10,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 @Injectable()
 export class DevelopmentAuthAdapter implements AuthIdentityProvider {
-  async extractIdentity(request: Request): Promise<AuthenticatedIdentity> {
+  readonly provider = 'development' as const
+
+  async authenticate(request: Request): Promise<AuthenticatedIdentity> {
     const header = request.header('x-dev-user')
 
     if (header === undefined) {

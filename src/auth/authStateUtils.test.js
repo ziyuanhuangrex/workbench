@@ -2,7 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ApiForbiddenError, ApiNetworkError, ApiUnauthorizedError } from '../api/apiErrors.js'
 import { AUTH_STATUS } from './authStatus.js'
-import { getInitialAuthState, mapAuthError } from './authStateUtils.js'
+import {
+  getAuthenticatedAuthState,
+  getExpiredAuthState,
+  getInitialAuthState,
+  mapAuthError,
+} from './authStateUtils.js'
 
 test('localStorage data source starts authenticated with local demo user', () => {
   const state = getInitialAuthState({
@@ -13,6 +18,24 @@ test('localStorage data source starts authenticated with local demo user', () =>
   assert.equal(state.status, AUTH_STATUS.AUTHENTICATED)
   assert.equal(state.currentUser.username, 'local-demo-user')
   assert.equal(state.currentUser.authenticationSource, 'LOCAL')
+  assert.deepEqual(state.currentUser.permissionCodes, [])
+})
+
+test('session expiry clears the current user and all permission codes', () => {
+  const state = getExpiredAuthState()
+
+  assert.equal(state.status, AUTH_STATUS.UNAUTHORIZED)
+  assert.equal(state.currentUser, null)
+  assert.match(state.error, /登录状态已失效/)
+})
+
+test('reauthentication installs the new user and freshly fetched permissions', () => {
+  const newUser = { id: 'user-2', permissionCodes: ['operation-audit:read'] }
+  const state = getAuthenticatedAuthState(newUser)
+
+  assert.equal(state.currentUser.id, 'user-2')
+  assert.deepEqual(state.currentUser.permissionCodes, ['operation-audit:read'])
+  assert.equal(state.status, AUTH_STATUS.AUTHENTICATED)
 })
 
 test('api data source starts idle before /auth/me initialization', () => {
@@ -39,7 +62,7 @@ test('configuration error blocks initialization safely', () => {
 test('maps unauthorized, forbidden and network errors to distinct auth states', () => {
   assert.deepEqual(mapAuthError(new ApiUnauthorizedError()), {
     status: AUTH_STATUS.UNAUTHORIZED,
-    error: '身份验证失败，请检查开发认证配置。',
+    error: '登录状态已失效，请重新登录。',
   })
   assert.deepEqual(mapAuthError(new ApiForbiddenError()), {
     status: AUTH_STATUS.FORBIDDEN,

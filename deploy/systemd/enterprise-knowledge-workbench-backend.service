@@ -1,0 +1,30 @@
+[Unit]
+Description=Enterprise Knowledge Workbench Backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=knowledge-workbench
+Group=knowledge-workbench
+WorkingDirectory=/opt/enterprise-knowledge-workbench/current/backend
+EnvironmentFile=/etc/enterprise-knowledge-workbench/backend.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStartPre=/usr/bin/env node /opt/enterprise-knowledge-workbench/current/backend/dist/src/config/config-check.js
+ExecStart=/usr/bin/env node /opt/enterprise-knowledge-workbench/current/backend/dist/src/main.js
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=enterprise-knowledge-workbench-backend
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/enterprise-knowledge-workbench/uploads
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

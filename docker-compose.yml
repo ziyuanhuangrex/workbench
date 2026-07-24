@@ -1,0 +1,87 @@
+name: enterprise-knowledge-workbench
+
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.docker}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.docker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - workbench_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-3000}
+      API_PREFIX: ${API_PREFIX:-api/v1}
+      SERVICE_NAME: enterprise-knowledge-workbench-backend
+      SERVICE_VERSION: ${SERVICE_VERSION:-0.1.0}
+      LOG_LEVEL: ${LOG_LEVEL:-log}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env.docker}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS in .env.docker}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-development}
+      FILE_STORAGE_DRIVER: ${FILE_STORAGE_DRIVER:-local}
+      FILE_STORAGE_LOCAL_ROOT: ${FILE_STORAGE_LOCAL_ROOT:-/app/var/uploads}
+      FILE_UPLOAD_MAX_SIZE_BYTES: ${FILE_UPLOAD_MAX_SIZE_BYTES:-52428800}
+      FILE_UPLOAD_ALLOWED_EXTENSIONS: ${FILE_UPLOAD_ALLOWED_EXTENSIONS:-pdf,pptx,docx,xlsx,png,jpg,jpeg,txt}
+      FILE_UPLOAD_ALLOWED_MIME_TYPES: ${FILE_UPLOAD_ALLOWED_MIME_TYPES:-application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg,text/plain}
+      FILE_UPLOAD_SESSION_TTL_SECONDS: ${FILE_UPLOAD_SESSION_TTL_SECONDS:-900}
+    volumes:
+      - type: volume
+        source: uploaded_files
+        target: ${FILE_STORAGE_LOCAL_ROOT:-/app/var/uploads}
+    expose:
+      - "3000"
+    networks:
+      - workbench_internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:3000/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_APP_NAME: ${VITE_APP_NAME:-Manufacturing Knowledge Workbench}
+        VITE_APP_ENV: production
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+        VITE_AUTH_PROVIDER: ${VITE_AUTH_PROVIDER:-development}
+        VITE_DATA_SOURCE: api
+        VITE_FILE_UPLOAD_MODE: api
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    networks:
+      - workbench_internal
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  workbench_internal:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  uploaded_files:

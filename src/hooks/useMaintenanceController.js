@@ -145,6 +145,9 @@ function createEmptyFileUploadDraft() {
     description: '',
     targetFileAssetId: '',
     targetFileName: '',
+    targetCurrentVersion: '',
+    targetFileType: '',
+    targetUpdatedAt: '',
     changeLog: '',
   }
 }
@@ -198,6 +201,7 @@ export function useMaintenanceController({
   const [activeAdminTab, setActiveAdminTab] = useState('basic')
   const [editingFileId, setEditingFileId] = useState(null)
   const [maintenanceNotice, setMaintenanceNotice] = useState('')
+  const [demoResetLoading, setDemoResetLoading] = useState(false)
   const [fileAssetSelectorOpen, setFileAssetSelectorOpen] = useState(false)
   const [fileAssetSearch, setFileAssetSearch] = useState('')
   const [fileAssetPage, setFileAssetPage] = useState(1)
@@ -801,6 +805,9 @@ export function useMaintenanceController({
       ...createEmptyFileUploadDraft(),
       targetFileAssetId,
       targetFileName: targetDocument?.title ?? targetDocument?.name ?? '',
+      targetCurrentVersion: targetDocument?.currentVersion?.versionNumber ?? targetDocument?.versionNumber ?? '',
+      targetFileType: targetDocument?.format ?? targetDocument?.extension ?? '',
+      targetUpdatedAt: targetDocument?.updatedAt ?? '',
       displayName: targetDocument?.title ?? targetDocument?.name ?? '',
       description: targetDocument?.description ?? '',
       changeLog: targetFileAssetId ? '上传新版本' : '',
@@ -1144,16 +1151,29 @@ export function useMaintenanceController({
   async function handleResetDemoData() {
     const ok = await confirm({
       title: '确认重置演示数据？',
-      description: '将清除当前浏览器保存的所有演示数据，并恢复默认演示知识包。\n此操作不可撤销。',
+      description: appConfig.dataSource === 'api'
+        ? '仅恢复项目预定义的演示知识包及必要关联，不会删除或覆盖用户自行创建的数据。'
+        : '将恢复当前浏览器中的默认演示知识包。',
       confirmText: '重置',
       cancelText: '取消',
       danger: true,
     })
     if (!ok) return
 
-    onPackagesChange(onResetKnowledgePacks())
-    setMaintenanceNotice('演示数据已重置。')
-    handleReturnToPackageList()
+    if (demoResetLoading) return
+    setDemoResetLoading(true)
+    setMaintenanceNotice('')
+    try {
+      const result = await onResetKnowledgePacks()
+      setMaintenanceNotice(appConfig.dataSource === 'api'
+        ? `演示知识包恢复完成：恢复 ${result.summary.restoredCount} 条，新建 ${result.summary.createdCount} 条，原本存在 ${result.summary.existingCount} 条。`
+        : '演示数据已重置。')
+      handleReturnToPackageList()
+    } catch (error) {
+      await showMessage(error?.message || '演示知识包恢复失败，请稍后重试。')
+    } finally {
+      setDemoResetLoading(false)
+    }
   }
 
   return {
@@ -1216,6 +1236,7 @@ export function useMaintenanceController({
     handleProductSelect,
     handleRemoveFile,
     handleResetDemoData,
+    demoResetLoading,
     handleReturnToPackageList,
     handleSetCurrentFileVersion,
     handleToggleFileVersions,

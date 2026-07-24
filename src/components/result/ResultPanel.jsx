@@ -41,7 +41,9 @@ export default function ResultPanel({
   hasAnyFilter,
   query,
   focusedPackageId,
-  onPackageUse,
+  favorites = [],
+  favoritePendingIds = [],
+  onToggleFavorite,
   onLoadPackageDetail,
   detailReloadKey,
   onOpenDocument,
@@ -109,7 +111,6 @@ export default function ResultPanel({
     const isExpanded = expandedPackageIds.includes(packageItem.id)
 
     if (!isExpanded) {
-      onPackageUse(packageItem)
       void loadPackageDetail(packageItem)
     }
 
@@ -268,8 +269,17 @@ export default function ResultPanel({
                   <span>包含文件：{item.fileCount ?? packageDocuments.length} 个</span>
                 </div>
 
-                <div className="resultActions">
-                  <button onClick={() => togglePackage(item)}>
+                <div className="resultActions knowledgePackageActions">
+                  <button
+                    type="button"
+                    className="favoriteActionButton"
+                    disabled={favoritePendingIds.includes(item.id)}
+                    onClick={() => onToggleFavorite?.(item)}
+                    aria-pressed={favorites.some((favorite) => favorite.knowledgePackageId === item.id)}
+                  >
+                    {favorites.some((favorite) => favorite.knowledgePackageId === item.id) ? '取消收藏' : '收藏'}
+                  </button>
+                  <button type="button" className="expandPackageButton" onClick={() => togglePackage(item)} aria-expanded={isExpanded}>
                     {isExpanded ? '收起' : '展开'}
                   </button>
                 </div>

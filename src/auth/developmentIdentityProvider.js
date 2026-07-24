@@ -6,7 +6,7 @@
  * Responsibilities :
  *   - 按 URL 参数、localStorage、环境变量优先级解析开发用户。
  *   - 使用白名单校验开发用户名。
- *   - 在生产环境完全禁用开发身份 Header。
+ *   - 仅在认证配置明确允许时生成开发身份 Header。
  *
  * Dependencies :
  *   - authConfig

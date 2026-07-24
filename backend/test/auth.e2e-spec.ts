@@ -9,9 +9,10 @@ import { EffectivePermissionService } from '../src/modules/authorization/effecti
 const activeUser = createUser({ username: 'demo-user', status: 'ACTIVE' })
 const disabledUser = createUser({ username: 'disabled-user', status: 'DISABLED' })
 const lockedUser = createUser({ username: 'locked-user', status: 'LOCKED' })
+const deletedUser = createUser({ username: 'deleted-user', deletedAt: new Date('2026-01-01T00:00:00.000Z') })
 
 class InMemoryAuthUserRepository {
-  private readonly users = [activeUser, disabledUser, lockedUser]
+  private readonly users = [activeUser, disabledUser, lockedUser, deletedUser]
 
   async findByUsername(username: string): Promise<AuthUserRecord | null> {
     return this.users.find((user) => user.username === username) ?? null
@@ -71,6 +72,7 @@ describe('Authentication API e2e', () => {
     await request(app.getHttpServer()).get('/api/v1/auth/me').set('x-dev-user', 'missing-user').expect(401)
     await request(app.getHttpServer()).get('/api/v1/auth/me').set('x-dev-user', 'disabled-user').expect(403)
     await request(app.getHttpServer()).get('/api/v1/auth/me').set('x-dev-user', 'locked-user').expect(403)
+    await request(app.getHttpServer()).get('/api/v1/auth/me').set('x-dev-user', 'deleted-user').expect(403)
 
     const response = await request(app.getHttpServer())
       .get('/api/v1/auth/me')

@@ -28,7 +28,7 @@ test('development provider is allowed in test environment', () => {
   assert.equal(config.developmentIdentityEnabled, true)
 })
 
-test('production disables development identity and header sending', () => {
+test('controlled demo production build can use explicitly selected development identity', () => {
   const config = createAuthConfig({
     env: 'production',
     isProduction: true,
@@ -37,9 +37,16 @@ test('production disables development identity and header sending', () => {
     dataSource: 'api',
   })
 
+  assert.equal(config.developmentIdentityEnabled, true)
+  assert.equal(config.canSendDevelopmentHeader, true)
+  assert.equal(config.configurationError, '')
+})
+
+test('baidu-sso selection never sends a development identity header', () => {
+  const config = createAuthConfig({ env: 'production', isProduction: true, authProvider: 'baidu-sso', dataSource: 'api' })
   assert.equal(config.developmentIdentityEnabled, false)
   assert.equal(config.canSendDevelopmentHeader, false)
-  assert.match(config.configurationError, /禁止/)
+  assert.equal(config.configurationError, '')
 })
 
 test('unsupported provider returns a configuration error without creating token concepts', () => {

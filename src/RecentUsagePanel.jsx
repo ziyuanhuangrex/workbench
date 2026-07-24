@@ -22,8 +22,6 @@
 import React from 'react'
 
 export default function RecentUsagePanel({ items, onItemClick, onClear }) {
-  if (!items.length) return null
-
   return (
     <section className="recentUsagePanel" aria-label="最近使用">
       <div className="recentUsageHeader">
@@ -35,6 +33,7 @@ export default function RecentUsagePanel({ items, onItemClick, onClear }) {
       </div>
 
       <div className="recentUsageList">
+        {!items.length && <span>暂无最近使用记录</span>}
         {items.map((item) => (
           <button
             key={item.id}

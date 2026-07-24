@@ -63,7 +63,7 @@ test('allowed username creates only x-dev-user header', () => {
   assert.equal(Object.hasOwn(headers, 'Authorization'), false)
 })
 
-test('production never produces development header', () => {
+test('disabled development identity never produces development header', () => {
   const headers = getDevelopmentAuthHeaders(
     {
       developmentIdentityEnabled: false,

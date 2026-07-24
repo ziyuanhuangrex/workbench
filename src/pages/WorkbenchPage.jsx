@@ -67,8 +67,10 @@ export default function WorkbenchPage({
   onClearQuery,
   onClearAllFilters,
   recentUsage,
+  favorites,
+  favoritePendingIds,
   focusedPackageId,
-  onPackageUse,
+  onToggleFavorite,
   onLoadPackageDetail,
   detailReloadKey,
   onOpenDocument,
@@ -168,7 +170,9 @@ export default function WorkbenchPage({
         hasAnyFilter={hasAnyFilter}
         query={query}
         focusedPackageId={focusedPackageId}
-        onPackageUse={onPackageUse}
+        favorites={favorites}
+        favoritePendingIds={favoritePendingIds}
+        onToggleFavorite={onToggleFavorite}
         onLoadPackageDetail={onLoadPackageDetail}
         detailReloadKey={detailReloadKey}
         onOpenDocument={onOpenDocument}

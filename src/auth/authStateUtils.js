@@ -44,6 +44,7 @@ export function getInitialAuthState(config) {
         userType: 'LOCAL_DEMO',
         status: 'ACTIVE',
         isSystem: false,
+        permissionCodes: [],
         authenticationSource: 'LOCAL',
       },
       error: null,
@@ -61,7 +62,7 @@ export function mapAuthError(error) {
   if (error instanceof ApiUnauthorizedError) {
     return {
       status: AUTH_STATUS.UNAUTHORIZED,
-      error: '身份验证失败，请检查开发认证配置。',
+      error: '登录状态已失效，请重新登录。',
     }
   }
 
@@ -75,5 +76,21 @@ export function mapAuthError(error) {
   return {
     status: AUTH_STATUS.ERROR,
     error: '暂时无法连接后端服务，请检查服务是否启动。',
+  }
+}
+
+export function getExpiredAuthState() {
+  return {
+    status: AUTH_STATUS.UNAUTHORIZED,
+    currentUser: null,
+    error: '登录状态已失效，请重新登录。',
+  }
+}
+
+export function getAuthenticatedAuthState(currentUser) {
+  return {
+    status: AUTH_STATUS.AUTHENTICATED,
+    currentUser,
+    error: null,
   }
 }

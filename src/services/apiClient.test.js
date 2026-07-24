@@ -7,6 +7,7 @@ import {
   ApiUnauthorizedError,
 } from '../api/apiErrors.js'
 import { createRequestClient } from './apiClient.js'
+import { createSessionExpiryChannel } from '../auth/sessionExpiry.js'
 
 function createJsonResponse(status, body, headers = {}) {
   return {
@@ -133,10 +134,46 @@ test('maps 401, 403, 404, 500 and network failures to stable error classes', asy
   )
 })
 
-function createFailingClient(status) {
+test('any JSON or blob 401 notifies the centralized session-expiry handler', async () => {
+  let calls = 0
+  const client = createFailingClient(401, () => { calls += 1 })
+
+  await assert.rejects(client.get('/products'), ApiUnauthorizedError)
+  await assert.rejects(client.download('/files/1/download'), ApiUnauthorizedError)
+  assert.equal(calls, 2)
+})
+
+test('parallel 401 responses trigger one major session-expiry notification', async () => {
+  const channel = createSessionExpiryChannel()
+  let calls = 0
+  channel.subscribe(() => { calls += 1 })
+  const client = createFailingClient(401, channel.notify)
+
+  await Promise.allSettled([client.get('/one'), client.get('/two'), client.get('/three')])
+  assert.equal(calls, 1)
+})
+
+test('403, other HTTP failures and network errors do not expire the session', async () => {
+  let calls = 0
+  const onExpired = () => { calls += 1 }
+
+  for (const status of [400, 403, 404, 500]) {
+    await assert.rejects(createFailingClient(status, onExpired).get('/failure'))
+  }
+  await assert.rejects(createRequestClient({
+    authHeadersProvider: () => ({}),
+    sessionExpiredHandler: onExpired,
+    fetchImpl: async () => { throw new Error('offline') },
+  }).get('/failure'), ApiNetworkError)
+
+  assert.equal(calls, 0)
+})
+
+function createFailingClient(status, sessionExpiredHandler = () => {}) {
   return createRequestClient({
     baseUrl: '/api/v1',
     authHeadersProvider: () => ({}),
+    sessionExpiredHandler,
     fetchImpl: async () =>
       createJsonResponse(
         status,

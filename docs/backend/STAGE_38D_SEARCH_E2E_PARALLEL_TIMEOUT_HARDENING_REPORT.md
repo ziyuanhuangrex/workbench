@@ -51,7 +51,7 @@ The following files and areas were inspected before the fix:
 - Reference report style:
   - `docs/backend/STAGE_37_FILE_DOWNLOAD_PREVIEW_REPORT.md`
 - Current Stage 38C context:
-  - `docs/backend/STAGE_38C_STAGE_38_VERIFICATION_AND_HARDENING_REPORT.md`
+  - `docs/project/STAGE_38C_STAGE_38_VERIFICATION_AND_HARDENING_REPORT.md`
 
 Findings:
 

@@ -362,3 +362,12 @@ test('rejects KnowledgePackage delete without version', async () => {
     },
   )
 })
+
+test('resets only fixed demo knowledge packages through the real backend endpoint', async () => {
+  let call
+  const repository = createKnowledgePackageApiRepository({ client: { post(path, body) { call = { path, body }; return Promise.resolve({ restoredCount: 2, createdCount: 0, existingCount: 4 }) } } })
+  const result = await repository.reset()
+  assert.equal(call.path, '/demo-data/knowledge-packages/reset')
+  assert.equal(call.body, undefined)
+  assert.equal(result.restoredCount, 2)
+})
