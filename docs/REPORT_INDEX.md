@@ -8,9 +8,9 @@
 | --- | ---: | --- |
 | Frontend | 17 | React、Vite、页面交互、前端 Repository 接入、浏览器行为 |
 | Backend | 35 | NestJS、Prisma、API、权限、文件后端、审计、seed、认证 |
-| Deployment | 16 | Docker、Linux、systemd、Nginx、运行配置、重启持久化、交接治理、备份恢复、Ubuntu 真实验收、监控响应、标准发布与回滚、发布权限归一化、跨平台元数据与激活等待治理 |
-| Project | 6 | 跨前后端的综合 E2E、阶段总体验证与业务闭环 |
-| 合计 | 73 | 当前工作区中实际存在的 Stage 报告 |
+| Deployment | 18 | Docker、Linux、systemd、Nginx、运行配置、重启持久化、交接治理、备份恢复、Ubuntu 真实验收、监控响应、标准发布与回滚、发布权限归一化、跨平台元数据与激活等待治理 |
+| Project | 14 | 跨前后端的综合 E2E、阶段总体验证、业务闭环与最终交接收口 |
+| 合计 | 84 | 当前工作区中实际存在的 Stage 报告 |
 
 ## Frontend
 
@@ -97,7 +97,7 @@
 | 59H | [旧版 release 可信兼容基线与受控回滚闭环（PASS）](deployment/STAGE_59H_LEGACY_RELEASE_TRUST_BASELINE_AND_CONTROLLED_ROLLBACK_REPORT.md) |
 | 59I | [最新功能集成标准发布、Ubuntu 部署与回滚验收（PASS）](deployment/STAGE_59I_INTEGRATED_STANDARD_RELEASE_AND_UBUNTU_ACCEPTANCE_REPORT.md) |
 
-Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过新备份、标准发布、真实功能验收、final7-r1 -> final6-r3 rollback、final6-r3 在 28 migration schema 上的兼容性检查及 final7-r1 重新激活。Stage 62B 随后以 final7-r1 为基线发布 final8-r1，并完成 final8-r1 -> final7-r1 -> final8-r1 回滚闭环；当前 Ubuntu 运行 final8-r1，final7-r1 保留。
+Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过新备份、标准发布、真实功能验收、final7-r1 -> final6-r3 rollback、final6-r3 在 28 migration schema 上的兼容性检查及 final7-r1 重新激活。Stage 62B 随后以 final7-r1 为基线发布 final8-r1，并完成 final8-r1 -> final7-r1 -> final8-r1 回滚闭环。Stage 63 从 clean commit 构建并发布 final9-r1，完成受控 Ubuntu 重启和 final9-r1 -> final8-r1 -> final9-r1 回滚闭环；当前 Ubuntu 运行 final9-r1，final7-r1 与 final8-r1 保留。
 
 ### 交接文档
 
@@ -116,6 +116,7 @@ Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过�
 | 27 | [Development Authentication E2E](project/STAGE_27_DEVELOPMENT_AUTH_E2E_REPORT.md) |
 | 38C | [Stage 38 Verification and Hardening](project/STAGE_38C_STAGE_38_VERIFICATION_AND_HARDENING_REPORT.md) |
 | 60 | [文件检索元数据交互重构与工作流检索闭环（PASS WITH LIMITATIONS）](deployment/STAGE_60_METADATA_SEARCH_UX_AND_WORKFLOW_CLOSURE_REPORT.md) |
+| 60 | [元数据关系与工作产出检索闭环（PASS WITH LIMITATIONS）](deployment/STAGE_60_METADATA_RELATION_AND_WORKFLOW_SEARCH_CLOSURE_REPORT.md) |
 | 60B | [元数据关系与工作产出检索真实 API、PostgreSQL 和浏览器验收（BLOCKED）](deployment/STAGE_60B_REAL_API_AND_BROWSER_ACCEPTANCE_REPORT.md) |
 | 60C | [知识检索与伪 AI 推荐清理验收（PASS）](deployment/STAGE_60C_SEARCH_AND_RECOMMENDATION_CLEANUP_REPORT.md) |
 | 60D | [搜索结果定位、文件命中解释与卡片布局优化（PASS WITH LIMITATIONS）](deployment/STAGE_60D_SEARCH_RESULT_NAVIGATION_AND_CARD_LAYOUT_REPORT.md) |
@@ -125,6 +126,7 @@ Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过�
 | 61C | [重复文件继续上传语义与冲突弹窗布局修复（PASS）](project/STAGE_61C_DUPLICATE_UPLOAD_OVERRIDE_AND_CONFLICT_MODAL_LAYOUT_REPORT.md) |
 | 62A | [Office 文档安全预览基础与本地闭环（PASS WITH LIMITATIONS）](project/STAGE_62A_OFFICE_DOCUMENT_PREVIEW_FOUNDATION_REPORT.md) |
 | 62B | [Office 文档预览 Ubuntu 生产加固、标准发布与完整验收（PASS）](project/STAGE_62B_OFFICE_PREVIEW_UBUNTU_HARDENED_RELEASE_AND_ACCEPTANCE_REPORT.md) |
+| 63 | [最终收口、可追溯标准发布与管理员交接（PASS）](project/STAGE_63_FINAL_HANDOFF_TRACEABLE_RELEASE_AND_OPERATIONAL_CLOSURE_REPORT.md) |
 
 ## 盘点说明
 

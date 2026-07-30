@@ -132,3 +132,21 @@ Browser
 ## 12. 交接完成标准
 
 交接完成必须同时满足：公司仓库和服务器由公司控制；至少两名公司管理员可维护系统；生产凭据由公司创建并可轮换；正式 SSO 已验证；备份和恢复演练成功；个人生产权限已撤销；所有未完成项记录在交接 checklist 中。
+
+## 13. Stage 63 验收环境交接快照
+
+截至 2026-07-30，当前 Ubuntu 内网验收环境的最终可追溯基线为：
+
+- source commit：`09af86b823c448d445e6a08c8d1427343e93cd9e`；
+- annotated tag：`stage63-handoff-final`；
+- artifact SHA-256：`c0750706021374d0d954beef8a16eaa4b908b7f7fd87b089f93721a23c60c5b9`；
+- release：`stage63-handoff-20260730T083727Z-final9-r1`；
+- Stage 63 发布前备份：`/var/backups/enterprise-knowledge-workbench/stage63-pre-release/20260730T084715Z`；
+- 数据库：20 个 public table、28 个成功 migration、9 个知识包、24 个文件资产、29 个文件版本、18 个知识包文件关系；
+- uploads：20 个文件 / 295,877 字节；Office cache：8 个 PDF / 164,895 字节；
+- Ubuntu 受控重启后 PostgreSQL、Nginx、backend 自动启动，`current` 与进程 cwd 仍为 final9-r1；
+- final9-r1 -> final8-r1 -> final9-r1 轻量代码回滚闭环通过，没有执行 migration down；
+- final7-r1、final8-r1、final9-r1、Stage 59I/62B/63 备份均保留；
+- Git push 未执行，本地 `main` 相对 `origin/main` ahead；tag 不应在没有独立审批时推送。
+
+该快照用于交接核对，不是正式生产资源清单。认证仍为 development provider；正式上线必须完成第 11 节列出的公司资源、SSO、TLS、凭据、监控、备份保留和责任人门禁。详细证据见 `docs/project/STAGE_63_FINAL_HANDOFF_TRACEABLE_RELEASE_AND_OPERATIONAL_CLOSURE_REPORT.md`。

@@ -1,14 +1,12 @@
 # 部署说明
 
-本项目是 React + Vite 静态前端应用，构建产物位于 `dist/`。当前没有依赖任何特定云平台运行时，构建后可以部署到 Vercel、Nginx、Docker、Kubernetes、普通 Linux 静态服务器或百度内网静态资源服务。
+本项目由 React + Vite 静态前端、NestJS 后端、PostgreSQL、持久 uploads 和 LibreOffice Office 预览组成。前端构建产物位于 `dist/`；当前已验证的标准运行方式是 Ubuntu 原生 systemd + Nginx 部署。其他平台仍可作为后续适配目标，但不能只发布静态前端后宣称完整工作台可用。
 
 ## 当前支持
 
-- Vercel：可继续按静态 Vite 项目部署。
-- Nginx：执行 `pnpm run build` 后，将 `dist/` 内容发布到 Nginx 静态目录。
-- Docker：使用 Node 镜像构建，再用 Nginx 镜像托管 `dist/`。
-- Kubernetes：通过容器镜像发布，Service/Ingress 负责流量入口。
-- 百度内网：将 `dist/` 放入内网静态托管环境，API 地址通过环境变量切换。
+- Ubuntu 原生部署：已真实验证 systemd、Nginx、PostgreSQL、uploads、LibreOffice、备份、重启和标准回滚，是当前交接基线。
+- Vercel、Docker、Kubernetes 或其他静态托管：只能承载前端或作为后续完整适配方案；必须另外提供后端、数据库、持久文件、Office 转换、认证和备份能力。
+- 公司内网：应从 clean commit 构建标准 artifact，使用公司域名/TLS、数据库、文件路径、制品库、监控和 SSO 参数部署。
 
 ## 环境配置
 
@@ -27,10 +25,10 @@ VITE_ENABLE_DEV_TOOLS=false
 说明：
 
 - `VITE_API_BASE_URL`：后端 API 地址。迁移百度内网时主要修改此项。
-- `VITE_DATA_SOURCE`：当前数据源。`local` 使用浏览器本地存储，`api` 预留给内网接口仓储。
+- `VITE_DATA_SOURCE`：生产/验收部署使用 `api`；`local` 仅用于隔离前端开发。
 - `VITE_ENABLE_DEMO_DATA`：是否启用演示数据。
 - `VITE_ENABLE_MOCK_API`：是否允许本地 mock 写操作。
-- `VITE_FILE_UPLOAD_MODE`：当前为 `metadata-only`，未来可切换为后端签发凭证直传。
+- `VITE_FILE_UPLOAD_MODE`：浏览器上传模式提示；真实文件上传、版本、下载和预览由后端 API 与持久 uploads 实现。
 - `VITE_MAX_UPLOAD_SIZE` / `VITE_ALLOWED_FILE_TYPES`：仅用于浏览器端提示和基础校验，不代表安全边界。
 
 所有 `VITE_` 变量都会暴露给浏览器。对象存储永久密钥、SSO 密钥和任何后端凭证必须由后端保管，不能写入前端环境变量。
@@ -48,7 +46,7 @@ VITE_ENABLE_DEV_TOOLS=false
 
 ## 对象存储替换位置
 
-当前文件上传仍是前端演示模式，只保存文件元数据，不保存真实文件内容。未来接入百度 OSS、MinIO、S3、NAS 或公司文件服务时，建议新增或扩展文件存储仓储：
+当前 Ubuntu 基线使用后端 local storage driver，将真实原文件保存到受限持久 uploads。未来接入 OSS、MinIO、S3、NAS 或公司文件服务时，应保持 FileAsset/FileVersion 数据语义并替换存储适配层：
 
 - 文件元数据：`src/repositories/api/apiFileRepository.js`
 - 文件内容上传：可新增 `FileStorageRepository`，由 API Repository 调用内网文件服务。
@@ -56,11 +54,12 @@ VITE_ENABLE_DEV_TOOLS=false
 
 ## SSO 接入位置
 
-当前项目未接入登录和鉴权。未来接入公司 SSO 时建议：
+当前项目已有认证适配器和权限守卫基础，但 Ubuntu 验收环境仍使用 development provider 与开发身份头，不是正式公司认证。接入公司 SSO 时必须：
 
-- 在应用入口层增加认证状态 Provider。
-- 在 API Repository 请求层统一添加 token 或 cookie 认证。
-- 不在具体页面组件中散落鉴权请求。
+- 由公司身份管理员提供 OIDC/SAML/LDAP 或受信代理协议、issuer/metadata、回调、claims、组/角色映射、登出和轮换策略。
+- 在隔离环境实现并验证认证 adapter，统一处理 token/cookie 或受信身份上下文。
+- 禁用 development provider 和 `x-dev-user`，验证失效、禁用用户、权限与审计后再进入正式上线门禁。
+- 不在页面组件中散落认证请求，不把 client secret 写入前端变量或 Git。
 
 ## Nginx 配置建议
 
