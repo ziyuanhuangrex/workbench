@@ -27,7 +27,7 @@ export const apiFileRepository = {
   getFileById() { return null },
   createFileAsset(payload) { return createFileAsset(payload) },
   updateFileAsset() { return notConfigured() },
-  deleteFileAsset() { return notConfigured() },
+  deleteFileAsset(file, version) { return deleteFileAsset(file, version) },
   listFileVersions(file, query) { return listFileVersions(file, query) },
   createFileVersion() { return notConfigured() },
   setCurrentFileVersion(fileVersionId, version) { return setCurrentFileVersion(fileVersionId, version) },
@@ -71,6 +71,9 @@ export function createFileAssetApiRepository({ client = apiClient } = {}) {
     },
     listFileVersions(file, query) {
       return listFileVersions(file, query, client)
+    },
+    deleteFileAsset(file, version) {
+      return deleteFileAsset(file, version, client)
     },
     setCurrentFileVersion(fileVersionId, version) {
       return setCurrentFileVersion(fileVersionId, version, client)
@@ -145,6 +148,17 @@ export async function completeFileUpload(sessionId, client = apiClient) {
     fileAsset: mapFileAsset(response?.fileAsset ?? {}),
     fileVersion: mapFileVersion(response?.fileVersion ?? {}),
   })
+}
+
+export async function deleteFileAsset(file = {}, version, client = apiClient) {
+  const fileAssetId = readFileAssetId(file)
+  if (!fileAssetId) {
+    return repositoryFailure(REPOSITORY_ERROR_CODES.FILE_NOT_FOUND, '缺少文件资产 ID，无法删除。')
+  }
+
+  const currentVersion = Number(version ?? file.version ?? 1)
+  await client.delete(`/file-assets/${encodeURIComponent(fileAssetId)}?version=${encodeURIComponent(currentVersion)}`)
+  return repositorySuccess({ fileAssetId })
 }
 
 export async function listFileVersions(file = {}, query = {}, client = apiClient) {
@@ -254,16 +268,22 @@ export async function previewFileVersion(file = {}, version = {}, client = apiCl
 function mapInitiateUploadPayload(payload = {}) {
   const originalFilename = String(payload.originalFilename ?? payload.fileName ?? '').trim()
   const extension = normalizeExtension(payload.extension || inferExtension(originalFilename))
+  const displayName = normalizeOptionalText(payload.displayName ?? payload.name)
+  const description = normalizeOptionalText(payload.description)
+  const targetFileAssetId = normalizeOptionalText(payload.targetFileAssetId)
+  const changeLog = normalizeOptionalText(payload.changeLog)
+  const duplicateResolution = normalizeOptionalText(payload.duplicateResolution)
 
   return {
     originalFilename,
     mimeType: String(payload.mimeType ?? '').trim() || inferMimeType(extension),
     size: Number(payload.size ?? payload.fileSize ?? 0),
     extension,
-    displayName: normalizeOptionalText(payload.displayName ?? payload.name),
-    description: normalizeOptionalText(payload.description),
-    targetFileAssetId: normalizeOptionalText(payload.targetFileAssetId),
-    changeLog: normalizeOptionalText(payload.changeLog),
+    ...(displayName ? { displayName } : {}),
+    ...(description ? { description } : {}),
+    ...(targetFileAssetId ? { targetFileAssetId } : {}),
+    ...(changeLog ? { changeLog } : {}),
+    ...(duplicateResolution ? { duplicateResolution } : {}),
   }
 }
 

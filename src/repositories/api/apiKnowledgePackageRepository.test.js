@@ -79,10 +79,11 @@ test('creates PackageFile relation and refreshes KnowledgePackage detail', async
     body: {
       knowledgePackageId: 'pack-1',
       fileAssetId: 'asset-1',
-      displayName: '方案PPT',
+      displayName: undefined,
       sortOrder: 0,
       isRequired: false,
-      note: '售前材料',
+      note: undefined,
+      tags: [],
       createdBy: '解决方案组',
     },
   })
@@ -124,6 +125,7 @@ test('updates and removes PackageFile relation with optimistic version', async (
       sortOrder: undefined,
       isRequired: undefined,
       note: '更新备注',
+      tags: undefined,
       version: 2,
     },
   })

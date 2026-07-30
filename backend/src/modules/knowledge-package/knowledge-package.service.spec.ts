@@ -78,6 +78,7 @@ function createPackageDetailRecord(overrides: Partial<KnowledgePackageDetailReco
         sortOrder: 2,
         isRequired: true,
         note: '售前使用',
+        tags: ['方案', '客户汇报'],
         createdAt: now,
         fileAsset: {
           id: 'b17f19b7-f13a-48a0-b63e-e7bfc687f8d6',
@@ -387,6 +388,7 @@ describe('KnowledgePackageService', () => {
     expect(result.product).toEqual({ id: relationIds.productId, code: 'qianfan', name: '千帆', category: 'AI引擎' })
     expect(result.materialType).toEqual({ id: relationIds.materialTypeId, code: 'ppt', name: '方案PPT' })
     expect(result.fileCount).toBe(1)
+    expect(result.files[0].tags).toEqual(['方案', '客户汇报'])
     expect(result.files[0].fileAsset.size).toBe('2048')
     expect(result.files[0].currentVersion?.size).toBe('9007199254740993')
     expect(result.files[0].currentVersion?.changeLog).toBe('更新行业案例')

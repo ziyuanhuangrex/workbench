@@ -245,6 +245,7 @@ function toApiError(response, payload, requestId) {
     status: response.status,
     code,
     requestId,
+    details: payload && typeof payload === 'object' ? payload.details : undefined,
   }
 
   if (response.status === 401) {

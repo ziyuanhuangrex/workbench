@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createFileAssetApiRepository } from './apiFileRepository.js'
+import { apiClient } from '../../services/apiClient.js'
+import { apiFileRepository, createFileAssetApiRepository } from './apiFileRepository.js'
+
+test('default API repository sends FileAsset soft-delete requests', async () => {
+  const originalDelete = apiClient.delete
+  const calls = []
+  apiClient.delete = (path) => {
+    calls.push(path)
+    return Promise.resolve({ id: 'asset-delete' })
+  }
+
+  try {
+    const response = await apiFileRepository.deleteFileAsset({ id: 'asset-delete' }, 3)
+
+    assert.equal(response.success, true)
+    assert.deepEqual(calls, ['/file-assets/asset-delete?version=3'])
+  } finally {
+    apiClient.delete = originalDelete
+  }
+})
 
 test('lists FileAsset records through unified apiClient with pagination and search', async () => {
   const calls = []
@@ -193,6 +212,8 @@ test('runs upload session API flow through unified apiClient without fake storag
   assert.equal(calls[0].body.storageKey, undefined)
   assert.equal(calls[0].body.checksum, undefined)
   assert.equal(calls[0].body.uploaderId, undefined)
+  assert.equal(Object.hasOwn(calls[0].body, 'targetFileAssetId'), false)
+  assert.equal(Object.hasOwn(calls[0].body, 'changeLog'), false)
   assert.equal(calls[1].path, '/file-uploads/session-1/content')
   assert.equal(calls[1].body instanceof FormData, true)
   assert.equal(calls[2].path, '/file-uploads/session-1/complete')
@@ -255,6 +276,29 @@ test('initializes upload for existing FileAsset version with targetFileAssetId a
   assert.equal(calls[0].path, '/file-uploads/initiate')
   assert.equal(calls[0].body.targetFileAssetId, 'asset-1')
   assert.equal(calls[0].body.changeLog, '补充第二版内容')
+})
+
+test('sends CREATE_NEW only for an explicit duplicate override request', async () => {
+  const calls = []
+  const repository = createFileAssetApiRepository({
+    client: {
+      post(path, body) {
+        calls.push({ path, body })
+        return Promise.resolve({ uploadSessionId: 'session-create-new', status: 'PENDING' })
+      },
+    },
+  })
+
+  await repository.initiateFileUpload({
+    originalFilename: 'duplicate.pdf',
+    mimeType: 'application/pdf',
+    size: 4,
+    extension: 'pdf',
+    duplicateResolution: 'CREATE_NEW',
+  })
+
+  assert.equal(calls[0].body.duplicateResolution, 'CREATE_NEW')
+  assert.equal(Object.hasOwn(calls[0].body, 'targetFileAssetId'), false)
 })
 
 test('uses historical FileVersion preview/download endpoints instead of current version endpoints', async () => {

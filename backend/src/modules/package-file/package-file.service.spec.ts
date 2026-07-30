@@ -20,6 +20,8 @@ function createPackageFile(overrides: Partial<PackageFile> = {}): PackageFile {
     sortOrder: 10,
     isRequired: true,
     note: '售前必备材料',
+    tags: ['方案', '售前'],
+    tagSearchText: '方案 售前',
     createdBy: '解决方案组',
     createdAt: now,
     updatedAt: now,
@@ -113,6 +115,7 @@ describe('PackageFileService', () => {
       sortOrder: 10,
       isRequired: true,
       note: '售前必备材料',
+      tags: [' 方案 ', '售前', '方案'],
       createdBy: '解决方案组',
     })
 
@@ -132,6 +135,8 @@ describe('PackageFileService', () => {
       sortOrder: 10,
       isRequired: true,
       note: '售前必备材料',
+      tags: ['方案', '售前'],
+      tagSearchText: '方案 售前',
       createdBy: '解决方案组',
     })
   })
@@ -149,7 +154,7 @@ describe('PackageFileService', () => {
       createdBy: '解决方案组',
     })
 
-    expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ displayName: null, note: null }))
+    expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ displayName: null, note: null, tags: [], tagSearchText: '' }))
   })
 
   it('rejects missing knowledge package', async () => {
@@ -234,6 +239,12 @@ describe('PackageFileService', () => {
             },
           },
           {
+            tagSearchText: {
+              contains: '千帆',
+              mode: 'insensitive',
+            },
+          },
+          {
             createdBy: {
               contains: '千帆',
               mode: 'insensitive',
@@ -259,6 +270,8 @@ describe('PackageFileService', () => {
     const result = await service.update(packageFileId, {
       isRequired: false,
       displayName: '',
+      note: ' 更新后的检索描述 ',
+      tags: [' 交付 ', '验收', '交付'],
       version: 1,
     })
 
@@ -267,7 +280,9 @@ describe('PackageFileService', () => {
       displayName: null,
       sortOrder: undefined,
       isRequired: false,
-      note: undefined,
+      note: '更新后的检索描述',
+      tags: ['交付', '验收'],
+      tagSearchText: '交付 验收',
     })
   })
 

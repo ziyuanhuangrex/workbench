@@ -10,6 +10,33 @@ export interface CompleteUploadResult {
   fileVersion: FileVersion
 }
 
+export interface FileUploadConflictCandidate {
+  fileAssetId: string
+  currentFileName: string
+  extension: string
+  mimeType: string
+  size: number
+  updatedAt: Date
+  versionCount: number
+  packageFileCount: number
+}
+
+export function buildExistingFileAssetVersionUpdate(params: {
+  existingFileAsset: Pick<FileAsset, 'owner' | 'description'>
+  owner: string
+  description: string | null
+}): Prisma.FileAssetUpdateInput {
+  return {
+    status: 'ACTIVE',
+    owner: params.existingFileAsset.owner || params.owner,
+    description: params.description ?? params.existingFileAsset.description,
+    isEnabled: true,
+    version: {
+      increment: 1,
+    },
+  }
+}
+
 @Injectable()
 export class FileUploadRepository {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -32,6 +59,57 @@ export class FileUploadRepository {
         id,
         deletedAt: null,
       },
+    })
+  }
+
+  async findActiveMatchingFileAssets(
+    extension: string,
+    mimeType: string,
+    client: DatabaseClient = this.databaseService,
+  ): Promise<FileUploadConflictCandidate[]> {
+    const assets = await client.fileAsset.findMany({
+      where: {
+        deletedAt: null,
+        status: 'ACTIVE',
+        isEnabled: true,
+        versions: {
+          some: {
+            deletedAt: null,
+            isCurrent: true,
+            extension,
+            mimeType,
+          },
+        },
+      },
+      include: {
+        versions: {
+          where: { deletedAt: null, isCurrent: true },
+          take: 1,
+        },
+        _count: {
+          select: {
+            versions: true,
+            packageFiles: {
+              where: { deletedAt: null },
+            },
+          },
+        },
+      },
+    })
+
+    return assets.flatMap((asset) => {
+      const current = asset.versions[0]
+      if (!current) return []
+      return [{
+        fileAssetId: asset.id,
+        currentFileName: current.originalFilename,
+        extension: current.extension,
+        mimeType: current.mimeType,
+        size: Number(current.size),
+        updatedAt: current.updatedAt,
+        versionCount: asset._count.versions,
+        packageFileCount: asset._count.packageFiles,
+      }]
     })
   }
 
@@ -140,7 +218,7 @@ export class FileUploadRepository {
         throw new Error('UPLOAD_SESSION_BUSY')
       }
 
-      const fileAsset = session.targetFileAssetId
+    const fileAsset = session.targetFileAssetId
         ? await this.updateExistingFileAssetWithNewVersion(session, params, transactionClient)
         : await this.createNewFileAssetWithInitialVersion(session, params, transactionClient)
 
@@ -174,6 +252,17 @@ export class FileUploadRepository {
     },
     transactionClient: Prisma.TransactionClient,
   ): Promise<{ fileAsset: FileAsset; fileVersion: FileVersion }> {
+    if (session.duplicateResolution !== 'CREATE_NEW') {
+      const conflicts = await this.findActiveMatchingFileAssets(
+        session.extension,
+        session.mimeType,
+        transactionClient,
+      )
+      if (conflicts.some((candidate) => normalizeFilenameForConflict(candidate.currentFileName) === normalizeFilenameForConflict(session.originalFilename))) {
+        throw new Error('DUPLICATE_FILE_ASSET')
+      }
+    }
+
     const fileAsset = await transactionClient.fileAsset.create({
         data: {
           name: params.name,
@@ -284,23 +373,11 @@ export class FileUploadRepository {
       where: {
         id: existingFileAsset.id,
       },
-      data: {
-        name: params.name || existingFileAsset.name,
-        originalFilename: session.originalFilename,
-        extension: session.extension,
-        mimeType: session.mimeType,
-        size: session.actualSize ?? session.expectedSize,
-        storageType: session.storageType,
-        storageKey: session.storageKey,
-        checksum: session.checksum,
-        status: 'ACTIVE',
-        owner: existingFileAsset.owner || params.owner,
-        description: session.description ?? existingFileAsset.description,
-        isEnabled: true,
-        version: {
-          increment: 1,
-        },
-      },
+      data: buildExistingFileAssetVersionUpdate({
+        existingFileAsset,
+        owner: params.owner,
+        description: session.description,
+      }),
     })
 
     return { fileAsset, fileVersion }
@@ -331,4 +408,8 @@ export class FileUploadRepository {
       fileVersion: existingFileVersion,
     }
   }
+}
+
+function normalizeFilenameForConflict(value: string): string {
+  return String(value ?? '').trim().normalize('NFKC').toLocaleLowerCase()
 }

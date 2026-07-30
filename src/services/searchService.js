@@ -40,6 +40,12 @@ function normalizeKeyword(value) {
   return keyword || undefined
 }
 
+function normalizeMaterialTypeId(value) {
+  const normalized = String(value ?? '').trim()
+  if (!normalized) return undefined
+  return normalized.includes(':') ? normalized.split(':').pop() : normalized
+}
+
 export function normalizeSearchQuery(filters = {}, options = {}) {
   const page = normalizeNumber(options.page, DEFAULT_PAGE)
   const pageSize = normalizeNumber(options.pageSize, DEFAULT_PAGE_SIZE)
@@ -51,7 +57,7 @@ export function normalizeSearchQuery(filters = {}, options = {}) {
     businessSceneId: filters.sceneId,
     businessStageId: filters.workflowStageId ?? filters.businessStageId,
     productId: filters.productId,
-    materialTypeId: filters.materialTypeId ?? filters.workflowTaskId,
+    materialTypeId: normalizeMaterialTypeId(filters.materialTypeId ?? filters.workflowTaskId),
     packageStatus: filters.packageStatus,
     packageIsEnabled: filters.packageIsEnabled,
     fileStatus: filters.fileStatus,

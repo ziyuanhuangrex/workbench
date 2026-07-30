@@ -73,6 +73,10 @@ test('maps API detail to stable frontend model without leaking storage fields', 
   assert.equal(result.sceneName, '研发域')
   assert.equal(result.productName, 'GPU')
   assert.equal(result.files[0].packageFileId, 'pf-1')
+  assert.equal(result.files[0].searchTitle, 'GPU 方案 PPT')
+  assert.equal(result.files[0].currentFileName, 'gpu-v1.pptx')
+  assert.equal(result.files[0].actualFileName, 'gpu-v1.pptx')
+  assert.equal(result.files[0].assetDisplayTitle, 'GPU 方案 PPT')
   assert.equal(result.files[0].fileAsset.size, '2048')
   assert.equal(result.files[0].currentVersion.size, '9007199254740993')
   assert.equal(result.files[0].fileAsset.storageKey, undefined)
@@ -80,6 +84,43 @@ test('maps API detail to stable frontend model without leaking storage fields', 
   assert.equal(result.files[1].currentVersion, null)
   assert.equal(result.files[1].storageStatus, 'metadata-only')
   assert.equal(result.fileCount, 2)
+})
+
+test('uses the current FileVersion as canonical file identity instead of the FileAsset display title', () => {
+  const result = mapKnowledgePackageDetail({
+    id: 'pack-identity',
+    files: [{
+      packageFileId: 'pf-identity',
+      fileAssetId: 'fa-identity',
+      displayName: 'STAGE60-TITLE-091840',
+      note: 'STAGE60-DESCRIPTION-091840',
+      tags: ['STAGE60-TAG-091840'],
+      fileAsset: {
+        id: 'fa-identity',
+        name: '截屏2026-07-20 14.20.43.png',
+        originalFilename: 'stage38_upload_test_v2.pdf',
+      },
+      currentVersion: {
+        id: 'fv-current',
+        versionNumber: 2,
+        originalFilename: 'stage38_upload_test_v2.pdf',
+        extension: 'pdf',
+        mimeType: 'application/pdf',
+        size: '1894',
+      },
+    }],
+  })
+
+  assert.equal(result.files[0].packageFileId, 'pf-identity')
+  assert.equal(result.files[0].fileAssetId, 'fa-identity')
+  assert.equal(result.files[0].searchTitle, 'STAGE60-TITLE-091840')
+  assert.equal(result.files[0].currentFileName, 'stage38_upload_test_v2.pdf')
+  assert.equal(result.files[0].actualFileName, 'stage38_upload_test_v2.pdf')
+  assert.equal(result.files[0].assetDisplayTitle, '截屏2026-07-20 14.20.43.png')
+  assert.equal(result.files[0].name, 'stage38_upload_test_v2.pdf')
+  assert.equal(result.files[0].title, 'stage38_upload_test_v2.pdf')
+  assert.equal(result.files[0].format, 'pdf')
+  assert.equal(result.files[0].mimeType, 'application/pdf')
 })
 
 test('maps localStorage documents and keeps empty files stable', () => {

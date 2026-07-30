@@ -6,11 +6,11 @@
 
 | 分类 | 数量 | 范围 |
 | --- | ---: | --- |
-| Frontend | 16 | React、Vite、页面交互、前端 Repository 接入、浏览器行为 |
+| Frontend | 17 | React、Vite、页面交互、前端 Repository 接入、浏览器行为 |
 | Backend | 35 | NestJS、Prisma、API、权限、文件后端、审计、seed、认证 |
-| Deployment | 6 | Docker、Linux、systemd、Nginx、运行配置、重启持久化 |
-| Project | 2 | 跨前后端的综合 E2E 与阶段总体验证 |
-| 合计 | 59 | 当前工作区中实际存在的 Stage 报告 |
+| Deployment | 16 | Docker、Linux、systemd、Nginx、运行配置、重启持久化、交接治理、备份恢复、Ubuntu 真实验收、监控响应、标准发布与回滚、发布权限归一化、跨平台元数据与激活等待治理 |
+| Project | 4 | 跨前后端的综合 E2E、阶段总体验证与业务闭环 |
+| 合计 | 71 | 当前工作区中实际存在的 Stage 报告 |
 
 ## Frontend
 
@@ -32,6 +32,7 @@
 | 44 | [前端真实权限可见性闭环](frontend/STAGE_44_FRONTEND_PERMISSION_VISIBILITY_CLOSURE_REPORT.md) |
 | 45 | [前端登录失效与 401 状态统一处理闭环](frontend/STAGE_45_FRONTEND_SESSION_EXPIRY_401_CLOSURE_REPORT.md) |
 | 46 | [操作日志详情查看闭环](frontend/STAGE_46_OPERATION_AUDIT_DETAIL_VIEW_REPORT.md) |
+| 61A | [上传后加入知识包流程与文件资产入口精简（PASS）](frontend/STAGE_61A_PACKAGE_FILE_ATTACH_FLOW_AND_FILE_ASSET_ENTRY_SIMPLIFICATION_REPORT.md) |
 
 ## Backend
 
@@ -83,6 +84,30 @@
 | 53 | [原生 Linux 后端启动链路修正](deployment/STAGE_53_NATIVE_LINUX_ARTIFACT_PATH_CORRECTION_REPORT.md) |
 | 54 | [前端生产构建与 Nginx 接入](deployment/STAGE_54_FRONTEND_NGINX_INTEGRATION_REPORT.md) |
 | 55 | [原生部署重启、上传下载与数据持久化验收](deployment/STAGE_55_NATIVE_DEPLOYMENT_RESTART_PERSISTENCE_ACCEPTANCE_REPORT.md) |
+| 56 | [生产交接与凭据治理基础](deployment/STAGE_56_PRODUCTION_HANDOVER_AND_CREDENTIAL_GOVERNANCE_REPORT.md) |
+| 57 | [生产备份与安全恢复演练基础](deployment/STAGE_57_PRODUCTION_BACKUP_AND_RECOVERY_REPORT.md) |
+| 57B | [Ubuntu 真实备份与恢复验收（PASS）](deployment/STAGE_57B_UBUNTU_BACKUP_RESTORE_ACCEPTANCE_REPORT.md) |
+| 58 | [生产运行监控、日志治理与故障响应基础（PASS）](deployment/STAGE_58_MONITORING_LOGGING_AND_INCIDENT_RESPONSE_REPORT.md) |
+| 59 | [标准原生发布包、版本一致性与回滚基础（PASS WITH LIMITATIONS）](deployment/STAGE_59_NATIVE_RELEASE_ARTIFACT_AND_ROLLBACK_REPORT.md) |
+| 59C | [原生发布权限归一化与 final6 修复（BLOCKED）](deployment/STAGE_59C_NATIVE_RELEASE_PERMISSION_NORMALIZATION_REPORT.md) |
+| 59D | [发布包跨平台元数据清理与可信验证基线闭环（PASS WITH LIMITATIONS）](deployment/STAGE_59D_RELEASE_METADATA_AND_TRUSTED_BASELINE_REPORT.md) |
+| 59E | [原生发布激活等待、健康探测重试与失败恢复加固（PASS WITH LIMITATIONS）](deployment/STAGE_59E_RELEASE_ACTIVATION_WAIT_AND_RECOVERY_REPORT.md) |
+| 59F | [final6-r3 Ubuntu 标准发布与真实激活等待验收（PASS）](deployment/STAGE_59F_FINAL6_R3_UBUNTU_STANDARD_RELEASE_ACCEPTANCE_REPORT.md) |
+| 59G | [受控真实 rollback 与 final6-r3 重新激活验收（BLOCKED）](deployment/STAGE_59G_CONTROLLED_ROLLBACK_AND_REACTIVATION_REPORT.md) |
+| 59H | [旧版 release 可信兼容基线与受控回滚闭环（PASS）](deployment/STAGE_59H_LEGACY_RELEASE_TRUST_BASELINE_AND_CONTROLLED_ROLLBACK_REPORT.md) |
+| 59I | [最新功能集成标准发布、Ubuntu 部署与回滚验收（PASS）](deployment/STAGE_59I_INTEGRATED_STANDARD_RELEASE_AND_UBUNTU_ACCEPTANCE_REPORT.md) |
+
+Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过新备份、标准发布、真实功能验收、final7-r1 -> final6-r3 rollback、final6-r3 在 28 migration schema 上的兼容性检查及 final7-r1 重新激活。当前 Ubuntu 运行 final7-r1，Stage 59 标准发布与回滚路线已闭环。
+
+### 交接文档
+
+- [生产交接指南](deployment/PRODUCTION_HANDOVER_GUIDE.md)
+- [生产凭据清单模板](deployment/PRODUCTION_CREDENTIAL_INVENTORY_TEMPLATE.md)
+- [生产交接验收清单](deployment/PRODUCTION_HANDOVER_CHECKLIST.md)
+- [生产备份与安全恢复指南](deployment/BACKUP_AND_RECOVERY_GUIDE.md)
+- [生产监控、日志治理与故障响应指南](deployment/MONITORING_AND_INCIDENT_RESPONSE_GUIDE.md)
+- [工作台事故记录模板](deployment/INCIDENT_RECORD_TEMPLATE.md)
+- [原生 Linux 标准发布与回滚指南](deployment/NATIVE_RELEASE_AND_ROLLBACK_GUIDE.md)
 
 ## Project
 
@@ -90,6 +115,14 @@
 | --- | --- |
 | 27 | [Development Authentication E2E](project/STAGE_27_DEVELOPMENT_AUTH_E2E_REPORT.md) |
 | 38C | [Stage 38 Verification and Hardening](project/STAGE_38C_STAGE_38_VERIFICATION_AND_HARDENING_REPORT.md) |
+| 60 | [文件检索元数据交互重构与工作流检索闭环（PASS WITH LIMITATIONS）](deployment/STAGE_60_METADATA_SEARCH_UX_AND_WORKFLOW_CLOSURE_REPORT.md) |
+| 60B | [元数据关系与工作产出检索真实 API、PostgreSQL 和浏览器验收（BLOCKED）](deployment/STAGE_60B_REAL_API_AND_BROWSER_ACCEPTANCE_REPORT.md) |
+| 60C | [知识检索与伪 AI 推荐清理验收（PASS）](deployment/STAGE_60C_SEARCH_AND_RECOMMENDATION_CLEANUP_REPORT.md) |
+| 60D | [搜索结果定位、文件命中解释与卡片布局优化（PASS WITH LIMITATIONS）](deployment/STAGE_60D_SEARCH_RESULT_NAVIGATION_AND_CARD_LAYOUT_REPORT.md) |
+| 60E | [PackageFile、FileAsset 与搜索命中身份一致性（PASS）](deployment/STAGE_60E_FILE_IDENTITY_AND_SEARCH_CONSISTENCY_REPORT.md) |
+| 60F | [真实文件身份、搜索字段语义与错误命中修复（PASS）](deployment/STAGE_60F_CANONICAL_FILE_IDENTITY_AND_SEARCH_CORRECTION_REPORT.md) |
+| 61B | [文件资产安全删除与同名上传冲突处理（PASS）](project/STAGE_61B_FILE_ASSET_SAFE_DELETE_AND_DUPLICATE_UPLOAD_CONFLICT_REPORT.md) |
+| 61C | [重复文件继续上传语义与冲突弹窗布局修复（PASS）](project/STAGE_61C_DUPLICATE_UPLOAD_OVERRIDE_AND_CONFLICT_MODAL_LAYOUT_REPORT.md) |
 
 ## 盘点说明
 

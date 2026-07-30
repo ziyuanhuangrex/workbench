@@ -59,6 +59,7 @@ export const searchKnowledgePackageSelect = {
       sortOrder: true,
       isRequired: true,
       note: true,
+      tags: true,
       fileAsset: {
         select: {
           id: true,
@@ -68,10 +69,16 @@ export const searchKnowledgePackageSelect = {
           mimeType: true,
           status: true,
           isEnabled: true,
+          description: true,
+          owner: true,
+          updatedAt: true,
           versions: {
             where: {
               deletedAt: null,
               isCurrent: true,
+            },
+            orderBy: {
+              createdAt: 'desc',
             },
             take: 1,
             select: {
@@ -82,6 +89,7 @@ export const searchKnowledgePackageSelect = {
               mimeType: true,
               size: true,
               checksum: true,
+              changeLog: true,
               createdAt: true,
             },
           },

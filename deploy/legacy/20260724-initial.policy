@@ -1,0 +1,6 @@
+release_id=20260724-initial
+expected_owner=root
+expected_group=knowledge-workbench
+root_mode=751
+allowed_candidate_file_modes=640,644,750
+manifest_file_count=803

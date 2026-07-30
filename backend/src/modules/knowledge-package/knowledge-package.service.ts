@@ -27,6 +27,7 @@ interface KnowledgePackageDetailFileResponse {
   sortOrder: number
   isRequired: boolean
   note: string | null
+  tags: string[]
   createdAt: Date
   fileAsset: {
     id: string
@@ -300,6 +301,7 @@ export class KnowledgePackageService {
         sortOrder: packageFile.sortOrder,
         isRequired: packageFile.isRequired,
         note: packageFile.note,
+        tags: packageFile.tags,
         createdAt: packageFile.createdAt,
         fileAsset: {
           id: packageFile.fileAsset.id,

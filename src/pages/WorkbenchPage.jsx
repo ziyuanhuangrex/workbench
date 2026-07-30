@@ -2,7 +2,7 @@
  * ------------------------------------------------------------------
  * File Name   : WorkbenchPage.jsx
  * Module      : UI 页面
- * Description : 组合知识检索页的搜索、推荐、筛选和结果展示模块。
+ * Description : 组合知识检索页的搜索、筛选和结果展示模块。
  * Responsibilities :
  *   - 承载知识检索页面布局。
  *   - 连接筛选状态与各个展示组件。
@@ -11,7 +11,6 @@
  * Dependencies :
  *   - FilterSummary
  *   - RecentUsagePanel
- *   - AIRecommendationLayer
  *   - MetricBar
  *   - ScenarioWorkflowSelector
  *   - ProductDimension
@@ -25,7 +24,6 @@
 
 import FilterSummary from '../FilterSummary.jsx'
 import RecentUsagePanel from '../RecentUsagePanel.jsx'
-import AIRecommendationLayer from '../components/recommendation/AIRecommendationLayer.jsx'
 import MetricBar from '../components/metrics/MetricBar.jsx'
 import ProductDimension from '../components/product/ProductDimension.jsx'
 import ResultPanel from '../components/result/ResultPanel.jsx'
@@ -43,9 +41,10 @@ export default function WorkbenchPage({
   searchStatus,
   searchError,
   pagination,
-  aiRecommendation,
   query,
   onQueryChange,
+  onSearchSubmit,
+  resultNavigationIntent,
   products,
   hasAnyFilter,
   totalProductCount,
@@ -58,7 +57,6 @@ export default function WorkbenchPage({
   onProductClick,
   onWorkflowStageClick,
   onWorkflowTaskClick,
-  onApplyRecommendation,
   onClearScene,
   onClearIps,
   onClearProduct,
@@ -83,21 +81,31 @@ export default function WorkbenchPage({
   return (
     <section className="mainPanel">
       <header className="topbar searchTopbar">
-        <label className="searchBox demandSearchBox">
-          <span>搜索</span>
-          <input
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="输入客户需求，如“无人机 / 质检 / 产线巡检 / 智能客服”"
-          />
-        </label>
+        <form
+          className="searchBox demandSearchBox"
+          onSubmit={(event) => {
+            event.preventDefault()
+            onSearchSubmit?.()
+          }}
+        >
+          <label className="searchBoxLabel">
+            <span>搜索</span>
+            <input
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder="输入客户需求，如“无人机 / 质检 / 产线巡检 / 智能客服”"
+            />
+          </label>
+          <button
+            className="searchSubmitButton"
+            type="button"
+            disabled={!query.trim()}
+            onClick={() => onSearchSubmit?.()}
+          >
+            搜索
+          </button>
+        </form>
       </header>
-
-      <AIRecommendationLayer
-        recommendation={aiRecommendation}
-        query={query}
-        onApply={onApplyRecommendation}
-      />
 
       <FilterSummary
         activeScene={activeScene}
@@ -169,6 +177,7 @@ export default function WorkbenchPage({
         pagination={pagination}
         hasAnyFilter={hasAnyFilter}
         query={query}
+        resultNavigationIntent={resultNavigationIntent}
         focusedPackageId={focusedPackageId}
         favorites={favorites}
         favoritePendingIds={favoritePendingIds}

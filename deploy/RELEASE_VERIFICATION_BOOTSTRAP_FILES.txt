@@ -1,0 +1,16 @@
+# Trusted files that must be transferred together for Ubuntu artifact verification.
+# Paths are relative to the trusted bootstrap root, not to the release archive.
+deploy/RELEASE_REQUIRED_FILES.txt
+deploy/RELEASE_VERIFICATION_BOOTSTRAP_FILES.txt
+backend/pnpm-workspace.yaml
+deploy/scripts/verify-native-release-artifact.sh
+deploy/scripts/check-release-archive-metadata.js
+deploy/scripts/release.sh
+deploy/scripts/rollback.sh
+deploy/scripts/normalize-native-release-permissions.sh
+deploy/scripts/wait-for-native-service-activation.sh
+deploy/scripts/verify-native-legacy-release.sh
+deploy/legacy/LEGACY_RELEASE_ALLOWLIST.txt
+deploy/legacy/20260724-initial.policy
+deploy/legacy/20260724-initial.required-files.txt
+deploy/legacy/20260724-initial.sha256

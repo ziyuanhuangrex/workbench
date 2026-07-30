@@ -6,9 +6,10 @@ import { FileAssetAccessRepository } from './file-asset-access.repository'
 import { FileAssetAccessService } from './file-asset-access.service'
 import { FileAssetRepository } from './file-asset.repository'
 import { FileAssetService } from './file-asset.service'
+import { OperationAuditModule } from '../operation-audit/operation-audit.module'
 
 @Module({
-  imports: [BackendInfrastructureModule],
+  imports: [BackendInfrastructureModule, OperationAuditModule],
   controllers: [FileAssetController],
   providers: [FileAssetRepository, FileAssetService, FileAssetAccessRepository, FileAssetAccessService, LocalStorageAdapter],
 })

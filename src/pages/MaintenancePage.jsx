@@ -49,6 +49,8 @@ export default function MaintenancePage(props) {
     editingPackage,
     expandedVersionFileId,
     fileDraft,
+    fileSaveLoading,
+    fileSaveError,
     fileAssetError,
     fileAssetLoading,
     fileAssetPage,
@@ -56,15 +58,15 @@ export default function MaintenancePage(props) {
     fileAssetSearch,
     fileAssetSelectorOpen,
     fileAssetBindingError,
+    fileAssetBindingLoading,
+    fileAssetDeletingId,
     pendingFileAssetToBind,
-    fileAssetCreateDraft,
-    fileAssetCreateError,
-    fileAssetCreateLoading,
-    fileAssetCreateOpen,
     fileUploadDraft,
     fileUploadError,
     fileUploadOpen,
     fileUploadStage,
+    fileUploadConflict,
+    fileUploadConflictTargetId,
     fileVersionError,
     fileVersionLoadingAssetId,
     fileVersionsByAsset,
@@ -73,9 +75,9 @@ export default function MaintenancePage(props) {
     getProductBadges,
     handleAddFile,
     handleCloseFileAssetSelector,
+    handleCloseFileMetadata,
     handleConfirmFileAssetSelection,
-    handleCloseFileAssetCreate,
-    handleCreateFileAsset,
+    handleDeleteFileAsset,
     handleCreatePackageDraft,
     handleCreateProduct,
     handleDeletePackage,
@@ -85,14 +87,12 @@ export default function MaintenancePage(props) {
     handleFormSceneChange,
     handleFormWorkflowStageChange,
     handleFileAssetSearchChange,
-    handleFileAssetCreateFieldChange,
     handleFileUploadFieldChange,
     handleIpsChange,
     handleLocalFileSelect,
     handleMoveFile,
     handlePreviewFile,
     handlePreviewFileVersion,
-    handleOpenFileAssetCreate,
     handleOpenFileAssetSelector,
     handleOpenFileUpload,
     handleOpenPackage,
@@ -106,6 +106,9 @@ export default function MaintenancePage(props) {
     handleToggleFileVersions,
     handleCloseFileUpload,
     handleUploadFileAsset,
+    handleIgnoreFileUploadConflict,
+    handleReplaceFileUploadConflict,
+    setFileUploadConflictTargetId,
     isPackageSaved,
     maintenanceMode,
     maintenanceNotice,
@@ -177,6 +180,8 @@ export default function MaintenancePage(props) {
         editingPackage={editingPackage}
         expandedVersionFileId={expandedVersionFileId}
         fileDraft={fileDraft}
+        fileSaveLoading={fileSaveLoading}
+        fileSaveError={fileSaveError}
         fileAssetError={fileAssetError}
         fileAssetLoading={fileAssetLoading}
         fileAssetPage={fileAssetPage}
@@ -184,11 +189,9 @@ export default function MaintenancePage(props) {
         fileAssetSearch={fileAssetSearch}
         fileAssetSelectorOpen={fileAssetSelectorOpen}
         fileAssetBindingError={fileAssetBindingError}
+        fileAssetBindingLoading={fileAssetBindingLoading}
+        fileAssetDeletingId={fileAssetDeletingId}
         pendingFileAssetToBind={pendingFileAssetToBind}
-        fileAssetCreateDraft={fileAssetCreateDraft}
-        fileAssetCreateError={fileAssetCreateError}
-        fileAssetCreateLoading={fileAssetCreateLoading}
-        fileAssetCreateOpen={fileAssetCreateOpen}
         filteredProducts={filteredProducts}
         getProductBadges={getProductBadges}
         ipsItems={props.ipsItems}
@@ -197,6 +200,8 @@ export default function MaintenancePage(props) {
         fileUploadError={fileUploadError}
         fileUploadOpen={fileUploadOpen}
         fileUploadStage={fileUploadStage}
+        fileUploadConflict={fileUploadConflict}
+        fileUploadConflictTargetId={fileUploadConflictTargetId}
         fileVersionError={fileVersionError}
         fileVersionLoadingAssetId={fileVersionLoadingAssetId}
         fileVersionsByAsset={fileVersionsByAsset}
@@ -213,14 +218,13 @@ export default function MaintenancePage(props) {
         onAddFile={handleAddFile}
         onBackToList={handleReturnToPackageList}
         onCloseFileAssetSelector={handleCloseFileAssetSelector}
+        onCloseFileMetadata={handleCloseFileMetadata}
         onConfirmFileAssetSelection={handleConfirmFileAssetSelection}
-        onCloseFileAssetCreate={handleCloseFileAssetCreate}
+        onDeleteFileAsset={handleDeleteFileAsset}
         onCloseFileUpload={handleCloseFileUpload}
-        onCreateFileAsset={handleCreateFileAsset}
         onCloseProductForm={() => setProductFormOpen(false)}
         onCreateProduct={handleCreateProduct}
         onFileAssetSearchChange={handleFileAssetSearchChange}
-        onFileAssetCreateFieldChange={handleFileAssetCreateFieldChange}
         onFileUploadFieldChange={handleFileUploadFieldChange}
         onEditFile={handleEditFile}
         onDownloadFile={handleDownloadFile}
@@ -239,7 +243,6 @@ export default function MaintenancePage(props) {
           setEditingFileId(null)
           setFileDraft(createEmptyPackageFileForm())
         }}
-        onOpenFileAssetCreate={handleOpenFileAssetCreate}
         onOpenFileAssetSelector={handleOpenFileAssetSelector}
         onOpenFileUpload={handleOpenFileUpload}
         onPackageSubmit={handlePackageSubmit}
@@ -256,6 +259,9 @@ export default function MaintenancePage(props) {
         onSetFileAssetPage={setFileAssetPage}
         onToggleFileVersions={handleToggleFileVersions}
         onUploadFileAsset={handleUploadFileAsset}
+        onIgnoreFileUploadConflict={handleIgnoreFileUploadConflict}
+        onReplaceFileUploadConflict={handleReplaceFileUploadConflict}
+        onSelectFileUploadConflictTarget={setFileUploadConflictTargetId}
         onSelectFileAsset={setSelectedFileAssetId}
         onUpdateField={updateField}
         selectedFileAssetId={selectedFileAssetId}

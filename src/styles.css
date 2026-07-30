@@ -460,102 +460,6 @@ h2 {
   font-size:12px
 }
 
-.aiRecommendationLayer {
-  background:linear-gradient(#fff 0%,#f8fbff 100%);
-  border:1px solid #dfe6f0;
-  border-radius:12px;
-  margin:10px 0 18px;
-  padding:16px;
-  box-shadow:0 12px 30px #202c440d
-}
-
-.aiRecommendationHeader {
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:16px;
-  margin-bottom:12px;
-  display:flex
-}
-
-.aiRecommendationHeader h2 {
-  font-size:18px
-}
-
-.aiRecommendationHeader>span {
-  color:#607089;
-  font-size:13px
-}
-
-.aiRecommendationChips {
-  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
-  gap:10px;
-  display:grid
-}
-
-.aiRecommendationChips button {
-  text-align:left;
-  cursor:pointer;
-  background:#fff;
-  border:1px solid #d9e7fb;
-  border-radius:10px;
-  min-width:0;
-  min-height:62px;
-  padding:10px 12px;
-  transition:border-color .2s,background .2s,transform .2s
-}
-
-.aiRecommendationChips button:hover {
-  background:#f1f6ff;
-  border-color:#2f7df0;
-  transform:translateY(-1px)
-}
-
-.aiRecommendationChips span {
-  color:#607089;
-  margin-bottom:6px;
-  font-size:12px;
-  display:block
-}
-
-.aiRecommendationChips strong {
-  color:#1d2433;
-  -webkit-line-clamp:2;
-  -webkit-box-orient:vertical;
-  font-size:14px;
-  line-height:1.4;
-  display:-webkit-box;
-  overflow:hidden
-}
-
-.aiRecommendationReason {
-  color:#38516f;
-  background:#eef5ff;
-  border-radius:10px;
-  margin-top:12px;
-  padding:10px 12px
-}
-
-.aiRecommendationReason strong {
-  color:#2768c6;
-  margin-bottom:4px;
-  font-size:13px;
-  display:block
-}
-
-.aiRecommendationReason p {
-  margin:0;
-  font-size:13px;
-  line-height:1.6
-}
-
-.aiRecommendationEmpty {
-  color:#607089;
-  background:#f8fafc;
-  border-radius:10px;
-  padding:12px;
-  font-size:13px
-}
-
 .searchBox {
   background:#fff;
   border:1px solid #d7deea;
@@ -580,6 +484,30 @@ h2 {
   border:0;
   outline:0;
   width:100%
+}
+
+.searchBoxLabel {
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  flex:1;
+  display:flex
+}
+
+.searchSubmitButton {
+  color:#fff;
+  white-space:nowrap;
+  background:#2f7df0;
+  border:0;
+  border-radius:8px;
+  flex:0 0 auto;
+  min-height:34px;
+  padding:0 13px
+}
+
+.searchSubmitButton:disabled {
+  cursor:not-allowed;
+  opacity:.5
 }
 
 .demandSearchBox {
@@ -1540,12 +1468,8 @@ h2 {
   width:min(860px,100%)
 }
 
-.fileAssetCreateModal {
-  width:min(760px,100%)
-}
-
 .nestedModalBackdrop {
-  z-index:40;
+  z-index:1200;
   background:#0f172a5c
 }
 
@@ -1603,6 +1527,28 @@ h2 {
   display:grid
 }
 
+.fileAssetSelectorItemSelect {
+  color:inherit;
+  text-align:left;
+  background:transparent;
+  border:0;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+  padding:0;
+  display:grid
+}
+
+.fileAssetSelectorDelete {
+  color:#b42318;
+  background:#fff;
+  border:1px solid #f0b9b4;
+  border-radius:8px;
+  min-height:34px;
+  padding:0 12px
+}
+
 .fileAssetSelectorItem strong {
   color:#1d2433;
   overflow-wrap:anywhere;
@@ -1627,9 +1573,8 @@ h2 {
   color:#2768c6
 }
 
-.fileAssetSelectorItem:disabled {
+.fileAssetSelectorItemSelect:disabled,.fileAssetSelectorDelete:disabled {
   cursor:not-allowed;
-  background:#f8fafc;
   opacity:.72
 }
 
@@ -1646,6 +1591,11 @@ h2 {
   align-items:center;
   gap:8px;
   display:flex
+}
+
+.fileAssetSelectorHeaderActions {
+  flex-wrap:wrap;
+  justify-content:flex-end
 }
 
 .fileAssetPager button,.fileAssetSelectorActions button {
@@ -1668,11 +1618,6 @@ h2 {
   opacity:.55
 }
 
-.fileAssetCreateHint {
-  color:#718197;
-  font-size:12px
-}
-
 .uploadFileSummary {
   display:flex;
   flex-wrap:wrap;
@@ -1682,6 +1627,70 @@ h2 {
   background:#f8fafc;
   color:#475569;
   font-size:13px
+}
+
+.fileUploadConflictModal {
+  width:min(760px,100%)
+}
+
+.fileUploadConflictCandidates {
+  display:grid;
+  gap:8px;
+  max-height:320px;
+  overflow-y:auto
+}
+
+.fileUploadConflictCandidates label {
+  align-items:start;
+  border:1px solid #e4eaf3;
+  border-radius:8px;
+  cursor:pointer;
+  display:grid;
+  gap:14px;
+  grid-template-columns:20px minmax(0,1fr);
+  padding:12px
+}
+
+.fileUploadConflictCandidates label.active {
+  background:#f1f6ff;
+  border-color:#2f7df0
+}
+
+.fileUploadConflictCandidates .fileUploadConflictRadio {
+  accent-color:#2f7df0;
+  appearance:auto;
+  align-self:start;
+  block-size:18px;
+  height:18px;
+  inline-size:18px;
+  margin:2px 0 0;
+  min-height:18px;
+  min-width:18px;
+  padding:0;
+  transform:none;
+  width:18px
+}
+
+.fileUploadConflictCandidateContent {
+  display:grid;
+  gap:5px;
+  min-width:0;
+  text-align:left
+}
+
+.fileUploadConflictCandidates small {
+  color:#718197;
+  line-height:1.45
+}
+
+.fileUploadConflictMime {
+  overflow-wrap:anywhere
+}
+
+.fileUploadConflictActions {
+  border-top:1px solid #e4eaf3;
+  justify-content:flex-end;
+  padding-top:12px
 }
 
 .localFilePicker {
@@ -2033,6 +2042,85 @@ h2 {
   gap:12px;
   padding:12px;
   display:grid
+}
+
+.fileMetadataDialog {
+  width:min(720px,100%);
+}
+
+.fileMetadataContext {
+  background:#f3f7fd;
+  border:1px solid #d9e7fb;
+  border-radius:8px;
+  gap:6px;
+  padding:12px;
+  display:grid;
+}
+
+.fileMetadataContext span {
+  color:#53647c;
+  font-size:13px;
+}
+
+.fileMetadataReadOnlyGrid {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  display:grid;
+}
+
+.fileMetadataBoundary {
+  color:#53647c;
+  background:#f8fafc;
+  border-left:3px solid #94a3b8;
+  padding:10px 12px;
+  font-size:13px;
+  line-height:1.55;
+}
+
+.fileMetadataFooter {
+  border-top:1px solid #e4eaf3;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  padding:14px 22px;
+  display:flex;
+}
+
+.fileMetadataFooter>span {
+  color:#607089;
+  font-size:12px;
+}
+
+.searchHitSummary {
+  color:#43536a;
+  background:#f3f7fd;
+  border:1px solid #d9e7fb;
+  border-radius:8px;
+  gap:6px;
+  margin-top:10px;
+  padding:10px 12px;
+  display:grid;
+  font-size:13px;
+}
+
+.searchHitItem {
+  background:#fff;
+  border:1px solid #dfe7f2;
+  border-radius:6px;
+  gap:3px;
+  min-width:0;
+  padding:8px 10px;
+  display:grid
+}
+
+.searchHitItem span {
+  min-width:0;
+  overflow-wrap:anywhere
+}
+
+.searchHitItem b {
+  color:#43536a;
+  font-weight:650
 }
 
 .formGrid {
@@ -2592,9 +2680,12 @@ h2 {
 }
 
 .knowledgePackageActions {
-  flex-wrap:wrap;
-  align-content:center;
-  gap:10px
+  grid-area:actions;
+  flex-wrap:nowrap;
+  align-self:end;
+  justify-self:end;
+  gap:10px;
+  max-width:100%
 }
 
 .resultActions a,.resultActions button {
@@ -2628,7 +2719,24 @@ h2 {
 .knowledgePackageActions button:disabled { cursor:not-allowed; opacity:.55 }
 
 .knowledgePackageCard {
-  grid-template-columns:minmax(220px,1.1fr) minmax(300px,1.6fr) auto
+  grid-template-columns:minmax(220px,1.1fr) minmax(300px,1.6fr) auto;
+  grid-template-areas:
+    "main meta actions"
+    "hit hit actions"
+}
+
+.knowledgePackageCard>.resultCardMain {
+  grid-area:main
+}
+
+.knowledgePackageCard>.resultMetaGrid {
+  grid-area:meta
+}
+
+.knowledgePackageCard>.searchHitSummary {
+  grid-area:hit;
+  min-width:0;
+  margin-top:0
 }
 
 .packageDocumentList {
@@ -2703,75 +2811,6 @@ h2 {
 .packageDocumentItem button:disabled {
   cursor:not-allowed;
   opacity:.5
-}
-
-.recommendationPanel {
-  background:#fbfcfe;
-  border:1px solid #dfe6f0;
-  border-radius:8px;
-  margin-bottom:12px;
-  padding:12px
-}
-
-.recommendationHeader {
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:12px;
-  margin-bottom:10px;
-  display:flex
-}
-
-.recommendationHeader h3 {
-  margin:0;
-  font-size:16px
-}
-
-.recommendationHeader>span {
-  color:#607089;
-  font-size:13px
-}
-
-.recommendationGrid {
-  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
-  gap:8px;
-  display:grid
-}
-
-.recommendationGroup {
-  background:#fff;
-  border:1px solid #e4eaf3;
-  border-radius:8px;
-  min-width:0;
-  padding:10px
-}
-
-.recommendationGroup strong {
-  color:#1d2433;
-  margin-bottom:8px;
-  font-size:13px;
-  display:block
-}
-
-.recommendationGroup div {
-  flex-wrap:wrap;
-  gap:6px;
-  display:flex
-}
-
-.recommendationGroup span {
-  color:#2768c6;
-  background:#eef5ff;
-  border-radius:999px;
-  width:fit-content;
-  padding:2px 8px;
-  font-size:12px;
-  display:inline-flex
-}
-
-.recommendationGroup em {
-  color:#718197;
-  font-size:12px;
-  font-style:normal
 }
 
 .resultEmpty {
@@ -3060,12 +3099,17 @@ h2 {
     grid-template-columns:repeat(auto-fit,minmax(180px,1fr))
   }
 
-  .recommendationGrid,.resultCard {
+  .resultCard {
     grid-template-columns:1fr
   }
 
+  .knowledgePackageCard {
+    grid-template-areas:"main" "meta" "hit" "actions"
+  }
+
   .knowledgePackageActions {
-    justify-content:flex-start
+    justify-content:flex-start;
+    justify-self:start
   }
 
   .dimensionCard {
@@ -3099,6 +3143,16 @@ h2 {
     justify-content:flex-start
   }
 
+  .fileAssetModal .sectionTitle {
+    flex-wrap:wrap;
+    gap:10px
+  }
+
+  .fileAssetSelectorHeaderActions {
+    justify-content:flex-start;
+    width:100%
+  }
+
   .maintenanceTabs {
     overflow-x:auto
   }
@@ -3124,7 +3178,7 @@ h2 {
     grid-template-columns:1fr
   }
 
-  .metricBar,.categoryList,.productList,.conditionStrip,.aiRecommendationChips,.recommendationGrid,.resultMetaGrid,.packageDocumentItem,.resultCard {
+  .metricBar,.categoryList,.productList,.conditionStrip,.resultMetaGrid,.packageDocumentItem,.resultCard {
     grid-template-columns:1fr
   }
 

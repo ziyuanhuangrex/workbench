@@ -36,6 +36,12 @@ test('normalizes frontend filters to backend Search API query', () => {
   })
 })
 
+test('normalizes API workflow task composite IDs to the material type UUID', () => {
+  const query = normalizeSearchQuery({ workflowTaskId: 'stage-uuid:material-type-uuid' })
+
+  assert.equal(query.materialTypeId, 'material-type-uuid')
+})
+
 test('uses local service in localStorage mode and paginates results', async () => {
   const service = createSearchService({
     config: { dataSource: 'localStorage' },
@@ -62,7 +68,7 @@ test('uses local service in localStorage mode and paginates results', async () =
   })
 })
 
-test('uses Search API repository in api mode and maps backend result', async () => {
+test('uses only the real Search API repository in api mode and maps backend result', async () => {
   const service = createSearchService({
     config: { dataSource: 'api' },
     localService: {
@@ -85,6 +91,19 @@ test('uses Search API repository in api mode and maps backend result', async () 
   assert.equal(result.items[0].sceneName, '研发域')
   assert.equal(result.items[0].files[0].currentVersion.size, '9007199254740993')
   assert.equal(result.items[0].files[0].currentVersion.storageKey, undefined)
+  assert.deepEqual(result.items[0].matchedFiles, [
+    {
+      packageFileId: 'pf-1',
+      displayName: 'GPU 方案 PPT',
+      searchTitle: 'GPU 检索标题',
+      currentFileName: 'gpu-real-file.pptx',
+      currentFileExtension: 'pptx',
+      currentFileMimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      assetDisplayTitle: 'GPU 方案 PPT',
+      actualFileName: 'gpu-real-file.pptx',
+      matchFields: ['检索标签'],
+    },
+  ])
   assert.equal(result.pagination.total, 1)
 })
 
@@ -135,6 +154,17 @@ function createBackendResponse() {
         businessStage: { id: 'stage-1', code: 'solution', name: '方案设计' },
         product: { id: 'product-1', code: 'gpu', name: 'GPU', category: '基础云' },
         materialType: { id: 'material-1', code: 'ppt', name: '方案PPT' },
+        matchedFiles: [{
+          packageFileId: 'pf-1',
+          displayName: 'GPU 方案 PPT',
+          searchTitle: 'GPU 检索标题',
+          currentFileName: 'gpu-real-file.pptx',
+          currentFileExtension: 'pptx',
+          currentFileMimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          assetDisplayTitle: 'GPU 方案 PPT',
+          actualFileName: 'gpu-real-file.pptx',
+          matchFields: ['检索标签'],
+        }],
         files: [
           {
             packageFileId: 'pf-1',

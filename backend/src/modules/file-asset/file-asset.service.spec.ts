@@ -43,6 +43,7 @@ describe('FileAssetService', () => {
       create: jest.fn(),
       updateWithVersion: jest.fn(),
       softDeleteWithVersion: jest.fn(),
+      countActivePackageFiles: jest.fn().mockResolvedValue(0),
     } as unknown as jest.Mocked<FileAssetRepository>
 
     service = new FileAssetService(repository, {
@@ -237,6 +238,31 @@ describe('FileAssetService', () => {
 
     await expect(service.delete(fileAsset.id, 1)).resolves.toBeUndefined()
     expect(repository.softDeleteWithVersion).toHaveBeenCalledWith(fileAsset.id, 1)
+  })
+
+  it('rejects deletion when an active package relation exists', async () => {
+    const fileAsset = createFileAsset()
+    repository.findActiveById.mockResolvedValue(fileAsset)
+    repository.countActivePackageFiles.mockResolvedValue(2)
+
+    await expect(service.delete(fileAsset.id, 1)).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      code: ERROR_CODES.FILE_ASSET_IN_USE,
+      details: [{ linkedPackageCount: 2 }],
+    })
+    expect(repository.softDeleteWithVersion).not.toHaveBeenCalled()
+  })
+
+  it('rechecks active package relations when an atomic delete loses a race', async () => {
+    const fileAsset = createFileAsset()
+    repository.findActiveById.mockResolvedValue(fileAsset)
+    repository.countActivePackageFiles.mockResolvedValueOnce(0).mockResolvedValueOnce(1)
+    repository.softDeleteWithVersion.mockResolvedValue(0)
+
+    await expect(service.delete(fileAsset.id, 1)).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      code: ERROR_CODES.FILE_ASSET_IN_USE,
+    })
   })
 
   it('returns not found when deleting a missing file asset', async () => {

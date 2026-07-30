@@ -1,0 +1,23 @@
+[Unit]
+Description=Enterprise Knowledge Workbench runtime health check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=knowledge-workbench
+Group=knowledge-workbench
+WorkingDirectory=/opt/enterprise-knowledge-workbench/current
+EnvironmentFile=/etc/enterprise-knowledge-workbench/monitoring.env
+ExecStart=/opt/enterprise-knowledge-workbench/current/deploy/scripts/check-runtime-health.sh
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=enterprise-knowledge-workbench-healthcheck
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+UMask=0077
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

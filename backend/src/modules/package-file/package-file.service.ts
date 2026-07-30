@@ -50,23 +50,49 @@ export class PackageFileService {
     await this.ensureFileAssetExists(dto.fileAssetId)
     await this.ensurePackageFileIsAvailable(dto.knowledgePackageId, dto.fileAssetId)
 
-    const packageFile = await this.packageFileRepository.create({
-      knowledgePackage: {
-        connect: {
-          id: dto.knowledgePackageId,
+    const tags = this.normalizeTags(dto.tags)
+    let packageFile: PackageFile
+    try {
+      packageFile = await this.packageFileRepository.create({
+        knowledgePackage: {
+          connect: {
+            id: dto.knowledgePackageId,
+          },
         },
-      },
-      fileAsset: {
-        connect: {
-          id: dto.fileAssetId,
+        fileAsset: {
+          connect: {
+            id: dto.fileAssetId,
+          },
         },
-      },
-      displayName: this.normalizeOptionalText(dto.displayName),
-      sortOrder: dto.sortOrder ?? 0,
-      isRequired: dto.isRequired ?? false,
-      note: this.normalizeOptionalText(dto.note),
-      createdBy: dto.createdBy,
-    })
+        displayName: this.normalizeOptionalText(dto.displayName),
+        sortOrder: dto.sortOrder ?? 0,
+        isRequired: dto.isRequired ?? false,
+        note: this.normalizeOptionalText(dto.note),
+        tags,
+        tagSearchText: tags.join(' '),
+        createdBy: dto.createdBy,
+      })
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          throw new BusinessException({
+            statusCode: HttpStatus.CONFLICT,
+            code: ERROR_CODES.CONFLICT,
+            message: 'Package file relation already exists',
+            logContext: { knowledgePackageId: dto.knowledgePackageId, fileAssetId: dto.fileAssetId },
+          })
+        }
+        if (error.code === 'P2003') {
+          throw new BusinessException({
+            statusCode: HttpStatus.NOT_FOUND,
+            code: ERROR_CODES.NOT_FOUND,
+            message: 'Knowledge package or file asset not found',
+            logContext: { knowledgePackageId: dto.knowledgePackageId, fileAssetId: dto.fileAssetId },
+          })
+        }
+      }
+      throw error
+    }
 
     this.logger.log(
       `Package file created: packageFileId=${packageFile.id}, knowledgePackageId=${packageFile.knowledgePackageId}, fileAssetId=${packageFile.fileAssetId}`,
@@ -80,11 +106,14 @@ export class PackageFileService {
   async update(id: string, dto: UpdatePackageFileDto): Promise<PackageFile> {
     await this.findById(id)
 
+    const tags = dto.tags === undefined ? undefined : this.normalizeTags(dto.tags)
     const updatedCount = await this.packageFileRepository.updateWithVersion(id, dto.version, {
       displayName: dto.displayName === undefined ? undefined : this.normalizeOptionalText(dto.displayName),
       sortOrder: dto.sortOrder,
       isRequired: dto.isRequired,
       note: dto.note === undefined ? undefined : this.normalizeOptionalText(dto.note),
+      tags,
+      tagSearchText: tags === undefined ? undefined : tags.join(' '),
     })
 
     if (updatedCount === 0) {
@@ -158,6 +187,12 @@ export class PackageFileService {
       },
       {
         note: {
+          contains: trimmedKeyword,
+          mode: 'insensitive',
+        },
+      },
+      {
+        tagSearchText: {
           contains: trimmedKeyword,
           mode: 'insensitive',
         },
@@ -258,5 +293,9 @@ export class PackageFileService {
     const trimmed = value.trim()
 
     return trimmed.length > 0 ? trimmed : null
+  }
+
+  private normalizeTags(tags: string[] = []): string[] {
+    return [...new Set(tags.map((tag) => tag.trim()).filter(Boolean))]
   }
 }

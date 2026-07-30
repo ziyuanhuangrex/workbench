@@ -7,6 +7,7 @@ test('PackageFileEditor exposes Stage 38 API-mode file version management action
 
   assert.match(source, /appConfig\.dataSource === 'api'/)
   assert.match(source, /上传新文件/)
+  assert.match(source, /onClick=\{\(\) => onOpenFileUpload\(\)\}/)
   assert.match(source, /上传新版本/)
   assert.match(source, /上传首个真实版本/)
   assert.match(source, /收起版本/)
@@ -20,15 +21,60 @@ test('PackageFileEditor describes API-mode new upload as explicit PackageFile bi
 
   assert.match(source, /上传新文件/)
   assert.match(source, /添加已有文件/)
-  assert.match(source, /只维护 FileAsset 与知识包关系/)
+  assert.match(source, /只建立文件归属/)
+  assert.match(source, /检索元数据可在具体文件卡片中单独配置/)
   assert.doesNotMatch(source, /自动加入当前知识包/)
+  assert.doesNotMatch(source, /FileAssetCreateModal|新建文件资产|onOpenFileAssetCreate/)
 })
 
-test('PackageFileEditor warns localStorage mode is metadata-only and not real upload', () => {
+test('PackageFileEditor removes the fixed metadata form and opens metadata from a file card', () => {
   const source = readFileSync(new URL('./PackageFileEditor.jsx', import.meta.url), 'utf8')
 
-  assert.match(source, /localStorage 模式/)
-  assert.match(source, /不会上传到服务器/)
-  assert.match(source, /不会生成真实 FileVersion/)
-  assert.match(source, /仅提取本地文件名、大小、格式等元数据/)
+  assert.match(source, /配置检索元数据/)
+  assert.match(source, /编辑检索元数据/)
+  assert.match(source, /PackageFileMetadataModal/)
+  assert.doesNotMatch(source, /新增元数据关系/)
+  assert.doesNotMatch(source, /fileDraftPanel/)
+})
+
+test('PackageFileEditor exposes configured metadata state without changing file ownership', () => {
+  const source = readFileSync(new URL('./PackageFileEditor.jsx', import.meta.url), 'utf8')
+
+  assert.match(source, /已配置检索元数据/)
+  assert.match(source, /尚未配置检索元数据，不影响文件归属/)
+  assert.match(source, /fileSaveLoading/)
+  assert.match(source, /onCloseFileMetadata/)
+})
+
+test('PackageFileEditor separates search metadata, current version identity and historical asset title', () => {
+  const source = readFileSync(new URL('./PackageFileEditor.jsx', import.meta.url), 'utf8')
+
+  assert.match(source, /document\.currentFileName/)
+  assert.match(source, /document\.currentVersion\?\.originalFilename/)
+  assert.match(source, /document\.fileAsset\?\.name/)
+  assert.match(source, /检索标题：/)
+  assert.match(source, /当前文件：/)
+  assert.match(source, /文件资产显示标题（历史）：/)
+  assert.match(source, /searchTitle !== currentFileName/)
+  assert.match(source, /检索描述：/)
+  assert.match(source, /检索标签：/)
+})
+
+test('PackageFileEditor keeps file operations bound to the selected FileAsset document', () => {
+  const source = readFileSync(new URL('./PackageFileEditor.jsx', import.meta.url), 'utf8')
+
+  assert.match(source, /onPreviewFile\(document\)/)
+  assert.match(source, /onDownloadFile\(document\)/)
+  assert.match(source, /onOpenFileUpload\(document\)/)
+  assert.match(source, /onToggleFileVersions\(document\)/)
+  assert.match(source, /const fileAssetId = document\.fileAssetId/)
+})
+
+test('PackageFileEditor keeps local file registration without broken draft controls', () => {
+  const source = readFileSync(new URL('./PackageFileEditor.jsx', import.meta.url), 'utf8')
+
+  assert.match(source, /选择本地文件/)
+  assert.doesNotMatch(source, /新建文件草稿/)
+  assert.doesNotMatch(source, /新增包内文件/)
+  assert.match(source, /!isApiMode.*未配置外部链接/)
 })

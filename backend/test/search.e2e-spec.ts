@@ -50,6 +50,7 @@ function authenticatedRequest(app: INestApplication) {
 
 const ids = {
   packageId: '6dbdc1d2-8ef8-4e49-8e4d-e87805e16a1e',
+  packageFileId: 'c0feb827-9963-45d1-8844-169517b7bc2a',
   packageWithoutFilesId: '927ed0a4-302b-45e1-8a01-cace7acbc00d',
   businessSceneId: 'd8cf57b8-64e8-46a4-8099-49d0eda16f08',
   otherSceneId: 'a377ca85-028f-4e36-bc15-f24606c22762',
@@ -96,28 +97,33 @@ function createRecord(overrides: Partial<SearchKnowledgePackageRecord> = {}): Se
     },
     packageFiles: [
       {
-        id: 'c0feb827-9963-45d1-8844-169517b7bc2a',
+        id: ids.packageFileId,
         displayName: '千帆方案介绍',
         sortOrder: 20,
         isRequired: true,
         note: '售前必备',
+        tags: ['方案', '售前'],
         fileAsset: {
           id: 'f6a20f62-2807-4e42-bc39-6432eb0bf78f',
-          name: '千帆方案介绍',
-          originalFilename: '千帆方案介绍.pdf',
+          name: '截屏2026-07-20 14.20.43.png',
+          originalFilename: 'stage38_upload_test_v2.pdf',
           extension: 'pdf',
           mimeType: 'application/pdf',
           status: 'ACTIVE',
           isEnabled: true,
+          description: '客户方案说明',
+          owner: '解决方案组',
+          updatedAt: now,
           versions: [
             {
               id: 'cefa581b-2977-44ad-bfd7-2011655628e5',
               versionNumber: 2,
-              originalFilename: '千帆方案介绍-v2.pdf',
+              originalFilename: 'stage38_upload_test_v2.pdf',
               extension: 'pdf',
               mimeType: 'application/pdf',
               size: 9007199254740993n,
               checksum: null,
+              changeLog: '上传新版本',
               createdAt: now,
             },
           ],
@@ -194,30 +200,33 @@ class InMemorySearchRepository {
   }
 
   private matchesKeyword(item: SearchKnowledgePackageRecord, where: Prisma.KnowledgePackageWhereInput): boolean {
-    const keyword = this.extractKeyword(where)
+    const keywords = this.extractKeywords(where)
 
-    if (!keyword) {
+    if (keywords.length === 0) {
       return true
     }
 
     const fileTexts = item.packageFiles.flatMap((packageFile) => [
       packageFile.displayName ?? '',
       packageFile.note ?? '',
-      packageFile.fileAsset.name,
+      ...packageFile.tags,
       packageFile.fileAsset.originalFilename,
-      ...packageFile.fileAsset.versions.map((version) => `${version.originalFilename}`),
+      packageFile.fileAsset.description ?? '',
+      ...packageFile.fileAsset.versions.flatMap((version) => [version.originalFilename, version.changeLog ?? '']),
     ])
 
     return [item.code, item.name, item.description ?? '', item.owner, ...fileTexts].some((value) =>
-      value.toLowerCase().includes(keyword),
+      keywords.some((keyword) => value.toLowerCase().includes(keyword)),
     )
   }
 
-  private extractKeyword(where: Prisma.KnowledgePackageWhereInput): string | undefined {
+  private extractKeywords(where: Prisma.KnowledgePackageWhereInput): string[] {
     const andConditions = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []
     const firstAnd = andConditions[0] as { OR?: Array<{ code?: { contains?: string } }> } | undefined
 
-    return firstAnd?.OR?.find((condition) => typeof condition.code?.contains === 'string')?.code?.contains?.toLowerCase()
+    return (firstAnd?.OR ?? [])
+      .map((condition) => condition.code?.contains?.toLowerCase())
+      .filter((keyword): keyword is string => Boolean(keyword))
   }
 }
 
@@ -280,6 +289,52 @@ describe('Search API e2e', () => {
 
     expect(response.body.data.items).toHaveLength(1)
     expect(response.body.data.pagination.page).toBe(1)
+  })
+
+  it('returns a package when its name matches the keyword', async () => {
+    const response = await authenticatedRequest(app)
+      .get('/api/v1/search/knowledge-packages?keyword=千帆知识包')
+      .expect(200)
+
+    expect(response.body.data.items).toHaveLength(1)
+    expect(response.body.data.items[0].name).toBe('千帆知识包')
+  })
+
+  it('does not return a package for a stale FileAsset display title alone', async () => {
+    const response = await authenticatedRequest(app)
+      .get('/api/v1/search/knowledge-packages?keyword=截屏')
+      .expect(200)
+
+    expect(response.body.data.items).toEqual([])
+  })
+
+  it('returns the owning package for the canonical current version filename', async () => {
+    const response = await authenticatedRequest(app)
+      .get('/api/v1/search/knowledge-packages?keyword=stage38_upload_test_v2')
+      .expect(200)
+
+    expect(response.body.data.items).toHaveLength(1)
+    expect(response.body.data.items[0].matchedFiles[0]).toEqual(
+      expect.objectContaining({
+        packageFileId: ids.packageFileId,
+        searchTitle: '千帆方案介绍',
+        currentFileName: 'stage38_upload_test_v2.pdf',
+        currentFileExtension: 'pdf',
+        currentFileMimeType: 'application/pdf',
+      }),
+    )
+    expect(response.body.data.items[0].matchedFiles[0].matchFields).toEqual(
+      expect.arrayContaining(['初始上传文件名', '当前版本文件名']),
+    )
+  })
+
+  it('returns the owning package when relationship metadata matches', async () => {
+    const response = await authenticatedRequest(app)
+      .get('/api/v1/search/knowledge-packages?keyword=售前必备')
+      .expect(200)
+
+    expect(response.body.data.items).toHaveLength(1)
+    expect(response.body.data.items[0].matchedFiles[0].matchFields).toContain('检索描述')
   })
 
   it('returns empty pagination for no result', async () => {

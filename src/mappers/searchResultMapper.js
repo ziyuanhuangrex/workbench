@@ -43,6 +43,9 @@ function mapFileAsset(value) {
     mimeType: value.mimeType ?? '',
     status: value.status ?? '',
     isEnabled: Boolean(value.isEnabled),
+    description: value.description ?? '',
+    owner: value.owner ?? '',
+    updatedAt: normalizeDate(value.updatedAt),
   }
 }
 
@@ -63,23 +66,31 @@ function mapCurrentVersion(value) {
 function mapSearchFile(file = {}) {
   const fileAsset = mapFileAsset(file.fileAsset)
   const currentVersion = mapCurrentVersion(file.currentVersion)
-  const displayName = file.displayName ?? fileAsset?.name ?? fileAsset?.originalFilename ?? '未命名文件'
+  const currentFileName = currentVersion?.originalFilename || fileAsset?.originalFilename || '未命名文件'
+  const displayName = file.displayName ?? currentFileName
 
   return {
     id: file.packageFileId ?? file.id ?? fileAsset?.id ?? displayName,
     packageFileId: file.packageFileId ?? file.id ?? '',
     displayName,
-    name: displayName,
-    title: displayName,
+    name: currentFileName,
+    title: currentFileName,
     sortOrder: file.sortOrder ?? 0,
     isRequired: Boolean(file.isRequired),
     note: file.note ?? null,
+    searchTitle: file.displayName ?? '',
+    currentFileName,
+    actualFileName: currentFileName,
+    assetDisplayTitle: fileAsset?.name ?? '',
+    initialUploadFileName: fileAsset?.originalFilename ?? '',
+    searchDescription: file.note ?? '',
+    tags: Array.isArray(file.tags) ? [...file.tags] : [],
     fileAsset,
     currentVersion,
     format: currentVersion?.extension || fileAsset?.extension || 'file',
     type: currentVersion?.extension || fileAsset?.extension || 'file',
-    owner: '',
-    updatedAt: currentVersion?.createdAt ?? '',
+    owner: fileAsset?.owner ?? '',
+    updatedAt: currentVersion?.createdAt ?? fileAsset?.updatedAt ?? '',
     status: fileAsset?.status ?? '',
     storageStatus: currentVersion ? 'available' : 'metadata-only',
     url: '',
@@ -119,7 +130,9 @@ export function mapSearchKnowledgePackage(item = {}) {
     fileCount: item.fileCount ?? files.length,
     sceneId: businessScene?.id ?? '',
     workflowStageId: businessStage?.id ?? '',
-    workflowTaskId: materialType?.id ?? '',
+    workflowTaskId: businessStage?.id && materialType?.id
+      ? `${businessStage.id}:${materialType.id}`
+      : materialType?.id ?? '',
     productId: product?.id ?? '',
     sceneName: businessScene?.name ?? '未知场景',
     workflowStageName: businessStage?.name ?? '未知阶段',
@@ -128,6 +141,19 @@ export function mapSearchKnowledgePackage(item = {}) {
     productGroupName: product?.category ?? '',
     ipsName: '',
     tags: [],
+    matchedFiles: Array.isArray(item.matchedFiles)
+      ? item.matchedFiles.map((match) => ({
+          packageFileId: match.packageFileId ?? '',
+          displayName: match.displayName ?? '',
+          searchTitle: match.searchTitle ?? '',
+          currentFileName: match.currentFileName ?? match.actualFileName ?? match.displayName ?? '',
+          currentFileExtension: match.currentFileExtension ?? '',
+          currentFileMimeType: match.currentFileMimeType ?? '',
+          assetDisplayTitle: match.assetDisplayTitle ?? '',
+          actualFileName: match.currentFileName ?? match.actualFileName ?? match.displayName ?? '',
+          matchFields: Array.isArray(match.matchFields) ? [...match.matchFields] : [],
+        }))
+      : [],
   }
 }
 

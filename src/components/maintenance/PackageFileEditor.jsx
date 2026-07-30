@@ -18,9 +18,10 @@
 
 import { appConfig } from '../../config/appConfig.js'
 import { formatDisplayDate, formatDisplayFileSize, getFileSourceLabel } from '../../utils/fileUtils.js'
-import FileAssetCreateModal from './FileAssetCreateModal.jsx'
 import FileAssetSelectorModal from './FileAssetSelectorModal.jsx'
 import FileUploadModal from './FileUploadModal.jsx'
+import FileUploadConflictModal from './FileUploadConflictModal.jsx'
+import PackageFileMetadataModal from './PackageFileMetadataModal.jsx'
 
 export default function PackageFileEditor({
   isPackageSaved,
@@ -30,6 +31,8 @@ export default function PackageFileEditor({
   selectedPackageId,
   editingFileId,
   fileDraft,
+  fileSaveLoading,
+  fileSaveError,
   fileAssetError,
   fileAssetLoading,
   fileAssetPage,
@@ -37,27 +40,26 @@ export default function PackageFileEditor({
   fileAssetSearch,
   fileAssetSelectorOpen,
   fileAssetBindingError,
+  fileAssetBindingLoading,
+  fileAssetDeletingId,
   pendingFileAssetToBind,
-  fileAssetCreateDraft,
-  fileAssetCreateError,
-  fileAssetCreateLoading,
-  fileAssetCreateOpen,
   fileUploadDraft,
   fileUploadError,
   fileUploadOpen,
   fileUploadStage,
+  fileUploadConflict,
+  fileUploadConflictTargetId,
   fileVersionError,
   fileVersionLoadingAssetId,
   fileVersionsByAsset,
   onBackToBasic,
-  onNewFileDraft,
   onAddFile,
+  onCloseFileMetadata,
   onCloseFileAssetCreate,
   onCloseFileUpload,
   onCloseFileAssetSelector,
   onConfirmFileAssetSelection,
-  onCreateFileAsset,
-  onFileAssetCreateFieldChange,
+  onDeleteFileAsset,
   onFileAssetSearchChange,
   onFileUploadFieldChange,
   onMoveFile,
@@ -70,13 +72,15 @@ export default function PackageFileEditor({
   onFileFieldChange,
   onLocalFileSelect,
   onOpenFileAssetSelector,
-  onOpenFileAssetCreate,
   onOpenFileUpload,
   onSetFileAssetPage,
   onSetCurrentFileVersion,
   onSelectFileAsset,
   onToggleFileVersions,
   onUploadFileAsset,
+  onIgnoreFileUploadConflict,
+  onReplaceFileUploadConflict,
+  onSelectFileUploadConflictTarget,
   canDownloadFile,
   canPreviewFile,
   selectedFileAssetId,
@@ -103,26 +107,33 @@ export default function PackageFileEditor({
           <h2>{editingPackage.name || selectedPackage?.name} · 包内文件</h2>
         </div>
         <div className="filePanelActions">
-          {isApiMode && !editingFileId ? (
+          {isApiMode ? (
             <>
-              <button type="button" onClick={onOpenFileUpload}>上传新文件</button>
+              <button type="button" onClick={() => onOpenFileUpload()}>上传新文件</button>
               <button type="button" onClick={onOpenFileAssetSelector}>添加已有文件</button>
             </>
           ) : (
-            <>
-              <button type="button" onClick={onNewFileDraft}>新建文件草稿</button>
-              <button type="button" onClick={onAddFile}>
-                {editingFileId ? '保存关系信息' : isApiMode ? '新增元数据关系' : '新增包内文件'}
-              </button>
-            </>
+            appConfig.enableUpload ? (
+              <label className="localFileButton">
+                选择本地文件
+                <input
+                  type="file"
+                  multiple
+                  onChange={(event) => {
+                    onLocalFileSelect(event.target.files)
+                    event.target.value = ''
+                  }}
+                />
+              </label>
+            ) : null
           )}
         </div>
       </div>
 
       <div className="fileModeNotice" role="note">
         {isApiMode
-          ? '当前为 API 模式：请使用“上传新文件”进行真实服务器上传；“新增元数据关系/添加已有文件”只维护 FileAsset 与知识包关系。'
-          : '当前为 localStorage 模式：“新增包内文件/选择文件”仅记录元数据或外部链接，不会上传到服务器，也不会生成真实 FileVersion。若需 Stage 38 版本管理，请设置 VITE_DATA_SOURCE=api 后重启前端。'}
+          ? '“上传新文件”创建真实文件资产；“添加已有文件”只建立文件归属。检索元数据可在具体文件卡片中单独配置。'
+          : '当前为 localStorage 模式：“选择本地文件”只登记文件元数据，不会上传到服务器，也不会生成真实 FileVersion。若需服务器文件资产和版本管理，请使用 API 模式。'}
       </div>
 
       <div className="packageFileRows">
@@ -130,25 +141,46 @@ export default function PackageFileEditor({
           const fileAssetId = document.fileAssetId ?? document.id
           const isExpanded = expandedVersionFileId === fileAssetId
           const versions = fileVersionsByAsset?.[fileAssetId] ?? []
+          const searchTitle = document.searchTitle?.trim()
+          const currentFileName = document.currentFileName
+            || document.currentVersion?.originalFilename
+            || document.fileAsset?.originalFilename
+            || document.originalFilename
+            || document.name
+            || document.title
+            || '未命名文件'
+          const assetDisplayTitle = document.assetDisplayTitle || document.fileAsset?.name || ''
+          const showSearchTitle = Boolean(searchTitle && searchTitle !== currentFileName)
+          const showHistoricalAssetTitle = Boolean(assetDisplayTitle && assetDisplayTitle !== currentFileName)
 
           return (
             <div key={document.id} className="packageFileRowStack">
               <div className="packageFileRow">
-                <div>
-                  <span>{document.title ?? document.name}</span>
+                <div className="packageFileIdentity">
+                  {showSearchTitle && <span><b>检索标题：</b>{searchTitle}</span>}
+                  <span><b>当前文件：</b>{currentFileName}</span>
+                  {showHistoricalAssetTitle && <small><b>文件资产显示标题（历史）：</b>{assetDisplayTitle}</small>}
+                  <small><b>当前文件格式：</b>{document.format || '未填写'}</small>
+                  <small><b>当前文件大小：</b>{formatDisplayFileSize(document)}</small>
+                  <small><b>当前文件状态：</b>{document.status || '未填写'}</small>
                   <small>
-                    {document.format || '未填写格式'} / {formatDisplayFileSize(document)} / {getFileSourceLabel(document.url, document.fileSource)}
+                    {getFileSourceLabel(document.url, document.fileSource)} / {formatDisplayDate(document.lastModified ?? document.updatedAt)}
                   </small>
-                  <small>{formatDisplayDate(document.lastModified ?? document.updatedAt)} / {document.status}</small>
-                  <small className="fileUrlText">{document.url || '未配置 URL'}</small>
-                  {document.description && <small className="fileUrlText">描述：{document.description}</small>}
+                  {!isApiMode && <small className="fileUrlText">{document.url || '未配置外部链接'}</small>}
+                  {document.description && <small className="fileUrlText"><b>检索描述：</b>{document.description}</small>}
                   {document.tags?.length > 0 && (
-                    <div className="adminProductBadges fileTagLine">
-                      {document.tags.map((tag) => (
-                        <span key={tag}>{tag}</span>
-                      ))}
+                    <div className="fileTagLine">
+                      <small><b>检索标签：</b></small>
+                      <div className="adminProductBadges">
+                        {document.tags.map((tag) => (
+                          <span key={tag}>{tag}</span>
+                        ))}
+                      </div>
                     </div>
                   )}
+                  {document.hasSearchMetadata
+                    ? <small>已配置检索元数据</small>
+                    : <small>尚未配置检索元数据，不影响文件归属</small>}
                 </div>
                 <div className="packageFileActions">
                   <button
@@ -186,7 +218,9 @@ export default function PackageFileEditor({
                       </button>
                     </>
                   )}
-                  <button type="button" onClick={() => onEditFile(document)}>编辑</button>
+                  <button type="button" onClick={() => onEditFile(document)}>
+                    {document.hasSearchMetadata ? '编辑检索元数据' : '配置检索元数据'}
+                  </button>
                   <button type="button" onClick={() => onRemoveFile(document.id)}>移除</button>
                 </div>
               </div>
@@ -238,146 +272,24 @@ export default function PackageFileEditor({
         )}
       </div>
 
-      <section className="fileDraftPanel">
-        <div className="sectionTitle compactTitle">
-          <div>
-            <p className="eyebrow">文件信息</p>
-            <h2>{editingFileId ? '编辑包内文件关系' : isApiMode ? '新增元数据关系' : '新增包内文件元数据'}</h2>
-          </div>
-          <span>{editingFileId ? '正在编辑' : `绑定到 ${selectedPackageId}`}</span>
-        </div>
-
-        <div className="formGrid">
-          <label>
-            文件资产 ID
-            <input
-              value={fileDraft.fileAssetId}
-              onChange={(event) => onFileFieldChange('fileAssetId', event.target.value)}
-              placeholder={isApiMode ? '通过“添加已有文件”自动选择；真实上传请点击顶部“上传新文件”' : '本地模式自动生成或手动填写'}
-              readOnly={isApiMode}
-            />
-          </label>
-          <label>
-            文件标题
-            <input
-              value={fileDraft.title}
-              onChange={(event) => {
-                onFileFieldChange('title', event.target.value)
-                onFileFieldChange('name', event.target.value)
-              }}
-              placeholder="PPT / PDF / API 文档标题"
-            />
-          </label>
-          <label>
-            文件格式
-            <input
-              value={fileDraft.format}
-              onChange={(event) => onFileFieldChange('format', event.target.value)}
-              placeholder="pptx / pdf / docx / xlsx / api / video"
-            />
-          </label>
-        </div>
-
-        <label>
-          文件描述
-          <textarea
-            value={fileDraft.description}
-            onChange={(event) => onFileFieldChange('description', event.target.value)}
-            placeholder="说明该文件的适用场景、内容摘要或使用注意事项"
-          />
-        </label>
-
-        <label>
-          文件标签
-          <input
-            value={fileDraft.tags}
-            onChange={(event) => onFileFieldChange('tags', event.target.value)}
-            placeholder="多个标签用逗号分隔，例如 方案PPT、报价、验收"
-          />
-        </label>
-
-        <label>
-          文件 URL
-          <input
-            value={fileDraft.url}
-            onChange={(event) => onFileFieldChange('url', event.target.value)}
-            placeholder="https://intranet.example.com/file"
-          />
-        </label>
-
-        <div className="formGrid">
-          <label>
-            文件来源
-            <input value={getFileSourceLabel(fileDraft.url, fileDraft.fileSource)} readOnly />
-          </label>
-          <label>
-            权限等级
-            <select defaultValue="department" disabled>
-              <option value="department">部门可见</option>
-            </select>
-          </label>
-        </div>
-
-        <div className="formGrid">
-          <label>
-            负责人
-            <input
-              value={fileDraft.owner}
-              onChange={(event) => onFileFieldChange('owner', event.target.value)}
-              placeholder="文件负责人"
-            />
-          </label>
-          <label>
-            更新时间
-            <input
-              type="date"
-              value={fileDraft.updatedAt}
-              onChange={(event) => onFileFieldChange('updatedAt', event.target.value)}
-            />
-          </label>
-        </div>
-
-        <div className="formGrid">
-          <label>
-            状态
-            <select
-              value={fileDraft.status}
-              onChange={(event) => onFileFieldChange('status', event.target.value)}
-            >
-              <option value="active">active</option>
-              <option value="archived">archived</option>
-              <option value="backup">backup</option>
-            </select>
-          </label>
-          <label>
-            选择资料
-            {isApiMode ? (
-              <div className="localFilePicker">
-                <span>真实文件上传请使用顶部“上传新文件”，或在文件卡片点击“上传新版本/上传首个真实版本”。此表单只维护元数据关系。</span>
-              </div>
-            ) : appConfig.enableUpload ? (
-              <div className="localFilePicker">
-                <label className="localFileButton">
-                  选择文件
-                  <input
-                    type="file"
-                    multiple
-                    onChange={(event) => {
-                      onLocalFileSelect(event.target.files)
-                      event.target.value = ''
-                    }}
-                  />
-                </label>
-                <span>{fileDraft.title || '仅提取本地文件名、大小、格式等元数据，不会上传到服务器'}</span>
-              </div>
-            ) : (
-              <div className="localFilePicker">
-                <span>当前环境暂未开放本地文件选择</span>
-              </div>
+      <PackageFileMetadataModal
+        open={Boolean(editingFileId)}
+        packageName={editingPackage.name || selectedPackage?.name}
+        file={editingPackage.documents.find((document) => document.id === editingFileId)}
+        fileSource={isApiMode
+          ? '服务器文件资产'
+          : getFileSourceLabel(
+              editingPackage.documents.find((document) => document.id === editingFileId)?.url,
+              editingPackage.documents.find((document) => document.id === editingFileId)?.fileSource,
             )}
-          </label>
-        </div>
-      </section>
+        draft={fileDraft}
+        configured={Boolean(editingPackage.documents.find((document) => document.id === editingFileId)?.hasSearchMetadata)}
+        loading={fileSaveLoading}
+        error={fileSaveError}
+        onChange={onFileFieldChange}
+        onSubmit={onAddFile}
+        onCancel={onCloseFileMetadata}
+      />
 
       <FileAssetSelectorModal
         open={fileAssetSelectorOpen}
@@ -385,6 +297,8 @@ export default function PackageFileEditor({
         loading={fileAssetLoading}
         error={fileAssetError}
         bindingError={fileAssetBindingError}
+        bindingLoading={fileAssetBindingLoading}
+        deletingId={fileAssetDeletingId}
         pendingAsset={pendingFileAssetToBind}
         search={fileAssetSearch}
         page={fileAssetPage}
@@ -394,17 +308,8 @@ export default function PackageFileEditor({
         onPageChange={onSetFileAssetPage}
         onSelect={onSelectFileAsset}
         onConfirm={onConfirmFileAssetSelection}
-        onCreateNew={onOpenFileAssetCreate}
+        onDelete={onDeleteFileAsset}
         onCancel={onCloseFileAssetSelector}
-      />
-      <FileAssetCreateModal
-        open={fileAssetCreateOpen}
-        draft={fileAssetCreateDraft}
-        error={fileAssetCreateError}
-        loading={fileAssetCreateLoading}
-        onChange={onFileAssetCreateFieldChange}
-        onSubmit={onCreateFileAsset}
-        onCancel={onCloseFileAssetCreate}
       />
       <FileUploadModal
         open={fileUploadOpen}
@@ -414,6 +319,14 @@ export default function PackageFileEditor({
         onChange={onFileUploadFieldChange}
         onSubmit={onUploadFileAsset}
         onCancel={onCloseFileUpload}
+      />
+      <FileUploadConflictModal
+        conflict={fileUploadConflict}
+        selectedFileAssetId={fileUploadConflictTargetId}
+        loading={['initializing', 'uploading', 'completing'].includes(fileUploadStage)}
+        onSelect={onSelectFileUploadConflictTarget}
+        onIgnore={onIgnoreFileUploadConflict}
+        onReplace={onReplaceFileUploadConflict}
       />
     </section>
   )

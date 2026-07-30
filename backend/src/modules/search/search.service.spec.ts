@@ -62,6 +62,7 @@ function createRecord(
               sortOrder: 20,
               isRequired: true,
               note: '售前必备',
+              tags: ['方案', '售前'],
               fileAsset: {
                 id: ids.fileAssetId,
                 name: '千帆方案介绍',
@@ -70,6 +71,9 @@ function createRecord(
                 mimeType: 'application/pdf',
                 status: 'ACTIVE',
                 isEnabled: true,
+                description: '客户方案说明',
+                owner: '解决方案组',
+                updatedAt: now,
                 versions:
                   options.withCurrentVersion === false
                     ? []
@@ -82,6 +86,7 @@ function createRecord(
                           mimeType: 'application/pdf',
                           size: 9007199254740993n,
                           checksum: null,
+                          changeLog: '第二版客户方案',
                           createdAt: now,
                         },
                       ],
@@ -197,6 +202,15 @@ describe('SearchService', () => {
         ]),
       },
     ])
+    const andConditions = where.AND as Array<{ OR: Array<Record<string, unknown>> }>
+    const packageFileCondition = andConditions[0].OR.find((entry) => 'packageFiles' in entry)
+    expect(packageFileCondition).toEqual(expect.objectContaining({
+      packageFiles: expect.objectContaining({
+        some: expect.objectContaining({
+          OR: expect.arrayContaining([{ tagSearchText: { contains: '千帆', mode: 'insensitive' } }]),
+        }),
+      }),
+    }))
   })
 
   it('treats blank keyword as not provided', async () => {
@@ -212,6 +226,112 @@ describe('SearchService', () => {
     })
 
     expect(repository.countKnowledgePackages).toHaveBeenCalledWith({ deletedAt: null })
+  })
+
+  it('does not treat a stale FileAsset display title as a default file-name match', async () => {
+    const record = createRecord()
+    record.packageFiles[0].fileAsset.name = '截屏2026-07-20 14.20.43.png'
+    record.packageFiles[0].fileAsset.originalFilename = 'stage38_upload_test_v2.pdf'
+    record.packageFiles[0].fileAsset.versions[0].originalFilename = 'stage38_upload_test_v2.pdf'
+    repository.countKnowledgePackages.mockResolvedValue(1)
+    repository.findKnowledgePackages.mockResolvedValue([record])
+
+    const result = await service.searchKnowledgePackages({
+      page: 1,
+      pageSize: 20,
+      keyword: '截屏',
+      sortBy: 'updatedAt',
+      sortOrder: 'desc',
+    })
+
+    const where = repository.countKnowledgePackages.mock.calls[0][0]
+    const serializedWhere = JSON.parse(JSON.stringify(where)) as {
+      AND: Array<{ OR: Array<{ packageFiles?: { some?: { OR?: Array<{ fileAsset?: { OR?: Array<Record<string, unknown>> } }> } } }> }>
+    }
+    const fileAssetConditions = serializedWhere.AND[0].OR
+      .flatMap((condition) => condition.packageFiles?.some?.OR ?? [])
+      .flatMap((condition) => condition.fileAsset?.OR ?? [])
+    expect(fileAssetConditions.some((condition) => 'name' in condition)).toBe(false)
+    expect(result.items[0].matchedFiles).toEqual([])
+  })
+
+  it('matches and summarizes the canonical current FileVersion filename and type', async () => {
+    const record = createRecord()
+    record.packageFiles[0].fileAsset.name = '截屏2026-07-20 14.20.43.png'
+    record.packageFiles[0].fileAsset.originalFilename = 'stage38_upload_test_v1.pdf'
+    record.packageFiles[0].fileAsset.versions[0].originalFilename = 'stage38_upload_test_v2.pdf'
+    repository.countKnowledgePackages.mockResolvedValue(1)
+    repository.findKnowledgePackages.mockResolvedValue([record])
+
+    const result = await service.searchKnowledgePackages({
+      page: 1,
+      pageSize: 20,
+      keyword: 'stage38_upload_test_v2',
+      sortBy: 'updatedAt',
+      sortOrder: 'desc',
+    })
+
+    expect(result.items[0].matchedFiles).toEqual([
+      expect.objectContaining({
+        packageFileId: ids.packageFileId,
+        searchTitle: '千帆方案介绍',
+        currentFileName: 'stage38_upload_test_v2.pdf',
+        currentFileExtension: 'pdf',
+        currentFileMimeType: 'application/pdf',
+        assetDisplayTitle: '截屏2026-07-20 14.20.43.png',
+        matchFields: ['当前版本文件名'],
+      }),
+    ])
+  })
+
+  it('deduplicates the same PackageFile in the matched-file explanation', async () => {
+    const record = createRecord()
+    record.packageFiles.push(record.packageFiles[0])
+    repository.countKnowledgePackages.mockResolvedValue(1)
+    repository.findKnowledgePackages.mockResolvedValue([record])
+
+    const result = await service.searchKnowledgePackages({
+      page: 1,
+      pageSize: 20,
+      keyword: '方案',
+      sortBy: 'updatedAt',
+      sortOrder: 'desc',
+    })
+
+    expect(result.items[0].matchedFiles).toHaveLength(1)
+    expect(result.items[0].matchedFiles[0].packageFileId).toBe(ids.packageFileId)
+  })
+
+  it('never mixes a matched file from another returned knowledge package', async () => {
+    const firstRecord = createRecord({ id: '0d77e4be-f0be-45ba-9bc7-da20047dfd3f' })
+    firstRecord.packageFiles[0].id = '9963bb75-e7de-4cd9-955a-acde841757eb'
+    firstRecord.packageFiles[0].fileAsset.id = 'd951ee51-76d8-4c55-88c7-ae93c50d12c7'
+    firstRecord.packageFiles[0].fileAsset.name = '甲知识包文件.pdf'
+
+    const secondRecord = createRecord({ id: 'cece63bd-3026-437e-b216-fb6ace61577f' })
+    secondRecord.packageFiles[0].id = '46ac85a3-a90b-4eef-a4b4-a7b95cf3c87f'
+    secondRecord.packageFiles[0].fileAsset.id = '45b435fe-cec5-42a7-a7d0-b394e470ff29'
+    secondRecord.packageFiles[0].fileAsset.name = '乙知识包截屏.png'
+    secondRecord.packageFiles[0].fileAsset.versions[0].originalFilename = '乙知识包截屏.png'
+
+    repository.countKnowledgePackages.mockResolvedValue(2)
+    repository.findKnowledgePackages.mockResolvedValue([firstRecord, secondRecord])
+
+    const result = await service.searchKnowledgePackages({
+      page: 1,
+      pageSize: 20,
+      keyword: '截屏',
+      sortBy: 'updatedAt',
+      sortOrder: 'desc',
+    })
+
+    expect(result.items[0].matchedFiles).toEqual([])
+    expect(result.items[1].matchedFiles).toEqual([
+      expect.objectContaining({
+        packageFileId: '46ac85a3-a90b-4eef-a4b4-a7b95cf3c87f',
+        currentFileName: '乙知识包截屏.png',
+      }),
+    ])
   })
 
   it('applies package status and enabled filters', async () => {
@@ -321,6 +441,26 @@ describe('SearchService', () => {
     expect(result.items[0].files[0].currentVersion?.size).toBe('9007199254740993')
     expect(result.items[0].files[0].currentVersion).not.toHaveProperty('storageKey')
     expect(result.items[0].files[0].fileAsset).not.toHaveProperty('storageKey')
+  })
+
+  it('returns the matching file and reason for relationship metadata keywords', async () => {
+    repository.countKnowledgePackages.mockResolvedValue(1)
+    repository.findKnowledgePackages.mockResolvedValue([createRecord()])
+
+    const result = await service.searchKnowledgePackages({
+      page: 1,
+      pageSize: 20,
+      keyword: '方案',
+      sortBy: 'updatedAt',
+      sortOrder: 'desc',
+    })
+
+    expect(result.items[0].matchedFiles).toEqual([
+      expect.objectContaining({
+        packageFileId: ids.packageFileId,
+        matchFields: expect.arrayContaining(['检索标题', '初始上传文件名', '当前版本文件名', '检索标签']),
+      }),
+    ])
   })
 
   it('returns currentVersion as null when no active current version exists', async () => {

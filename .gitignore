@@ -34,3 +34,17 @@ backend/.env.*
 *.pfx
 *.dump
 *.backup
+
+# Enterprise Knowledge Workbench backup and recovery working data
+.local-backups/
+.restore-verification/
+deploy/env/backup.production.env
+deploy/env/.pgpass
+
+# Runtime monitoring configuration and reviewed-safe diagnostic output
+.local-diagnostics/
+deploy/env/monitoring.production.env
+
+# Native release artifacts and local staging data
+.release-artifacts/
+.release-staging/

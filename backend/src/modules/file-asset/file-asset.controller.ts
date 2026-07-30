@@ -107,8 +107,16 @@ export class FileAssetController {
   @Delete(':id')
   @RequirePermissions({ permissions: [PERMISSIONS.FILE_ASSET.DELETE] })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param() params: FileAssetParamDto, @Query() query: DeleteFileAssetQueryDto): Promise<void> {
-    await this.fileAssetService.delete(params.id, query.version)
+  async delete(
+    @Param() params: FileAssetParamDto,
+    @Query() query: DeleteFileAssetQueryDto,
+    @CurrentUser() currentUser: CurrentUserValue,
+    @Req() request: Request & RequestWithId,
+  ): Promise<void> {
+    await this.fileAssetService.delete(params.id, query.version, {
+      actorUserId: currentUser.id,
+      requestId: request.requestId,
+    })
   }
 
   private pipeFileResponse(

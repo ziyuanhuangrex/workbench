@@ -1,5 +1,8 @@
-import { Type } from 'class-transformer'
-import { IsInt, IsOptional, IsString, IsUUID, Length, Matches, Min } from 'class-validator'
+import { Transform, Type } from 'class-transformer'
+import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Min } from 'class-validator'
+
+export const DUPLICATE_RESOLUTIONS = ['CREATE_NEW'] as const
+export type DuplicateResolution = (typeof DUPLICATE_RESOLUTIONS)[number]
 
 export class InitiateFileUploadDto {
   @IsString()
@@ -31,6 +34,7 @@ export class InitiateFileUploadDto {
   description?: string
 
   @IsOptional()
+  @Transform(({ value }) => typeof value === 'string' && value.trim() === '' ? undefined : value)
   @IsUUID()
   targetFileAssetId?: string
 
@@ -38,4 +42,8 @@ export class InitiateFileUploadDto {
   @IsString()
   @Length(0, 1000)
   changeLog?: string
+
+  @IsOptional()
+  @IsEnum(DUPLICATE_RESOLUTIONS)
+  duplicateResolution?: DuplicateResolution
 }

@@ -1,0 +1,26 @@
+# Format: dir:<mode>:<path> or file:<path>. Paths are relative to the release root.
+dir:755:dist
+file:dist/index.html
+dir:750:backend
+dir:750:backend/dist
+file:backend/dist/src/main.js
+file:backend/dist/src/config/config-check.js
+file:backend/package.json
+file:backend/pnpm-lock.yaml
+file:backend/pnpm-workspace.yaml
+file:backend/prisma/schema.prisma
+dir:750:backend/prisma/migrations
+dir:750:backend/node_modules
+dir:755:deploy/scripts
+file:deploy/scripts/preflight.sh
+file:deploy/scripts/release.sh
+file:deploy/scripts/rollback.sh
+file:deploy/scripts/backup-native.sh
+file:deploy/scripts/verify-native-backup.sh
+file:deploy/scripts/restore-native-verification.sh
+file:deploy/scripts/check-runtime-health.sh
+file:deploy/scripts/collect-safe-diagnostics.sh
+dir:750:deploy/systemd
+file:deploy/systemd/enterprise-knowledge-workbench-backend.service
+dir:750:deploy/nginx
+file:deploy/nginx/enterprise-knowledge-workbench.conf

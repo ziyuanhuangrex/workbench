@@ -8,6 +8,9 @@ export const OPERATION_AUDIT_ACTIONS = [
   'package-file:unbind',
   'file-version:set-current',
   'file-version:upload',
+  'file-asset:soft-delete',
+  'file-version:replace',
+  'file-upload:duplicate-conflict-override',
 ] as const
 
 export const OPERATION_AUDIT_RESOURCE_TYPES = [

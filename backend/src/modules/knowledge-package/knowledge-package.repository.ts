@@ -64,6 +64,7 @@ export const knowledgePackageDetailSelect = {
       sortOrder: true,
       isRequired: true,
       note: true,
+      tags: true,
       createdAt: true,
       fileAsset: {
         select: {

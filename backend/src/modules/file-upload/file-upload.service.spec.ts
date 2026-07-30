@@ -4,7 +4,8 @@ import { LocalStorageAdapter } from '../../adapters/storage/local-storage.adapte
 import { AppConfigService } from '../../config/app-config.service'
 import { BackendLoggerService } from '../../infrastructure/logger/backend-logger.service'
 import { CurrentUser } from '../auth/interfaces/current-user.interface'
-import { FileUploadRepository } from './file-upload.repository'
+import { OperationAuditService } from '../operation-audit/operation-audit.service'
+import { buildExistingFileAssetVersionUpdate, FileUploadRepository } from './file-upload.repository'
 import { FileUploadService } from './file-upload.service'
 
 const currentUser: CurrentUser = {
@@ -19,6 +20,28 @@ const currentUser: CurrentUser = {
   permissionCodes: [],
   authenticationSource: 'DEVELOPMENT',
 }
+
+describe('existing FileAsset version identity policy', () => {
+  it('preserves FileAsset display and initial-upload identity when a new version becomes current', () => {
+    const update = buildExistingFileAssetVersionUpdate({
+      existingFileAsset: { owner: '原负责人', description: '原说明' },
+      owner: '新负责人',
+      description: '新版本说明',
+    })
+
+    expect(update).not.toHaveProperty('name')
+    expect(update).not.toHaveProperty('originalFilename')
+    expect(update).not.toHaveProperty('extension')
+    expect(update).not.toHaveProperty('mimeType')
+    expect(update).not.toHaveProperty('storageKey')
+    expect(update).toEqual(expect.objectContaining({
+      status: 'ACTIVE',
+      owner: '原负责人',
+      description: '新版本说明',
+      isEnabled: true,
+    }))
+  })
+})
 
 function createSession(overrides: Partial<UploadSession> = {}): UploadSession {
   return {
@@ -45,6 +68,7 @@ function createSession(overrides: Partial<UploadSession> = {}): UploadSession {
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
+    duplicateResolution: overrides.duplicateResolution ?? null,
   }
 }
 
@@ -53,12 +77,14 @@ describe('FileUploadService', () => {
   let storage: jest.Mocked<LocalStorageAdapter>
   let service: FileUploadService
   let logger: jest.Mocked<BackendLoggerService>
+  let operationAuditService: jest.Mocked<OperationAuditService>
 
   beforeEach(() => {
     repository = {
       createSession: jest.fn(),
       findSessionById: jest.fn(),
       findActiveFileAssetById: jest.fn(),
+      findActiveMatchingFileAssets: jest.fn().mockResolvedValue([]),
       markUploading: jest.fn(),
       markFailed: jest.fn(),
       markExpired: jest.fn(),
@@ -86,8 +112,11 @@ describe('FileUploadService', () => {
       log: jest.fn(),
       error: jest.fn(),
     } as unknown as jest.Mocked<BackendLoggerService>
+    operationAuditService = {
+      recordSuccess: jest.fn(),
+    } as unknown as jest.Mocked<OperationAuditService>
 
-    service = new FileUploadService(repository, storage, config, logger)
+    service = new FileUploadService(repository, storage, config, logger, operationAuditService)
   })
 
   it('initiates upload with backend-generated storage key', async () => {
@@ -116,6 +145,85 @@ describe('FileUploadService', () => {
     )
     expect(result.uploadSessionId).toBe(session.id)
     expect(result.uploadMethod).toBe('multipart')
+  })
+
+  it('blocks same normalized filename, extension and MIME before creating a session', async () => {
+    repository.findActiveMatchingFileAssets.mockResolvedValue([{
+      fileAssetId: 'asset-1',
+      currentFileName: '  方案．PDF  ',
+      extension: 'pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      updatedAt: new Date(),
+      versionCount: 2,
+      packageFileCount: 1,
+    }])
+
+    await expect(service.initiate({
+      originalFilename: '方案.pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      extension: 'pdf',
+    }, currentUser)).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      code: 'FILE_ASSET_NAME_CONFLICT',
+    })
+    expect(repository.createSession).not.toHaveBeenCalled()
+    expect(storage.createUploadTarget).not.toHaveBeenCalled()
+  })
+
+  it('records CREATE_NEW on the upload session and bypasses only the duplicate conflict', async () => {
+    const session = createSession({ duplicateResolution: 'CREATE_NEW' })
+    repository.findActiveMatchingFileAssets.mockResolvedValue([{
+      fileAssetId: 'asset-existing',
+      currentFileName: '方案.pdf',
+      extension: 'pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      updatedAt: new Date(),
+      versionCount: 1,
+      packageFileCount: 0,
+    }])
+    storage.createUploadTarget.mockReturnValue({ storageType: 'LOCAL', storageKey: session.storageKey })
+    repository.createSession.mockResolvedValue(session)
+
+    await expect(service.initiate({
+      originalFilename: '方案.pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      extension: 'pdf',
+      duplicateResolution: 'CREATE_NEW',
+    }, currentUser)).resolves.toMatchObject({ uploadSessionId: session.id })
+
+    expect(repository.findActiveMatchingFileAssets).not.toHaveBeenCalled()
+    expect(repository.createSession).toHaveBeenCalledWith(expect.objectContaining({
+      duplicateResolution: 'CREATE_NEW',
+      targetFileAssetId: null,
+    }))
+  })
+
+  it('allows a different filename even when extension and MIME match', async () => {
+    const session = createSession({ originalFilename: '其他.pdf' })
+    repository.findActiveMatchingFileAssets.mockResolvedValue([{
+      fileAssetId: 'asset-1',
+      currentFileName: '方案.pdf',
+      extension: 'pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      updatedAt: new Date(),
+      versionCount: 1,
+      packageFileCount: 0,
+    }])
+    storage.createUploadTarget.mockReturnValue({ storageType: 'LOCAL', storageKey: session.storageKey })
+    repository.createSession.mockResolvedValue(session)
+
+    await expect(service.initiate({
+      originalFilename: '其他.pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      extension: 'pdf',
+    }, currentUser)).resolves.toMatchObject({ uploadSessionId: session.id })
+    expect(repository.createSession).toHaveBeenCalled()
   })
 
   it('initiates upload for an existing FileAsset version', async () => {
@@ -162,12 +270,28 @@ describe('FileUploadService', () => {
     }))
   })
 
+  it('rejects combining CREATE_NEW with a replacement target', async () => {
+    await expect(service.initiate({
+      originalFilename: '方案.pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      extension: 'pdf',
+      targetFileAssetId: '8dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f',
+      duplicateResolution: 'CREATE_NEW',
+    }, currentUser)).rejects.toMatchObject({
+      status: HttpStatus.BAD_REQUEST,
+      code: 'VALIDATION_ERROR',
+    })
+    expect(repository.createSession).not.toHaveBeenCalled()
+  })
+
   it('rejects oversized files before creating a session', async () => {
     await expect(service.initiate({
       originalFilename: '方案.pdf',
       mimeType: 'application/pdf',
       size: 11,
       extension: 'pdf',
+      duplicateResolution: 'CREATE_NEW',
     }, currentUser)).rejects.toMatchObject({
       status: HttpStatus.BAD_REQUEST,
       code: 'FILE_TOO_LARGE',
@@ -201,6 +325,7 @@ describe('FileUploadService', () => {
       mimeType: 'application/x-msdownload',
       size: 4,
       extension: 'pdf',
+      duplicateResolution: 'CREATE_NEW',
     }, currentUser)).rejects.toMatchObject({ code: 'UNSUPPORTED_FILE_TYPE' })
   })
 
@@ -293,13 +418,33 @@ describe('FileUploadService', () => {
     expect(repository.markFailed).not.toHaveBeenCalled()
   })
 
-  it('completes upload without creating PackageFile relation', async () => {
+  it('completes CREATE_NEW once and writes a safe duplicate override audit', async () => {
     const session = createSession({
+      duplicateResolution: 'CREATE_NEW',
       status: 'UPLOADING',
       actualSize: 4,
       checksum: 'checksum',
     })
     repository.findSessionById.mockResolvedValue(session)
+    repository.findActiveMatchingFileAssets.mockResolvedValue([{
+      fileAssetId: 'asset-existing',
+      currentFileName: '方案.pdf',
+      extension: 'pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      updatedAt: new Date(),
+      versionCount: 1,
+      packageFileCount: 0,
+    }, {
+      fileAssetId: '8dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f',
+      currentFileName: '方案.pdf',
+      extension: 'pdf',
+      mimeType: 'application/pdf',
+      size: 4,
+      updatedAt: new Date(),
+      versionCount: 1,
+      packageFileCount: 0,
+    }])
     storage.exists.mockResolvedValue(true)
     storage.getMetadata.mockResolvedValue({ size: 4, updatedAt: new Date() })
     repository.completeSession.mockResolvedValue({
@@ -360,6 +505,15 @@ describe('FileUploadService', () => {
     )
     expect(result.fileAsset.id).toBe('8dbdc1d2-8ef8-4e49-8e4d-e87805e16a1f')
     expect(result.fileVersion.versionNumber).toBe(1)
+    expect(operationAuditService.recordSuccess).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'file-upload:duplicate-conflict-override',
+      resourceId: result.fileAsset.id,
+      metadata: expect.objectContaining({
+        fileVersionId: result.fileVersion.id,
+        conflictCandidateCount: 1,
+        resolution: 'CREATE_NEW',
+      }),
+    }))
   })
 
   it('completes an upload session as a new version of an existing FileAsset', async () => {

@@ -25,7 +25,7 @@ import { appConfig } from '../config/appConfig.js'
 import { fileService } from '../services/fileService.js'
 import { knowledgePackageDetailService } from '../services/knowledgePackageDetailService.js'
 import { createId } from '../mappers/fileMapper.js'
-import { inferFileSource } from '../utils/fileUtils.js'
+import { formatDisplayFileSize, inferFileSource } from '../utils/fileUtils.js'
 import { buildMaintenancePackageForm, reloadKnowledgePackageDetail } from './maintenanceReloadUtils.js'
 import {
   downloadBlobResponse,
@@ -45,20 +45,6 @@ import {
   normalizeSearchText,
   normalizeUploadedFilePayload,
 } from '../utils/maintenanceFormUtils.js'
-
-function createEmptyFileAssetCreateDraft() {
-  return {
-    name: '',
-    originalFilename: '',
-    extension: '',
-    mimeType: '',
-    size: '0',
-    owner: '制造解决方案组',
-    description: '',
-    status: 'ACTIVE',
-    isEnabled: true,
-  }
-}
 
 function normalizeExtension(value) {
   return String(value ?? '')
@@ -90,54 +76,6 @@ function inferMimeTypeFromExtension(extension) {
   return mimeTypes[normalizeExtension(extension)] ?? 'application/octet-stream'
 }
 
-function validateFileAssetCreateDraft(draft) {
-  const requiredFields = [
-    ['name', '请填写文件显示名称。'],
-    ['originalFilename', '请填写原始文件名。'],
-    ['extension', '请填写文件扩展名。'],
-    ['mimeType', '请填写 MIME 类型。'],
-    ['owner', '请填写负责人。'],
-  ]
-
-  for (const [field, message] of requiredFields) {
-    if (!String(draft[field] ?? '').trim()) return message
-  }
-
-  const extension = normalizeExtension(draft.extension)
-  if (!/^[a-z0-9]{1,32}$/.test(extension)) {
-    return '扩展名只能包含 1-32 位字母或数字，不需要填写点号。'
-  }
-
-  const size = Number(draft.size)
-  if (!Number.isFinite(size) || size < 0 || size > 2147483647) {
-    return '文件大小必须是 0 到 2147483647 之间的数字。'
-  }
-
-  if (String(draft.name).trim().length > 160) return '文件显示名称不能超过 160 个字符。'
-  if (String(draft.originalFilename).trim().length > 255) return '原始文件名不能超过 255 个字符。'
-  if (String(draft.mimeType).trim().length > 120) return 'MIME 类型不能超过 120 个字符。'
-  if (String(draft.owner).trim().length > 120) return '负责人不能超过 120 个字符。'
-  if (String(draft.description ?? '').trim().length > 1000) return '文件说明不能超过 1000 个字符。'
-
-  return ''
-}
-
-function normalizeFileAssetCreatePayload(draft) {
-  const extension = normalizeExtension(draft.extension)
-
-  return {
-    name: String(draft.name ?? '').trim(),
-    originalFilename: String(draft.originalFilename ?? '').trim(),
-    extension,
-    mimeType: String(draft.mimeType ?? inferMimeTypeFromExtension(extension)).trim(),
-    size: Number(draft.size) || 0,
-    owner: String(draft.owner ?? '').trim(),
-    description: String(draft.description ?? '').trim(),
-    status: String(draft.status ?? 'ACTIVE').trim().toUpperCase(),
-    isEnabled: Boolean(draft.isEnabled),
-  }
-}
-
 function createEmptyFileUploadDraft() {
   return {
     file: null,
@@ -149,6 +87,7 @@ function createEmptyFileUploadDraft() {
     targetFileType: '',
     targetUpdatedAt: '',
     changeLog: '',
+    duplicateResolution: '',
   }
 }
 
@@ -174,6 +113,7 @@ function normalizeFileUploadMetadata(draft) {
     size: file.size,
     targetFileAssetId: String(draft.targetFileAssetId ?? '').trim() || undefined,
     changeLog: String(draft.changeLog ?? '').trim() || undefined,
+    duplicateResolution: String(draft.duplicateResolution ?? '').trim() || undefined,
   }
 }
 
@@ -195,6 +135,8 @@ export function useMaintenanceController({
     createEmptyPackageForm(scenes, ipsItems, products),
   )
   const [fileDraft, setFileDraft] = useState(() => createEmptyPackageFileForm())
+  const [fileSaveLoading, setFileSaveLoading] = useState(false)
+  const [fileSaveError, setFileSaveError] = useState('')
   const [packageSearch, setPackageSearch] = useState('')
   const [productSearch, setProductSearch] = useState('')
   const [productFormOpen, setProductFormOpen] = useState(false)
@@ -214,12 +156,12 @@ export function useMaintenanceController({
   const [fileAssetLoading, setFileAssetLoading] = useState(false)
   const [fileAssetError, setFileAssetError] = useState('')
   const [selectedFileAssetId, setSelectedFileAssetId] = useState('')
-  const [fileAssetCreateOpen, setFileAssetCreateOpen] = useState(false)
-  const [fileAssetCreateDraft, setFileAssetCreateDraft] = useState(() => createEmptyFileAssetCreateDraft())
-  const [fileAssetCreateLoading, setFileAssetCreateLoading] = useState(false)
-  const [fileAssetCreateError, setFileAssetCreateError] = useState('')
   const [fileAssetBindingError, setFileAssetBindingError] = useState('')
+  const [fileAssetBindingLoading, setFileAssetBindingLoading] = useState(false)
   const [pendingFileAssetToBind, setPendingFileAssetToBind] = useState(null)
+  const [fileAssetDeletingId, setFileAssetDeletingId] = useState('')
+  const [fileUploadConflict, setFileUploadConflict] = useState(null)
+  const [fileUploadConflictTargetId, setFileUploadConflictTargetId] = useState('')
   const [fileUploadOpen, setFileUploadOpen] = useState(false)
   const [fileUploadDraft, setFileUploadDraft] = useState(() => createEmptyFileUploadDraft())
   const [fileUploadStage, setFileUploadStage] = useState('idle')
@@ -355,6 +297,7 @@ export function useMaintenanceController({
   }
 
   function updateFileField(field, value) {
+    setFileSaveError('')
     setFileDraft((current) => ({
       ...current,
       [field]: value,
@@ -370,9 +313,6 @@ export function useMaintenanceController({
     setProductSearch('')
     setProductFormOpen(false)
     setFileAssetSelectorOpen(false)
-    setFileAssetCreateOpen(false)
-    setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
-    setFileAssetCreateError('')
     setFileUploadOpen(false)
     setFileUploadDraft(createEmptyFileUploadDraft())
     setFileUploadStage('idle')
@@ -410,9 +350,6 @@ export function useMaintenanceController({
     setEditingFileId(null)
     setProductFormOpen(false)
     setFileAssetSelectorOpen(false)
-    setFileAssetCreateOpen(false)
-    setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
-    setFileAssetCreateError('')
     setFileUploadOpen(false)
     setFileUploadDraft(createEmptyFileUploadDraft())
     setFileUploadStage('idle')
@@ -617,33 +554,41 @@ export function useMaintenanceController({
   }
 
   async function handleAddFile() {
+    if (fileSaveLoading) return
     if (!(await ensureSelectedPackage())) return
+    if (!editingFileId) {
+      setFileSaveError('请从具体文件卡片打开“配置检索元数据”。')
+      return
+    }
     if (appConfig.dataSource === 'api' && !String(fileDraft.fileAssetId ?? '').trim()) {
-      await showMessage('请使用“添加已有文件”选择数据库中的文件资产。')
-      return
+        setFileSaveError('目标文件不存在，请关闭窗口后重新打开。')
+        return
     }
-    if (editingFileId) {
-      const ok = await confirm({
-        title: '确认覆盖已有数据？',
-        description: '覆盖后原有数据将被替换，且无法恢复。',
-        confirmText: '覆盖',
-        cancelText: '取消',
-        danger: true,
-      })
-      if (!ok) return
+    setFileSaveLoading(true)
+    setFileSaveError('')
+    try {
+      const nextFile = normalizePackageFilePayload(fileDraft, selectedPackageId)
+      const response = await documentService.updateKnowledgeFile(selectedPackageId, editingFileId, nextFile)
+      if (!response.success) {
+        setFileSaveError(response.error ?? '检索元数据保存失败，请稍后重试。')
+        return
+      }
+      refreshPackage(response, '文件检索元数据已保存。')
+      setEditingFileId(null)
+      setFileDraft(createEmptyPackageFileForm())
+      setFileSaveError('')
+    } catch (error) {
+      setFileSaveError(error?.message ?? '检索元数据保存失败，请稍后重试。')
+    } finally {
+      setFileSaveLoading(false)
     }
+  }
 
-    const nextFile = normalizePackageFilePayload(fileDraft, selectedPackageId)
-    const response = editingFileId
-      ? documentService.updateKnowledgeFile(selectedPackageId, editingFileId, nextFile)
-      : documentService.addFilesToKnowledgePack(selectedPackageId, [nextFile])
-    if (!response.success) {
-      await showMessage(response.error ?? '文件保存失败，请稍后重试。')
-      return
-    }
-    refreshPackage(response, editingFileId ? '文件信息已保存。' : '文件已加入当前知识包。')
+  function handleCloseFileMetadata() {
+    if (fileSaveLoading) return
     setEditingFileId(null)
     setFileDraft(createEmptyPackageFileForm())
+    setFileSaveError('')
   }
 
   async function handleOpenFileAssetSelector() {
@@ -662,8 +607,8 @@ export function useMaintenanceController({
   }
 
   function handleCloseFileAssetSelector() {
+    if (fileAssetBindingLoading) return
     setFileAssetSelectorOpen(false)
-    setFileAssetCreateOpen(false)
     setSelectedFileAssetId('')
     setFileAssetBindingError('')
     setPendingFileAssetToBind(null)
@@ -677,6 +622,7 @@ export function useMaintenanceController({
   }
 
   async function handleConfirmFileAssetSelection() {
+    if (fileAssetBindingLoading) return
     if (!(await ensureSelectedPackage())) return
     const selectedAsset = fileAssetResult.items.find((item) => item.id === selectedFileAssetId)
     setFileAssetBindingError('')
@@ -691,107 +637,30 @@ export function useMaintenanceController({
       return
     }
 
-    const response = await documentService.addFilesToKnowledgePack(selectedPackageId, [createPackageFileDraftFromAsset(selectedAsset)])
-    if (!response.success) {
-      const errorMessage = response.error ?? '文件资产绑定失败，请稍后重试。'
-      setFileAssetBindingError(errorMessage)
-      setPendingFileAssetToBind(selectedAsset)
-      return
-    }
-
-    refreshPackage(response, '文件资产已加入当前知识包。')
-    setFileAssetSelectorOpen(false)
-    setSelectedFileAssetId('')
-    setFileAssetBindingError('')
-    setPendingFileAssetToBind(null)
-    setFileDraft(createEmptyPackageFileForm())
-  }
-
-  function handleOpenFileAssetCreate() {
-    setFileAssetCreateDraft((current) => ({
-      ...createEmptyFileAssetCreateDraft(),
-      owner: current.owner || editingPackage.owner || '制造解决方案组',
-    }))
-    setFileAssetCreateError('')
-    setFileAssetCreateOpen(true)
-  }
-
-  function handleCloseFileAssetCreate() {
-    if (fileAssetCreateLoading) return
-    setFileAssetCreateOpen(false)
-    setFileAssetCreateError('')
-    setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
-  }
-
-  function handleFileAssetCreateFieldChange(field, value) {
-    setFileAssetCreateDraft((current) => {
-      const next = {
-        ...current,
-        [field]: value,
-      }
-
-      if (field === 'originalFilename' && !current.extension) {
-        const extension = inferExtensionFromFilename(value)
-        if (extension) {
-          next.extension = extension
-          next.mimeType = current.mimeType || inferMimeTypeFromExtension(extension)
-        }
-      }
-
-      if (field === 'extension') {
-        const extension = normalizeExtension(value)
-        next.extension = extension
-        next.mimeType = current.mimeType && current.mimeType !== inferMimeTypeFromExtension(current.extension)
-          ? current.mimeType
-          : inferMimeTypeFromExtension(extension)
-      }
-
-      return next
-    })
-    setFileAssetCreateError('')
-  }
-
-  async function handleCreateFileAsset() {
-    if (fileAssetCreateLoading) return
-
-    const validationError = validateFileAssetCreateDraft(fileAssetCreateDraft)
-    if (validationError) {
-      setFileAssetCreateError(validationError)
-      return
-    }
-
-    setFileAssetCreateLoading(true)
-    setFileAssetCreateError('')
-
+    setFileAssetBindingLoading(true)
     try {
-      const response = await fileService.createFileAsset(normalizeFileAssetCreatePayload(fileAssetCreateDraft))
+      const response = await documentService.addFilesToKnowledgePack(selectedPackageId, [createPackageFileDraftFromAsset(selectedAsset)])
       if (!response.success) {
-        setFileAssetCreateError(response.error ?? '文件资产创建失败，请稍后重试。')
+        const errorMessage = response.error ?? '文件资产绑定失败，请稍后重试。'
+        setFileAssetBindingError(errorMessage)
+        setPendingFileAssetToBind(selectedAsset)
         return
       }
 
-      const createdAsset = response.data
-      setFileAssetCreateOpen(false)
-      setFileAssetCreateDraft(createEmptyFileAssetCreateDraft())
-      setFileAssetSearch('')
-      setFileAssetPage(1)
-      setSelectedFileAssetId(createdAsset.id)
-      setFileAssetResult((current) => ({
-        ...current,
-        page: 1,
-        items: [
-          createdAsset,
-          ...current.items.filter((item) => item.id !== createdAsset.id),
-        ],
-        total: Math.max(current.total, current.items.length + 1),
-      }))
-      setMaintenanceNotice('文件资产已创建，请确认后添加到当前知识包。')
+      refreshPackage(response, '文件资产已加入当前知识包。')
+      setFileAssetSelectorOpen(false)
+      setSelectedFileAssetId('')
+      setFileAssetBindingError('')
+      setPendingFileAssetToBind(null)
+      setFileDraft(createEmptyPackageFileForm())
     } catch (error) {
-      setFileAssetCreateError(error?.message ?? '文件资产创建失败，请稍后重试。')
+      setFileAssetBindingError(error?.message ?? '文件资产绑定失败，请稍后重试。')
+      setPendingFileAssetToBind(selectedAsset)
     } finally {
-      setFileAssetCreateLoading(false)
+      setFileAssetBindingLoading(false)
     }
   }
+
 
   function handleOpenFileUpload(targetDocument = null) {
     if (appConfig.dataSource !== 'api') {
@@ -804,11 +673,17 @@ export function useMaintenanceController({
     setFileUploadDraft({
       ...createEmptyFileUploadDraft(),
       targetFileAssetId,
-      targetFileName: targetDocument?.title ?? targetDocument?.name ?? '',
+      targetFileName: targetDocument?.currentFileName
+        ?? targetDocument?.currentVersion?.originalFilename
+        ?? targetDocument?.fileAsset?.originalFilename
+        ?? targetDocument?.originalFilename
+        ?? targetDocument?.name
+        ?? targetDocument?.title
+        ?? '',
       targetCurrentVersion: targetDocument?.currentVersion?.versionNumber ?? targetDocument?.versionNumber ?? '',
       targetFileType: targetDocument?.format ?? targetDocument?.extension ?? '',
       targetUpdatedAt: targetDocument?.updatedAt ?? '',
-      displayName: targetDocument?.title ?? targetDocument?.name ?? '',
+      displayName: '',
       description: targetDocument?.description ?? '',
       changeLog: targetFileAssetId ? '上传新版本' : '',
     })
@@ -823,6 +698,8 @@ export function useMaintenanceController({
     setFileUploadDraft(createEmptyFileUploadDraft())
     setFileUploadStage('idle')
     setFileUploadError('')
+    setFileUploadConflict(null)
+    setFileUploadConflictTargetId('')
   }
 
   function handleFileUploadFieldChange(field, value) {
@@ -832,7 +709,7 @@ export function useMaintenanceController({
         [field]: value,
       }
 
-      if (field === 'file' && value && !current.displayName) {
+      if (field === 'file' && value && !current.targetFileAssetId && !current.displayName) {
         next.displayName = value.name
       }
 
@@ -841,7 +718,7 @@ export function useMaintenanceController({
     setFileUploadError('')
   }
 
-  async function handleUploadFileAsset() {
+  async function handleUploadFileAsset(targetFileAssetIdOverride, duplicateResolutionOverride = '') {
     if (['initializing', 'uploading', 'completing'].includes(fileUploadStage)) return
 
     const validationError = validateFileUploadDraft(fileUploadDraft)
@@ -858,7 +735,10 @@ export function useMaintenanceController({
     try {
       setFileUploadStage('initializing')
       setFileUploadError('')
-      const initiateResponse = await fileService.initializeUpload(normalizeFileUploadMetadata(fileUploadDraft))
+      const uploadDraft = targetFileAssetIdOverride
+        ? { ...fileUploadDraft, targetFileAssetId: targetFileAssetIdOverride, changeLog: '替换现有文件', duplicateResolution: '' }
+        : { ...fileUploadDraft, duplicateResolution: duplicateResolutionOverride }
+      const initiateResponse = await fileService.initializeUpload(normalizeFileUploadMetadata(uploadDraft))
       if (!initiateResponse.success) {
         setFileUploadError(initiateResponse.error ?? '上传初始化失败。')
         setFileUploadStage('failed')
@@ -883,7 +763,7 @@ export function useMaintenanceController({
       }
 
       const uploadedAsset = completeResponse.data.fileAsset
-      const isNewVersionUpload = Boolean(fileUploadDraft.targetFileAssetId)
+      const isNewVersionUpload = Boolean(uploadDraft.targetFileAssetId)
       setFileUploadStage('completed')
       setFileUploadOpen(false)
       setFileUploadDraft(createEmptyFileUploadDraft())
@@ -910,10 +790,80 @@ export function useMaintenanceController({
         ],
         total: Math.max(current.total, current.items.length + 1),
       }))
-      setMaintenanceNotice('文件已上传完成，请在“添加已有文件”选择器中确认后绑定到当前知识包。')
+      setMaintenanceNotice(duplicateResolutionOverride === 'CREATE_NEW'
+        ? '文件已上传。已忽略同名文件冲突，请确认是否添加到当前知识包。'
+        : '文件已上传完成，请在“添加已有文件”选择器中确认后绑定到当前知识包。')
     } catch (error) {
+      if (error?.code === 'FILE_ASSET_NAME_CONFLICT' && Array.isArray(error.details?.[0]?.candidates)) {
+        setFileUploadConflict({
+          originalFilename: fileUploadDraft.file?.name ?? '',
+          mimeType: fileUploadDraft.file?.type ?? '',
+          size: fileUploadDraft.file?.size ?? 0,
+          candidates: error.details[0].candidates,
+        })
+        setFileUploadConflictTargetId(error.details[0].candidates.length === 1
+          ? error.details[0].candidates[0].fileAssetId
+          : '')
+        setFileUploadStage('idle')
+        setFileUploadError('')
+        return
+      }
       setFileUploadStage('failed')
-      setFileUploadError(error?.message ?? '文件上传失败，请稍后重试。')
+      const validationMessage = Array.isArray(error?.details)
+        ? error.details.flatMap((detail) => detail?.messages ?? []).join('；')
+        : ''
+      setFileUploadError(validationMessage || error?.message || '文件上传失败，请稍后重试。')
+    }
+  }
+
+  async function handleIgnoreFileUploadConflict() {
+    if (['initializing', 'uploading', 'completing'].includes(fileUploadStage)) return
+    setFileUploadConflict(null)
+    setFileUploadConflictTargetId('')
+    await handleUploadFileAsset('', 'CREATE_NEW')
+  }
+
+  async function handleReplaceFileUploadConflict() {
+    if (!fileUploadConflictTargetId || ['initializing', 'uploading', 'completing'].includes(fileUploadStage)) return
+    const fileAssetId = fileUploadConflictTargetId
+    setFileUploadConflict(null)
+    setFileUploadConflictTargetId('')
+    await handleUploadFileAsset(fileAssetId)
+  }
+
+  async function handleDeleteFileAsset(asset) {
+    if (fileAssetDeletingId) return
+    const fileName = asset?.currentFileName || asset?.originalFilename || asset?.name || '未命名文件'
+    const linked = linkedFileAssetIds.has(asset?.id) || Number(asset?.packageFileCount ?? 0) > 0
+    const ok = await confirm({
+      title: linked ? '文件资产无法删除' : '确认删除文件资产？',
+      description: linked
+        ? `该文件已被当前或其他知识包使用，请先解除关联后再删除。\n当前文件：${fileName}`
+        : `确认删除文件资产“${fileName}”吗？删除后该文件将不再出现在已有文件资产列表中。\n类型：${asset?.extension || 'file'} / 版本：v${asset?.version ?? 1} / 大小：${formatDisplayFileSize(asset)}`,
+      confirmText: linked ? '知道了' : '确认删除',
+      cancelText: '取消',
+      danger: !linked,
+    })
+    if (!ok || linked) return
+
+    setFileAssetDeletingId(asset.id)
+    try {
+      const response = await fileService.deleteFileAsset(asset, asset.version)
+      if (!response.success) {
+        setFileAssetError(response.error ?? '文件资产删除失败，请稍后重试。')
+        return
+      }
+      setFileAssetResult((current) => ({
+        ...current,
+        items: current.items.filter((item) => item.id !== asset.id),
+        total: Math.max(0, current.total - 1),
+      }))
+      if (selectedFileAssetId === asset.id) setSelectedFileAssetId('')
+      setMaintenanceNotice('文件资产已软删除。')
+    } catch (error) {
+      setFileAssetError(error?.message ?? '文件资产删除失败，请稍后重试。')
+    } finally {
+      setFileAssetDeletingId('')
     }
   }
 
@@ -946,6 +896,8 @@ export function useMaintenanceController({
   function handleEditFile(document) {
     setEditingFileId(document.id)
     setFileDraft({
+      searchTitle: document.searchTitle ?? '',
+      searchDescription: document.searchDescription ?? document.note ?? '',
       title: document.title ?? document.name ?? '',
       name: document.name ?? document.title ?? '',
       format: document.format ?? '',
@@ -980,6 +932,7 @@ export function useMaintenanceController({
       status: document.status ?? 'active',
     })
     setActiveAdminTab('files')
+    setFileSaveError('')
   }
 
   async function handleMoveFile(fileId, direction) {
@@ -1186,6 +1139,8 @@ export function useMaintenanceController({
     editingPackage,
     expandedVersionFileId,
     fileDraft,
+    fileSaveLoading,
+    fileSaveError,
     fileAssetError,
     fileAssetLoading,
     fileAssetPage,
@@ -1193,11 +1148,11 @@ export function useMaintenanceController({
     fileAssetSearch,
     fileAssetSelectorOpen,
     fileAssetBindingError,
+    fileAssetBindingLoading,
     pendingFileAssetToBind,
-    fileAssetCreateDraft,
-    fileAssetCreateError,
-    fileAssetCreateLoading,
-    fileAssetCreateOpen,
+    fileAssetDeletingId,
+    fileUploadConflict,
+    fileUploadConflictTargetId,
     fileUploadDraft,
     fileUploadError,
     fileUploadOpen,
@@ -1217,10 +1172,8 @@ export function useMaintenanceController({
     handleFormSceneChange,
     handleFormWorkflowStageChange,
     handleCloseFileAssetSelector,
+    handleCloseFileMetadata,
     handleConfirmFileAssetSelection,
-    handleCloseFileAssetCreate,
-    handleCreateFileAsset,
-    handleFileAssetCreateFieldChange,
     handleFileAssetSearchChange,
     handleFileUploadFieldChange,
     handleIpsChange,
@@ -1228,7 +1181,6 @@ export function useMaintenanceController({
     handleMoveFile,
     handlePreviewFile,
     handlePreviewFileVersion,
-    handleOpenFileAssetCreate,
     handleOpenFileAssetSelector,
     handleOpenFileUpload,
     handleOpenPackage,
@@ -1243,6 +1195,10 @@ export function useMaintenanceController({
     handleCloseFileUpload,
     handleDownloadFileVersion,
     handleUploadFileAsset,
+    handleDeleteFileAsset,
+    handleIgnoreFileUploadConflict,
+    handleReplaceFileUploadConflict,
+    setFileUploadConflictTargetId,
     isPackageSaved,
     maintenanceMode,
     maintenanceNotice,

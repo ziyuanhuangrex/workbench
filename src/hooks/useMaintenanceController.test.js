@@ -16,12 +16,44 @@ test('useMaintenanceController keeps new uploads pending until explicit PackageF
   assert.doesNotMatch(source, /文件上传完成，并已加入当前知识包/)
 })
 
+test('useMaintenanceController keeps PackageFile binding single-submit, retryable and non-destructive on cancel', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+  const confirmHandler = source.match(/async function handleConfirmFileAssetSelection\(\) \{[\s\S]*?\n  \}/)?.[0] ?? ''
+  const closeHandler = source.match(/function handleCloseFileAssetSelector\(\) \{[\s\S]*?\n  \}/)?.[0] ?? ''
+
+  assert.match(confirmHandler, /if \(fileAssetBindingLoading\) return/)
+  assert.equal(confirmHandler.match(/documentService\.addFilesToKnowledgePack/g)?.length, 1)
+  assert.match(confirmHandler, /linkedFileAssetIds\.has\(selectedAsset\.id\)/)
+  assert.match(confirmHandler, /setFileAssetBindingError\(error\?\.message/)
+  assert.match(confirmHandler, /setPendingFileAssetToBind\(selectedAsset\)/)
+  assert.doesNotMatch(closeHandler, /delete|remove|FileVersion|fileService|documentService/)
+})
+
+test('useMaintenanceController no longer exposes metadata-only FileAsset creation UI state', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+
+  assert.doesNotMatch(source, /fileAssetCreate|handleCreateFileAsset|handleOpenFileAssetCreate/)
+  assert.match(source, /fileService\.initializeUpload/)
+  assert.match(source, /fileService\.completeFileUpload/)
+})
+
 test('useMaintenanceController still uploads a new version without opening PackageFile binding flow', () => {
   const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
 
-  assert.match(source, /const isNewVersionUpload = Boolean\(fileUploadDraft\.targetFileAssetId\)/)
+  assert.match(source, /const isNewVersionUpload = Boolean\(uploadDraft\.targetFileAssetId\)/)
   assert.match(source, /新版本已上传并设为当前版本/)
   assert.match(source, /await loadFileVersions\(uploadedAsset\)/)
+})
+
+test('duplicate CREATE_NEW remains explicit and returns to the Stage 61A binding flow', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+  const ignoreHandler = source.match(/async function handleIgnoreFileUploadConflict\(\) \{[\s\S]*?\n  \}/)?.[0] ?? ''
+
+  assert.match(ignoreHandler, /handleUploadFileAsset\('', 'CREATE_NEW'\)/)
+  assert.doesNotMatch(ignoreHandler, /setFileUploadOpen\(false\)/)
+  assert.match(source, /duplicateResolution: duplicateResolutionOverride/)
+  assert.match(source, /已忽略同名文件冲突，请确认是否添加到当前知识包/)
+  assert.match(source, /setSelectedFileAssetId\(uploadedAsset\.id\)/)
 })
 
 test('useMaintenanceController reloads selected package from direct detail service contract', () => {

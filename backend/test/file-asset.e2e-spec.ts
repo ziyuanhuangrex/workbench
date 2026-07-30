@@ -160,6 +160,10 @@ class InMemoryFileAssetRepository {
     return 1
   }
 
+  async countActivePackageFiles(): Promise<number> {
+    return 0
+  }
+
   private filterItems(where: Prisma.FileAssetWhereInput): FileAsset[] {
     const keyword = this.extractKeyword(where)
 

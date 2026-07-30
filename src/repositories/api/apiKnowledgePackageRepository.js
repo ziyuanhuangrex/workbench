@@ -275,22 +275,29 @@ function mapCreatePackageFilePayload(knowledgePackageId, file = {}, index = 0) {
   return {
     knowledgePackageId,
     fileAssetId,
-    displayName: file.displayName || file.title || file.name || undefined,
+    displayName: file.searchTitle || undefined,
     sortOrder: Number.isFinite(Number(file.sortOrder)) ? Number(file.sortOrder) : index,
     isRequired: Boolean(file.isRequired),
-    note: file.note ?? file.description ?? undefined,
+    note: file.searchDescription ?? undefined,
+    tags: normalizeTags(file.tags),
     createdBy: String(file.createdBy ?? file.uploadedBy ?? file.owner ?? 'frontend-maintenance').trim() || 'frontend-maintenance',
   }
 }
 
 function mapUpdatePackageFilePayload(updates = {}) {
   return {
-    displayName: updates.displayName ?? updates.title ?? updates.name ?? undefined,
+    displayName: updates.searchTitle ?? updates.displayName ?? updates.title ?? updates.name ?? undefined,
     sortOrder: updates.sortOrder === undefined ? undefined : Number(updates.sortOrder),
     isRequired: updates.isRequired === undefined ? undefined : Boolean(updates.isRequired),
-    note: updates.note ?? updates.description ?? undefined,
+    note: updates.searchDescription ?? updates.note ?? updates.description ?? undefined,
+    tags: updates.tags === undefined ? undefined : normalizeTags(updates.tags),
     version: readVersion(updates),
   }
+}
+
+function normalizeTags(value) {
+  const tags = Array.isArray(value) ? value : String(value ?? '').split(',')
+  return [...new Set(tags.map((tag) => String(tag).trim()).filter(Boolean))]
 }
 
 async function getFrontendPackageDetail(packageId, client) {

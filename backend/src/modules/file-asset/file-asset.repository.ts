@@ -64,6 +64,11 @@ export class FileAssetRepository {
         id,
         version,
         deletedAt: null,
+        packageFiles: {
+          none: {
+            deletedAt: null,
+          },
+        },
       },
       data: {
         deletedAt: new Date(),
@@ -74,5 +79,14 @@ export class FileAssetRepository {
     })
 
     return result.count
+  }
+
+  async countActivePackageFiles(fileAssetId: string): Promise<number> {
+    return this.databaseService.packageFile.count({
+      where: {
+        fileAssetId,
+        deletedAt: null,
+      },
+    })
   }
 }

@@ -6,13 +6,10 @@
  * Responsibilities :
  *   - 渲染匹配知识包列表。
  *   - 支持展开知识包并打开包内文件。
- *   - 展示搜索后的需求识别推荐摘要。
  *
  * Dependencies :
  *   - React
- *   - RecommendationPanel
  *   - ResultEmptyState
- *   - recommendationUtils
  *   - pathUtils
  *
  * Author      : Ziyuan Huang
@@ -20,11 +17,10 @@
  * ------------------------------------------------------------------
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import RecommendationPanel from '../recommendation/RecommendationPanel.jsx'
+import { useEffect, useRef, useState } from 'react'
 import { formatCurrentPath } from '../../utils/pathUtils.js'
-import { buildRecommendationGroups } from '../../utils/recommendationUtils.js'
 import { isPreviewSupported } from '../../utils/documentViewUtils.js'
+import { shouldNavigateToSearchResults } from '../../utils/searchResultNavigation.js'
 import ResultEmptyState from './ResultEmptyState.jsx'
 
 export default function ResultPanel({
@@ -40,6 +36,7 @@ export default function ResultPanel({
   pagination,
   hasAnyFilter,
   query,
+  resultNavigationIntent = null,
   focusedPackageId,
   favorites = [],
   favoritePendingIds = [],
@@ -57,10 +54,10 @@ export default function ResultPanel({
   const [packageDetailStates, setPackageDetailStates] = useState({})
   const detailRequestSeq = useRef({})
   const mountedRef = useRef(true)
-  const recommendationGroups = useMemo(
-    () => buildRecommendationGroups(activeResults),
-    [activeResults],
-  )
+  const resultPanelRef = useRef(null)
+  const pendingNavigationRef = useRef(null)
+  const navigationSawLoadingRef = useRef(false)
+  const handledNavigationTokenRef = useRef(0)
   const hasQuery = query.trim().length > 0
   const isLoading = searchStatus === 'loading'
   const isUnauthorized = searchStatus === 'unauthorized'
@@ -76,6 +73,38 @@ export default function ResultPanel({
       mountedRef.current = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!resultNavigationIntent) {
+      pendingNavigationRef.current = null
+      navigationSawLoadingRef.current = false
+      return
+    }
+    if (pendingNavigationRef.current?.token !== resultNavigationIntent.token) {
+      pendingNavigationRef.current = resultNavigationIntent
+      navigationSawLoadingRef.current = false
+    }
+    if (searchStatus === 'loading') {
+      navigationSawLoadingRef.current = true
+      return
+    }
+    if (!navigationSawLoadingRef.current || handledNavigationTokenRef.current === resultNavigationIntent.token) return
+    if (!shouldNavigateToSearchResults({
+      intent: pendingNavigationRef.current,
+      keyword: query,
+      status: searchStatus,
+      requestSeq: pendingNavigationRef.current.token,
+      latestRequestSeq: resultNavigationIntent.token,
+      page: 1,
+    })) return
+
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    resultPanelRef.current?.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    })
+    handledNavigationTokenRef.current = resultNavigationIntent.token
+  }, [query, resultNavigationIntent, searchStatus])
 
   useEffect(() => {
     if (!focusedPackageId) return
@@ -160,7 +189,7 @@ export default function ResultPanel({
   }
 
   return (
-    <section className="resultPanel">
+    <section className="resultPanel" ref={resultPanelRef}>
       <div className="sectionTitle compactTitle">
         <div>
           <p className="eyebrow">知识包结果</p>
@@ -174,13 +203,6 @@ export default function ResultPanel({
         <span>IPS：{activeIps?.name ?? '全部'}</span>
         <span>产品：{activeProduct?.name ?? '全部'}</span>
       </div>
-
-      {hasQuery && (
-        <RecommendationPanel
-          query={query}
-          recommendationGroups={recommendationGroups}
-        />
-      )}
 
       {isLoading && (
         <div className="resultLoading">
@@ -224,10 +246,10 @@ export default function ResultPanel({
         />
       ) : activeResults.length === 0 ? (
         <ResultEmptyState
-          title={hasAnyFilter ? '没有找到匹配的知识包' : '暂无可展示的知识包'}
+          title={hasAnyFilter ? '暂未找到相关知识包' : '暂无可展示的知识包'}
           description={
             hasAnyFilter
-              ? '可以减少筛选条件，或换一个更接近客户需求的关键词再试。'
+              ? '请尝试更换关键词。'
               : '当前本地知识库为空，可以先到资料维护中新增知识包。'
           }
           actionLabel={hasAnyFilter ? '清空筛选' : undefined}
@@ -268,6 +290,27 @@ export default function ResultPanel({
                   <span>工作产出：{item.workflowTaskName}</span>
                   <span>包含文件：{item.fileCount ?? packageDocuments.length} 个</span>
                 </div>
+
+                {item.matchedFiles?.length > 0 && (
+                  <div className="searchHitSummary" role="status">
+                    <strong>命中文件</strong>
+                    {item.matchedFiles.map((match) => {
+                      const searchTitle = match.searchTitle?.trim()
+                      const currentFileName = match.currentFileName?.trim() || match.actualFileName?.trim() || match.displayName
+                      const showSearchTitle = searchTitle && searchTitle !== currentFileName
+                      const currentFileType = [match.currentFileExtension, match.currentFileMimeType].filter(Boolean).join(' / ')
+
+                      return (
+                        <div className="searchHitItem" key={match.packageFileId}>
+                          {showSearchTitle && <span><b>检索标题：</b>{searchTitle}</span>}
+                          <span><b>当前文件：</b>{currentFileName}</span>
+                          {currentFileType && <span><b>文件类型：</b>{currentFileType}</span>}
+                          <span><b>命中原因：</b>{match.matchFields.join('、')}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
 
                 <div className="resultActions knowledgePackageActions">
                   <button

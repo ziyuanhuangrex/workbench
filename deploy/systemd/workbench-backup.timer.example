@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Enterprise Knowledge Workbench backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+RandomizedDelaySec=30m
+Unit=workbench-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -8,7 +8,7 @@ import { AppConfigService } from '../../config/app-config.service'
 import { BackendLoggerService } from '../../infrastructure/logger/backend-logger.service'
 import type { CurrentUser } from '../auth/interfaces/current-user.interface'
 import { InitiateFileUploadDto } from './dto/initiate-file-upload.dto'
-import { FileUploadRepository } from './file-upload.repository'
+import { FileUploadConflictCandidate, FileUploadRepository } from './file-upload.repository'
 import { UploadedContentFile } from './interfaces/uploaded-content-file.interface'
 import { OperationAuditService } from '../operation-audit/operation-audit.service'
 
@@ -69,6 +69,13 @@ export interface CleanupExpiredUploadSessionsResult {
   failed: number
 }
 
+export interface UploadConflictDetails {
+  originalFilename: string
+  extension: string
+  mimeType: string
+  candidates: FileUploadConflictCandidate[]
+}
+
 @Injectable()
 export class FileUploadService {
   constructor(
@@ -84,6 +91,15 @@ export class FileUploadService {
     const extension = this.normalizeExtension(dto.extension)
     const mimeType = dto.mimeType.trim()
     const targetFileAssetId = this.normalizeOptionalText(dto.targetFileAssetId)
+    const duplicateResolution = dto.duplicateResolution ?? null
+
+    if (targetFileAssetId && duplicateResolution) {
+      throw new BusinessException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: 'Duplicate resolution cannot be combined with a replacement target',
+      })
+    }
 
     this.validateFilename(originalFilename)
     this.validateSize(dto.size)
@@ -102,6 +118,17 @@ export class FileUploadService {
           logContext: { targetFileAssetId },
         })
       }
+    } else if (duplicateResolution !== 'CREATE_NEW') {
+      const candidates = await this.findUploadConflicts(originalFilename, extension, mimeType)
+      if (candidates.length > 0) {
+        throw new BusinessException({
+          statusCode: HttpStatus.CONFLICT,
+          code: ERROR_CODES.FILE_ASSET_NAME_CONFLICT,
+          message: '发现同名同类型文件，请选择替换现有文件或忽略并继续上传',
+          details: [{ originalFilename, extension, mimeType, candidates }],
+          logContext: { originalFilename, extension, mimeType, candidateCount: candidates.length },
+        })
+      }
     }
 
     const target = this.storageAdapter.createUploadTarget({ extension })
@@ -113,6 +140,7 @@ export class FileUploadService {
       displayName: this.normalizeOptionalText(dto.displayName),
       description: this.normalizeOptionalText(dto.description),
       changeLog: this.normalizeOptionalText(dto.changeLog),
+      duplicateResolution,
       extension,
       mimeType,
       expectedSize: dto.size,
@@ -228,7 +256,22 @@ export class FileUploadService {
 
       this.logger.log(`Upload session completed: sessionId=${session.id}, fileAssetId=${result.fileAsset.id}`, 'FileUpload')
       if (session.targetFileAssetId) {
-        await this.operationAuditService?.recordSuccess({ context: { actorUserId: currentUser.id, requestId }, action: 'file-version:upload', resourceType: 'file-version', resourceId: result.fileVersion.id, summary: `为已有文件上传新版本 ${result.fileVersion.versionNumber}`, metadata: { fileAssetId: result.fileAsset.id, versionNumber: result.fileVersion.versionNumber } })
+        await this.operationAuditService?.recordSuccess({ context: { actorUserId: currentUser.id, requestId }, action: 'file-version:replace', resourceType: 'file-version', resourceId: result.fileVersion.id, summary: `为已有文件上传新版本 ${result.fileVersion.versionNumber}`, metadata: { fileAssetId: result.fileAsset.id, versionNumber: result.fileVersion.versionNumber } })
+      } else if (session.duplicateResolution === 'CREATE_NEW') {
+        const conflictCount = (await this.findUploadConflicts(session.originalFilename, session.extension, session.mimeType))
+          .filter((candidate) => candidate.fileAssetId !== result.fileAsset.id).length
+        await this.operationAuditService?.recordSuccess({
+          context: { actorUserId: currentUser.id, requestId },
+          action: 'file-upload:duplicate-conflict-override',
+          resourceType: 'file-asset',
+          resourceId: result.fileAsset.id,
+          summary: '用户确认忽略同名文件冲突并创建新文件资产',
+          metadata: {
+            fileVersionId: result.fileVersion.id,
+            conflictCandidateCount: conflictCount,
+            resolution: 'CREATE_NEW',
+          },
+        })
       }
 
       return this.toCompleteResponse(result)
@@ -239,6 +282,14 @@ export class FileUploadService {
 
       if (error instanceof Error && error.message === 'UPLOAD_SESSION_BUSY') {
         throw this.invalidUpload('Upload session is being completed')
+      }
+
+      if (error instanceof Error && error.message === 'DUPLICATE_FILE_ASSET') {
+        throw new BusinessException({
+          statusCode: HttpStatus.CONFLICT,
+          code: ERROR_CODES.FILE_ASSET_NAME_CONFLICT,
+          message: '发现同名同类型文件，请重新选择替换目标',
+        })
       }
 
       if (error instanceof Error && error.message === 'TARGET_FILE_ASSET_NOT_FOUND') {
@@ -327,6 +378,20 @@ export class FileUploadService {
     }
 
     return session
+  }
+
+  private async findUploadConflicts(
+    originalFilename: string,
+    extension: string,
+    mimeType: string,
+  ): Promise<FileUploadConflictCandidate[]> {
+    const candidates = await this.fileUploadRepository.findActiveMatchingFileAssets(extension, mimeType)
+    const normalizedFilename = this.normalizeConflictFilename(originalFilename)
+    return candidates.filter((candidate) => this.normalizeConflictFilename(candidate.currentFileName) === normalizedFilename)
+  }
+
+  private normalizeConflictFilename(value: string): string {
+    return String(value ?? '').trim().normalize('NFKC').toLocaleLowerCase()
   }
 
   private ensureSessionCanReceiveContent(session: UploadSession): void {

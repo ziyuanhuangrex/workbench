@@ -98,7 +98,7 @@ function apiErrorToFailure(error, fallbackMessage) {
   if (error instanceof ApiRequestError) {
     return {
       success: false,
-      error: error.message || fallbackMessage,
+      error: error.code === 'INTERNAL_ERROR' ? fallbackMessage : (error.message || fallbackMessage),
       code: error.code,
       data: null,
     }

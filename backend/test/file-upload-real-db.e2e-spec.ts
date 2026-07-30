@@ -120,6 +120,60 @@ describeIfDatabase('FileUploadRepository real database e2e', () => {
     expect(packageFiles[0].id).toBe(packageFile.id)
     expect(packageFiles[0].fileAssetId).toBe(initialResult.fileAsset.id)
   })
+
+  it('creates an independent v1 asset for an explicit CREATE_NEW session and completes idempotently', async () => {
+    const duplicateFilename = `${prefix}-duplicate.docx`
+    const originalSession = await database.uploadSession.create({
+      data: {
+        ...createUploadSessionInput(prefix, 'duplicate-original', null),
+        originalFilename: duplicateFilename,
+        extension: 'docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      },
+    })
+    const originalResult = await repository.completeSession(originalSession.id, {
+      name: 'Stage 61C Original',
+      owner: 'Stage 61C',
+      createdBy: 'stage61c-user',
+    })
+
+    const overrideSession = await database.uploadSession.create({
+      data: {
+        ...createUploadSessionInput(prefix, 'duplicate-override', null),
+        originalFilename: duplicateFilename,
+        extension: 'docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        duplicateResolution: 'CREATE_NEW',
+      },
+    })
+    const overrideResult = await repository.completeSession(overrideSession.id, {
+      name: 'Stage 61C Override',
+      owner: 'Stage 61C',
+      createdBy: 'stage61c-user',
+    })
+    const repeatedResult = await repository.completeSession(overrideSession.id, {
+      name: 'Stage 61C Override',
+      owner: 'Stage 61C',
+      createdBy: 'stage61c-user',
+    })
+
+    const assets = await database.fileAsset.findMany({
+      where: { storageKey: { startsWith: `stage38c/${prefix}/duplicate-` } },
+      orderBy: { createdAt: 'asc' },
+    })
+    const versions = await database.fileVersion.findMany({
+      where: { storageKey: { startsWith: `stage38c/${prefix}/duplicate-` } },
+      orderBy: { createdAt: 'asc' },
+    })
+
+    expect(overrideResult.fileAsset.id).not.toBe(originalResult.fileAsset.id)
+    expect(overrideResult.fileVersion.versionNumber).toBe(1)
+    expect(repeatedResult.fileAsset.id).toBe(overrideResult.fileAsset.id)
+    expect(repeatedResult.fileVersion.id).toBe(overrideResult.fileVersion.id)
+    expect(assets).toHaveLength(2)
+    expect(versions).toHaveLength(2)
+    expect(versions.every((version) => version.versionNumber === 1 && version.isCurrent)).toBe(true)
+  })
 })
 
 function createUploadSessionInput(prefix: string, versionLabel: string, targetFileAssetId: string | null) {

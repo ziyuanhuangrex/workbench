@@ -52,8 +52,8 @@ export const fileService = {
     return fileRepository.updateFileAsset(file, updates)
   },
 
-  deleteFileAsset(fileAssetId) {
-    return fileRepository.deleteFileAsset(fileAssetId)
+  deleteFileAsset(fileAsset, version) {
+    return fileRepository.deleteFileAsset(fileAsset, version)
   },
 
   listFileVersions(file, query) {

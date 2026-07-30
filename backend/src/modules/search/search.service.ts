@@ -23,7 +23,23 @@ interface CurrentVersionResponse {
   mimeType: string
   size: string
   checksum: string | null
+  changeLog: string | null
   createdAt: Date
+}
+
+const KEYWORD_EQUIVALENTS = [
+  ['截图', '截屏'],
+] as const
+
+function buildKeywordVariants(keyword: string): string[] {
+  const variants = new Set([keyword])
+
+  KEYWORD_EQUIVALENTS.forEach(([left, right]) => {
+    if (keyword.includes(left)) variants.add(keyword.split(left).join(right))
+    if (keyword.includes(right)) variants.add(keyword.split(right).join(left))
+  })
+
+  return Array.from(variants)
 }
 
 interface SearchFileResponse {
@@ -32,6 +48,7 @@ interface SearchFileResponse {
   sortOrder: number
   isRequired: boolean
   note: string | null
+  tags: string[]
   fileAsset: {
     id: string
     name: string
@@ -40,6 +57,9 @@ interface SearchFileResponse {
     mimeType: string
     status: string
     isEnabled: boolean
+    description: string | null
+    owner: string
+    updatedAt: Date
   }
   currentVersion: CurrentVersionResponse | null
 }
@@ -62,6 +82,18 @@ export interface SearchKnowledgePackageResponse {
   materialType: SummaryResponse
   files: SearchFileResponse[]
   fileCount: number
+  matchedFiles: Array<{
+    packageFileId: string
+    displayName: string
+    searchTitle: string | null
+    currentFileName: string
+    currentFileExtension: string
+    currentFileMimeType: string
+    assetDisplayTitle: string
+    /** @deprecated Use currentFileName. */
+    actualFileName: string
+    matchFields: string[]
+  }>
 }
 
 @Injectable()
@@ -85,7 +117,7 @@ export class SearchService {
       take: query.pageSize,
     })
 
-    const items = records.map((record) => this.toResponse(record))
+    const items = records.map((record) => this.toResponse(record, query.keyword?.trim()))
 
     this.logger.log(
       `Knowledge package search completed: keywordPresent=${Boolean(query.keyword?.trim())}, filters=${this.countFilters(
@@ -151,28 +183,28 @@ export class SearchService {
       return where
     }
 
-    const keywordConditions: Prisma.KnowledgePackageWhereInput[] = [
+    const keywordConditions = buildKeywordVariants(trimmedKeyword).flatMap((keywordVariant) => [
       {
         code: {
-          contains: trimmedKeyword,
+          contains: keywordVariant,
           mode: 'insensitive',
         },
       },
       {
         name: {
-          contains: trimmedKeyword,
+          contains: keywordVariant,
           mode: 'insensitive',
         },
       },
       {
         description: {
-          contains: trimmedKeyword,
+          contains: keywordVariant,
           mode: 'insensitive',
         },
       },
       {
         owner: {
-          contains: trimmedKeyword,
+          contains: keywordVariant,
           mode: 'insensitive',
         },
       },
@@ -183,13 +215,19 @@ export class SearchService {
             OR: [
               {
                 displayName: {
-                  contains: trimmedKeyword,
+                  contains: keywordVariant,
                   mode: 'insensitive',
                 },
               },
               {
                 note: {
-                  contains: trimmedKeyword,
+                  contains: keywordVariant,
+                  mode: 'insensitive',
+                },
+              },
+              {
+                tagSearchText: {
+                  contains: keywordVariant,
                   mode: 'insensitive',
                 },
               },
@@ -198,20 +236,14 @@ export class SearchService {
                   deletedAt: null,
                   OR: [
                     {
-                      name: {
-                        contains: trimmedKeyword,
-                        mode: 'insensitive',
-                      },
-                    },
-                    {
                       originalFilename: {
-                        contains: trimmedKeyword,
+                        contains: keywordVariant,
                         mode: 'insensitive',
                       },
                     },
                     {
                       description: {
-                        contains: trimmedKeyword,
+                        contains: keywordVariant,
                         mode: 'insensitive',
                       },
                     },
@@ -223,13 +255,13 @@ export class SearchService {
                           OR: [
                             {
                               originalFilename: {
-                                contains: trimmedKeyword,
+                                contains: keywordVariant,
                                 mode: 'insensitive',
                               },
                             },
                             {
                               changeLog: {
-                                contains: trimmedKeyword,
+                                contains: keywordVariant,
                                 mode: 'insensitive',
                               },
                             },
@@ -244,7 +276,7 @@ export class SearchService {
           },
         },
       },
-    ]
+    ] satisfies Prisma.KnowledgePackageWhereInput[])
 
     where.AND = [
       {
@@ -276,7 +308,7 @@ export class SearchService {
     }
   }
 
-  private toResponse(record: SearchKnowledgePackageRecord): SearchKnowledgePackageResponse {
+  private toResponse(record: SearchKnowledgePackageRecord, keyword?: string): SearchKnowledgePackageResponse {
     const files = record.packageFiles.map((packageFile) => {
       const currentVersion = packageFile.fileAsset.versions[0] ?? null
 
@@ -286,6 +318,7 @@ export class SearchService {
         sortOrder: packageFile.sortOrder,
         isRequired: packageFile.isRequired,
         note: packageFile.note,
+        tags: packageFile.tags,
         fileAsset: {
           id: packageFile.fileAsset.id,
           name: packageFile.fileAsset.name,
@@ -294,6 +327,9 @@ export class SearchService {
           mimeType: packageFile.fileAsset.mimeType,
           status: packageFile.fileAsset.status,
           isEnabled: packageFile.fileAsset.isEnabled,
+          description: packageFile.fileAsset.description,
+          owner: packageFile.fileAsset.owner,
+          updatedAt: packageFile.fileAsset.updatedAt,
         },
         currentVersion: currentVersion
           ? {
@@ -304,11 +340,50 @@ export class SearchService {
               mimeType: currentVersion.mimeType,
               size: currentVersion.size.toString(),
               checksum: currentVersion.checksum,
+              changeLog: currentVersion.changeLog,
               createdAt: currentVersion.createdAt,
             }
           : null,
       }
     })
+
+    const normalizedKeywordVariants = keyword
+      ? buildKeywordVariants(keyword).map((variant) => variant.toLocaleLowerCase())
+      : []
+    const matchesKeyword = (value: unknown) => normalizedKeywordVariants.some((variant) =>
+      String(value ?? '').toLocaleLowerCase().includes(variant),
+    )
+    const matchedFiles = normalizedKeywordVariants.length > 0
+      ? Array.from(new Map(files.flatMap((file) => {
+          const currentFileName = file.currentVersion?.originalFilename || file.fileAsset.originalFilename
+          const currentFileExtension = file.currentVersion?.extension || file.fileAsset.extension
+          const currentFileMimeType = file.currentVersion?.mimeType || file.fileAsset.mimeType
+          const matchFields = [
+            [file.displayName, '检索标题'],
+            [file.note, '检索描述'],
+            [file.fileAsset.originalFilename, '初始上传文件名'],
+            [file.fileAsset.description, '文件资产描述'],
+            [file.currentVersion?.originalFilename, '当前版本文件名'],
+            [file.currentVersion?.changeLog, '版本说明'],
+          ]
+            .filter(([value]) => matchesKeyword(value))
+            .map(([, label]) => String(label))
+          if (file.tags.some((tag) => matchesKeyword(tag))) matchFields.push('检索标签')
+          return matchFields.length > 0
+            ? [[file.packageFileId, {
+                packageFileId: file.packageFileId,
+                displayName: file.displayName ?? currentFileName,
+                searchTitle: file.displayName,
+                currentFileName,
+                currentFileExtension,
+                currentFileMimeType,
+                assetDisplayTitle: file.fileAsset.name,
+                actualFileName: currentFileName,
+                matchFields,
+              }] as const]
+            : []
+        })).values())
+      : []
 
     return {
       id: record.id,
@@ -328,6 +403,7 @@ export class SearchService {
       materialType: record.materialType,
       files,
       fileCount: files.length,
+      matchedFiles,
     }
   }
 

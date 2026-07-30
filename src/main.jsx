@@ -6,13 +6,13 @@
  * Responsibilities :
  *   - 初始化 React 应用和 ErrorBoundary。
  *   - 管理知识检索、资料维护和 AI 助手的全局状态。
- *   - 连接页面组件与 documentService、recommendationService。
+ *   - 连接页面组件与 documentService、searchService。
  *
  * Dependencies :
  *   - React
  *   - react-dom/client
  *   - documentService
- *   - recommendationService
+ *   - searchService
  *   - WorkbenchPage
  *   - MaintenancePage
  *   - TopHeader
@@ -39,7 +39,6 @@ import { documentService } from './services/documentService.js'
 import { knowledgePackageDetailService } from './services/knowledgePackageDetailService.js'
 import { maintenanceApiService } from './services/maintenanceApiService.js'
 import { fileService } from './services/fileService.js'
-import { recommendationService } from './services/recommendationService.js'
 import { searchService } from './services/searchService.js'
 import {
   downloadBlobResponse,
@@ -51,6 +50,9 @@ import { addRecentUsage, clearRecentUsage, getRecentUsage } from './utils/recent
 import { favoriteService } from './services/favoriteService.js'
 import { recentUsageService } from './services/recentUsageService.js'
 import { createRecentFileItem, createRecentPackageItem } from './utils/recentUsageUtils.js'
+import {
+  createSearchNavigationIntent,
+} from './utils/searchResultNavigation.js'
 import './styles.css'
 
 const initialWorkbenchData = loadInitialWorkbenchData()
@@ -114,7 +116,9 @@ function App() {
   const [query, setQuery] = useState('')
   const [searchPage, setSearchPage] = useState(1)
   const [searchReloadKey, setSearchReloadKey] = useState(0)
+  const [submittedSearchNavigation, setSubmittedSearchNavigation] = useState(null)
   const searchRequestSeq = useRef(0)
+  const searchSubmitSeq = useRef(0)
   const [searchState, setSearchState] = useState({
     status: 'idle',
     items: [],
@@ -246,11 +250,6 @@ function App() {
 
   const activeResults = resultState.items
   const currentDataError = dataError
-  const aiRecommendation = useMemo(
-    () => recommendationService.getRecommendations(query),
-    [managedPackages, query],
-  )
-
   useEffect(() => {
     setSearchPage(1)
   }, [activeScene, activeIps, activeProduct, activeWorkflowStage, activeWorkflowTask, query])
@@ -288,8 +287,9 @@ function App() {
       })
       .then((result) => {
         if (searchRequestSeq.current !== requestSeq) return
+        const nextStatus = result.items.length > 0 ? 'success' : 'empty'
         setSearchState({
-          status: result.items.length > 0 ? 'success' : 'empty',
+          status: nextStatus,
           items: result.items,
           error: null,
           pagination: result.pagination,
@@ -309,7 +309,50 @@ function App() {
           },
         })
       })
-  }, [activeFilters, auth.error, auth.status, auth.currentUser?.id, managedPackages, searchPage, searchReloadKey])
+  }, [
+    activeFilters,
+    auth.error,
+    auth.status,
+    auth.currentUser?.id,
+    managedPackages,
+    searchPage,
+    searchReloadKey,
+    submittedSearchNavigation,
+  ])
+
+  function handleQueryChange(nextQuery) {
+    setSubmittedSearchNavigation(null)
+    setQuery(nextQuery)
+  }
+
+  function handleSearchSubmit() {
+    const token = searchSubmitSeq.current + 1
+    searchSubmitSeq.current = token
+    searchRequestSeq.current += 1
+    const navigationIntent = createSearchNavigationIntent({
+      keyword: query,
+      hasStructuredFilters: Boolean(
+        activeScene
+        || activeIps
+        || activeProduct
+        || activeWorkflowStage
+        || activeWorkflowTask,
+      ),
+      token,
+    })
+    if (!query.trim()) return
+    setSearchPage(1)
+    if (navigationIntent) {
+      setSubmittedSearchNavigation(navigationIntent)
+    } else {
+      setSearchReloadKey((current) => current + 1)
+    }
+  }
+
+  function handleClearQuery() {
+    setSubmittedSearchNavigation(null)
+    setQuery('')
+  }
 
   function handleSceneClick(scene) {
     setActiveScene((current) => (current?.id === scene.id ? null : scene))
@@ -363,24 +406,6 @@ function App() {
     setActiveWorkflowTask(null)
     setQuery('')
     setFocusedPackageId(null)
-  }
-
-  function handleApplyRecommendation(recommendation) {
-    if (!recommendation?.hasRecommendation) return
-
-    const nextScene = workScenes.find((scene) => scene.id === recommendation.scene?.id) ?? null
-    const nextIps = productCategories.find((ips) => ips.id === recommendation.ips?.id) ?? null
-    const nextProduct = products.find((product) => product.id === recommendation.product?.id) ?? null
-    const nextWorkflowStage =
-      workflowStages.find((workflowStage) => workflowStage.id === recommendation.workflowStage?.id) ?? null
-    const nextWorkflowTask =
-      workflowTasks.find((workflowTask) => workflowTask.id === recommendation.workflowTask?.id) ?? null
-
-    setActiveScene(nextScene)
-    setActiveIps(nextIps)
-    setActiveProduct(nextProduct)
-    setActiveWorkflowStage(nextWorkflowStage)
-    setActiveWorkflowTask(nextWorkflowTask)
   }
 
   async function handleLoadPackageDetail(packageItem) {
@@ -590,9 +615,10 @@ function App() {
           searchStatus={searchState.status}
           searchError={resultState.error}
           pagination={searchState.pagination}
-          aiRecommendation={aiRecommendation}
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={handleQueryChange}
+          onSearchSubmit={handleSearchSubmit}
+          resultNavigationIntent={submittedSearchNavigation}
           products={visibleProducts}
           hasAnyFilter={hasAnyFilter}
           totalProductCount={totalProductCount}
@@ -605,13 +631,12 @@ function App() {
           onProductClick={handleProductClick}
           onWorkflowStageClick={handleWorkflowStageClick}
           onWorkflowTaskClick={handleWorkflowTaskClick}
-          onApplyRecommendation={handleApplyRecommendation}
           onClearScene={handleClearScene}
           onClearIps={handleClearIps}
           onClearProduct={() => setActiveProduct(null)}
           onClearWorkflowStage={handleClearWorkflowStage}
           onClearWorkflowTask={() => setActiveWorkflowTask(null)}
-          onClearQuery={() => setQuery('')}
+          onClearQuery={handleClearQuery}
           onClearAllFilters={handleClearAllFilters}
           recentUsage={recentUsage}
           favorites={favorites}

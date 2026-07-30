@@ -13,6 +13,12 @@ test('new file state explains its mode and disables upload until a real file is 
   assert.equal(selected.statusLabel, '待上传')
 })
 
+test('upload submit does not forward the click event as a FileAsset id override', async () => {
+  const source = await readFile(new URL('./FileUploadModal.jsx', import.meta.url), 'utf8')
+
+  assert.match(source, /onClick=\{\(\) => onSubmit\(\)\}/)
+})
+
 test('new version state identifies the target mode', () => {
   const state = getFileUploadModalState({ draft: { ...emptyDraft, targetFileAssetId: 'asset-1', targetFileName: '方案.pdf' }, stage: 'idle' })
   assert.equal(state.isNewVersion, true)
@@ -48,6 +54,9 @@ test('render contract includes accessibility, close/cancel behavior, guidance an
     assert.equal(source.includes(marker), true, `missing contract: ${marker}`)
   }
   assert.equal(/storageKey|objectKey|服务器路径/.test(source), false)
+  assert.match(source, /!isNewVersion/)
+  assert.match(source, /文件资产显示标题/)
+  assert.match(source, /默认使用初始上传文件名/)
 })
 
 test('API and localStorage upload behavior remains truthful', async () => {
@@ -55,4 +64,5 @@ test('API and localStorage upload behavior remains truthful', async () => {
   assert.match(source, /localStorage 模式不支持真实文件上传/)
   assert.match(source, /文件已上传完成，请在“添加已有文件”选择器中确认后绑定/)
   assert.match(source, /新版本已上传并设为当前版本/)
+  assert.match(source, /!current\.targetFileAssetId/)
 })

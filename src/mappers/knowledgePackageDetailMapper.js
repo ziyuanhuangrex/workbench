@@ -86,7 +86,16 @@ function mapCurrentVersion(value) {
 function mapDetailFile(file = {}) {
   const fileAsset = mapFileAsset(file.fileAsset ?? file)
   const currentVersion = mapCurrentVersion(file.currentVersion)
-  const displayName = file.displayName ?? file.title ?? file.name ?? fileAsset?.name ?? '未命名文件'
+  const searchTitle = file.displayName ?? ''
+  const currentFileName = currentVersion?.originalFilename
+    || fileAsset?.originalFilename
+    || file.originalFilename
+    || file.name
+    || file.title
+    || searchTitle
+    || '未命名文件'
+  const assetDisplayTitle = fileAsset?.name ?? ''
+  const displayName = searchTitle || currentFileName
 
   return {
     id: file.packageFileId ?? file.id ?? fileAsset?.id ?? displayName,
@@ -96,11 +105,20 @@ function mapDetailFile(file = {}) {
     versionNumber: currentVersion?.versionNumber ?? file.versionNumber ?? null,
     version: file.version ?? null,
     displayName,
-    name: displayName,
-    title: displayName,
+    searchTitle,
+    currentFileName,
+    actualFileName: currentFileName,
+    assetDisplayTitle,
+    initialUploadFileName: fileAsset?.originalFilename ?? '',
+    searchDescription: file.note ?? '',
+    name: currentFileName,
+    title: currentFileName,
     sortOrder: file.sortOrder ?? 0,
     isRequired: Boolean(file.isRequired),
     note: file.note ?? null,
+    tags: Array.isArray(file.tags) ? [...file.tags] : [],
+    hasSearchMetadata: Boolean(file.displayName || file.note || file.tags?.length),
+    description: file.note ?? '',
     createdAt: normalizeDate(file.createdAt),
     fileAsset,
     currentVersion,

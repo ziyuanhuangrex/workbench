@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer'
-import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min } from 'class-validator'
 
 export class CreatePackageFileDto {
   @IsUUID()
@@ -29,6 +29,13 @@ export class CreatePackageFileDto {
   @IsString()
   @Length(0, 1000)
   note?: string
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  tags?: string[] = []
 
   @IsString()
   @Length(1, 128)

@@ -24,6 +24,8 @@ export default function FileAssetSelectorModal({
   loading,
   error,
   bindingError,
+  bindingLoading,
+  deletingId,
   pendingAsset,
   search,
   page,
@@ -33,7 +35,7 @@ export default function FileAssetSelectorModal({
   onPageChange,
   onSelect,
   onConfirm,
-  onCreateNew,
+  onDelete,
   onCancel,
 }) {
   if (!open) return null
@@ -42,6 +44,7 @@ export default function FileAssetSelectorModal({
   const total = result?.total ?? 0
   const pageSize = result?.pageSize ?? 8
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const selectedPendingAsset = Boolean(pendingAsset && selectedFileAssetId === pendingAsset.id)
 
   return (
     <div className="productModalBackdrop" role="presentation" onMouseDown={onCancel}>
@@ -57,9 +60,15 @@ export default function FileAssetSelectorModal({
             <p className="eyebrow">已有文件资产</p>
             <h2>添加已有文件</h2>
           </div>
-          <div className="fileAssetSelectorActions">
-            <button type="button" onClick={onCreateNew}>新建文件资产</button>
-            <button type="button" onClick={onCancel}>暂不加入</button>
+          <div className="fileAssetSelectorActions fileAssetSelectorHeaderActions">
+            <button type="button" onClick={onCancel} disabled={bindingLoading}>暂不加入</button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              disabled={!selectedFileAssetId || bindingLoading || (loading && !selectedPendingAsset)}
+            >
+              {bindingLoading ? '添加中…' : bindingError ? '重试加入知识包' : '添加到知识包'}
+            </button>
           </div>
         </div>
 
@@ -98,13 +107,13 @@ export default function FileAssetSelectorModal({
             const active = selectedFileAssetId === asset.id
 
             return (
-              <button
-                key={asset.id}
-                type="button"
-                className={`fileAssetSelectorItem ${active ? 'active' : ''}`}
-                onClick={() => !disabled && onSelect(asset.id)}
-                disabled={disabled}
-              >
+              <div key={asset.id} className={`fileAssetSelectorItem ${active ? 'active' : ''}`}>
+                <button
+                  type="button"
+                  className="fileAssetSelectorItemSelect"
+                  onClick={() => !disabled && onSelect(asset.id)}
+                  disabled={disabled || bindingLoading || deletingId === asset.id}
+                >
                 <div>
                   <strong>{asset.name}</strong>
                   <small>{asset.originalFilename || asset.id}</small>
@@ -116,7 +125,20 @@ export default function FileAssetSelectorModal({
                   </div>
                 </div>
                 <small>{formatDisplayDate(asset.updatedAt)}</small>
-              </button>
+                </button>
+                <button
+                  type="button"
+                  className="fileAssetSelectorDelete"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onDelete(asset)
+                  }}
+                  disabled={bindingLoading || deletingId === asset.id}
+                  aria-label={`删除文件资产 ${asset.name || asset.originalFilename || asset.id}`}
+                >
+                  {deletingId === asset.id ? '删除中…' : '删除'}
+                </button>
+              </div>
             )
           })}
         </div>
@@ -137,12 +159,6 @@ export default function FileAssetSelectorModal({
               disabled={page >= totalPages || loading}
             >
               下一页
-            </button>
-          </div>
-          <div className="fileAssetSelectorActions">
-            <button type="button" onClick={onCancel}>暂不加入</button>
-            <button type="button" onClick={onConfirm} disabled={!selectedFileAssetId || loading}>
-              {bindingError ? '重试加入知识包' : '添加到知识包'}
             </button>
           </div>
         </div>

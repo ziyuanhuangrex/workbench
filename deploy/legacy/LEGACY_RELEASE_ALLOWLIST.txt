@@ -1,0 +1,2 @@
+# Legacy releases require ALLOW_LEGACY_ROLLBACK=1 and an exact ID match.
+20260724-initial

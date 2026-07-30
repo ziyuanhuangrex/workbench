@@ -64,10 +64,12 @@ export function FileUploadModalView({ draft, error, stage, onChange, onSubmit, o
           </div>
 
           <div className="fileUploadFormGrid">
-            <label className="fileUploadField">
-              <span>显示名称 <small>选填</small></span>
-              <input value={draft.displayName} onChange={(event) => onChange('displayName', event.target.value)} placeholder="默认使用原始文件名" disabled={busy} />
-            </label>
+            {!isNewVersion && (
+              <label className="fileUploadField">
+                <span>文件资产显示标题 <small>选填</small></span>
+                <input value={draft.displayName} onChange={(event) => onChange('displayName', event.target.value)} placeholder="默认使用初始上传文件名" disabled={busy} />
+              </label>
+            )}
             <label className="fileUploadField">
               <span>文件说明 <small>选填</small></span>
               <input value={draft.description} onChange={(event) => onChange('description', event.target.value)} placeholder="简要说明文件用途" disabled={busy} />
@@ -88,7 +90,7 @@ export function FileUploadModalView({ draft, error, stage, onChange, onSubmit, o
 
         <footer className="fileUploadFooter">
           <button type="button" className="fileUploadSecondaryButton" onClick={onCancel} disabled={busy}>取消</button>
-          <button type="button" className="fileUploadPrimaryButton" onClick={onSubmit} disabled={busy || !file}>
+          <button type="button" className="fileUploadPrimaryButton" onClick={() => onSubmit()} disabled={busy || !file}>
             {busy ? FILE_UPLOAD_STAGE_LABELS[stage] : '开始上传'}
           </button>
         </footer>

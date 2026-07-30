@@ -149,6 +149,8 @@ class InMemoryPackageFileRepository {
       sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : 0,
       isRequired: typeof data.isRequired === 'boolean' ? data.isRequired : false,
       note: typeof data.note === 'string' ? data.note : null,
+      tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+      tagSearchText: typeof data.tagSearchText === 'string' ? data.tagSearchText : '',
       createdBy: data.createdBy,
       createdAt: now,
       updatedAt: now,
@@ -175,6 +177,8 @@ class InMemoryPackageFileRepository {
       sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : current.sortOrder,
       isRequired: typeof data.isRequired === 'boolean' ? data.isRequired : current.isRequired,
       note: typeof data.note === 'string' || data.note === null ? data.note : current.note,
+      tags: Array.isArray(data.tags) ? data.tags.map(String) : current.tags,
+      tagSearchText: typeof data.tagSearchText === 'string' ? data.tagSearchText : current.tagSearchText,
       updatedAt: new Date(),
       version: current.version + 1,
     }
@@ -294,6 +298,7 @@ describe('PackageFile API e2e', () => {
         sortOrder: 10,
         isRequired: true,
         note: '售前必备材料',
+        tags: ['方案', '售前'],
         createdBy: '解决方案组',
       })
       .expect(201)
@@ -314,18 +319,36 @@ describe('PackageFile API e2e', () => {
     const detailResponse = await authenticatedRequest(app).get(`/api/v1/package-files/${id}`).expect(200)
 
     expect(detailResponse.body.data.fileAssetId).toBe(existingFileAssetId)
+    expect(detailResponse.body.data.tags).toEqual(['方案', '售前'])
 
     const updateResponse = await authenticatedRequest(app)
       .put(`/api/v1/package-files/${id}`)
       .send({
         isRequired: false,
         note: '更新备注',
+        tags: ['交付', '验收'],
         version: 1,
       })
       .expect(200)
 
     expect(updateResponse.body.data.version).toBe(2)
     expect(updateResponse.body.data.isRequired).toBe(false)
+    expect(updateResponse.body.data.tags).toEqual(['交付', '验收'])
+
+    const invalidUpdateResponse = await authenticatedRequest(app)
+      .put(`/api/v1/package-files/${id}`)
+      .send({
+        tags: ['x'.repeat(65)],
+        version: 2,
+      })
+      .expect(400)
+
+    expect(invalidUpdateResponse.body.code).toBe('VALIDATION_ERROR')
+
+    const detailAfterInvalidUpdate = await authenticatedRequest(app).get(`/api/v1/package-files/${id}`).expect(200)
+
+    expect(detailAfterInvalidUpdate.body.data.note).toBe('更新备注')
+    expect(detailAfterInvalidUpdate.body.data.tags).toEqual(['交付', '验收'])
 
     const reorderResponse = await authenticatedRequest(app)
       .patch(`/api/v1/package-files/${id}/sort-order`)

@@ -34,6 +34,10 @@ const e2ePermissionService = {
 }
 
 class FakeDatabaseService {
+  async checkHealth(): Promise<{ status: 'ok'; message: string }> {
+    return { status: 'ok', message: 'E2E in-memory database is healthy.' }
+  }
+
   async onModuleInit(): Promise<void> {}
 
   async onModuleDestroy(): Promise<void> {}
