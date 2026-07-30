@@ -45,6 +45,17 @@ test('useMaintenanceController still uploads a new version without opening Packa
   assert.match(source, /await loadFileVersions\(uploadedAsset\)/)
 })
 
+test('Office preview is FileVersion-scoped, single-flight and degrades to download guidance', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+
+  assert.match(source, /previewPendingRef\.current\.has\(previewKey\)/)
+  assert.match(source, /getFilePreviewKey\(document, fileVersion\)/)
+  assert.match(source, /getFilePreviewKey\(document\)/)
+  assert.match(source, /setPreviewPendingKey\(previewKey\)/)
+  assert.match(source, /该文件暂时无法在线预览，请下载后查看。/)
+  assert.match(source, /finally/)
+})
+
 test('duplicate CREATE_NEW remains explicit and returns to the Stage 61A binding flow', () => {
   const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
   const ignoreHandler = source.match(/async function handleIgnoreFileUploadConflict\(\) \{[\s\S]*?\n  \}/)?.[0] ?? ''

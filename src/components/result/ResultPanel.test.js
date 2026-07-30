@@ -86,3 +86,11 @@ test('search page removes pseudo recommendation UI and uses a concise empty stat
   assert.equal(css.includes('.aiRecommendationLayer'), false)
   assert.equal(css.includes('.recommendationPanel'), false)
 })
+
+test('result file cards expose preview loading without removing download fallback', async () => {
+  const source = await readFile(new URL('./ResultPanel.jsx', import.meta.url), 'utf8')
+
+  assert.equal(source.includes('previewPendingIds.includes(getFilePreviewKey(document))'), true)
+  assert.equal(source.includes("? '预览中...' : '预览'"), true)
+  assert.equal(source.includes('onOpenDocument(item, document)'), true)
+})

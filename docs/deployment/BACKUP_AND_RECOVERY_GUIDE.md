@@ -2,7 +2,9 @@
 
 ## 1. 范围与边界
 
-备份必须同时覆盖 PostgreSQL 数据库和 `/var/lib/enterprise-knowledge-workbench/uploads` 上传目录；必要的部署配置、Nginx/systemd 模板和发布版本信息应按公司配置管理流程保存。数据库元数据与上传文件共同构成文件业务状态，不能只备份其中一项。
+备份必须同时覆盖 PostgreSQL 数据库和 `/var/lib/enterprise-knowledge-workbench/uploads` 上传目录；必要的部署配置、Nginx/systemd/tmpfiles 模板、LibreOffice 包基线和发布版本信息应按公司配置管理流程保存。数据库元数据与上传文件共同构成文件业务状态，不能只备份其中一项。
+
+`/var/cache/enterprise-knowledge-workbench/office-preview` 保存可重建的派生 PDF。常规业务恢复不依赖 cache 内容，但每次发布前备份必须记录 cache 路径、PDF 数量、逻辑字节、权限和非敏感 inventory SHA，便于判断重启、回滚或异常清理是否改变缓存。除非公司另有容量策略，不应把派生 cache 混入数据库/uploads 备份并误计为原始业务数据。
 
 真实备份不得写入 Git 工作区，也不得把密码、`DATABASE_URL`、Token、私钥、完整环境文件或上传文件内容写入报告。备份文件应放在项目目录之外的受限目录，并由公司密码库或密钥系统管理加密密钥。
 
@@ -44,6 +46,8 @@
 
 6. 将备份目录复制到公司受控备份系统；不要把它复制进项目仓库或普通聊天记录。
 
+重大发布备份还应保存 `current` 原始目标、目标 release inventory/关键 SHA、外部 env 的权限保持型副本、systemd unit/drop-in、Nginx 配置、tmpfiles 策略、包版本、数据库基线计数，以及 commit/tag/artifact SHA/release 映射。环境文件只保存于受限备份，不把正文或摘要以外的信息写入报告。
+
 上传目录不存在属于配置错误；上传目录存在但为空时，备份脚本会停止而不会伪造成功的文件备份。
 
 ## 5. 完整性检查
@@ -67,7 +71,8 @@ deploy/scripts/restore-native-verification.sh /var/backups/enterprise-knowledge-
 3. 由数据库管理员依据公司变更流程决定正式数据库恢复位置；本脚本不允许恢复到当前业务库。
 4. 将 uploads 恢复到受限的正式目录，核对权限、文件数量和校验值，不覆盖未确认的现有目录。
 5. 安全更新服务环境文件，启动后检查 `/health`、`/health/ready`、认证、知识包读取和文件下载。
-6. 记录恢复结果、未恢复数据和后续补偿措施。
+6. 以空 Office cache 或隔离 cache 请求 DOCX/XLSX/PPTX 预览，证明派生 PDF 可由 uploads 原文件重建；随后检查原文件下载 SHA 和 LibreOffice 孤儿进程。
+7. 记录恢复结果、未恢复数据和后续补偿措施。
 
 ## 8. 密码遗忘、泄露与失败处理
 

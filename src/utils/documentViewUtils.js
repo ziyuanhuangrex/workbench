@@ -52,7 +52,29 @@ export function isPreviewSupported(file = {}) {
   const mimeType = String(file.mimeType ?? '').toLowerCase()
   const extension = String(file.extension ?? file.format ?? '').toLowerCase()
   return (
-    ['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'text/plain'].includes(mimeType) ||
-    ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'txt'].includes(extension)
+    [
+      'application/pdf',
+      'image/png',
+      'image/jpeg',
+      'image/gif',
+      'text/plain',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    ].includes(mimeType) ||
+    ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'txt', 'docx', 'xlsx', 'pptx'].includes(extension)
+  )
+}
+
+export function getFilePreviewKey(file = {}, version = null) {
+  return String(
+    version?.id
+      ?? version?.fileVersionId
+      ?? file.currentVersion?.id
+      ?? file.currentVersion?.fileVersionId
+      ?? file.fileVersionId
+      ?? file.fileAssetId
+      ?? file.id
+      ?? '',
   )
 }

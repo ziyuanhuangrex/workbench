@@ -31,6 +31,7 @@ while IFS= read -r env_line || [[ -n "$env_line" ]]; do
   frontend_env_assignments+=("${BASH_REMATCH[1]}=${BASH_REMATCH[2]}")
 done < "$FRONTEND_ENV_FILE"
 
+full_commit=$(git -C "$PROJECT_ROOT" rev-parse HEAD 2>/dev/null || printf 'nogit')
 short_commit=$(git -C "$PROJECT_ROOT" rev-parse --short=12 HEAD 2>/dev/null || printf 'nogit')
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
 release_id=${REQUESTED_RELEASE_ID:-${timestamp}-${short_commit}}
@@ -121,7 +122,7 @@ if [[ -z "$(git -C "$PROJECT_ROOT" status --porcelain)" ]]; then tree_state=clea
 {
   printf 'build_time_utc=%s\n' "$timestamp"
   printf 'release_id=%s\n' "$release_id"
-  printf 'git_commit=%s\n' "$short_commit"
+  printf 'git_commit=%s\n' "$full_commit"
   printf 'git_working_tree=%s\n' "$tree_state"
   printf 'node_version=%s\n' "$(node --version)"
   printf 'pnpm_version=%s\n' "$(pnpm --version)"

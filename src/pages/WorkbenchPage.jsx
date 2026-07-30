@@ -67,6 +67,7 @@ export default function WorkbenchPage({
   recentUsage,
   favorites,
   favoritePendingIds,
+  previewPendingIds,
   focusedPackageId,
   onToggleFavorite,
   onLoadPackageDetail,
@@ -181,6 +182,7 @@ export default function WorkbenchPage({
         focusedPackageId={focusedPackageId}
         favorites={favorites}
         favoritePendingIds={favoritePendingIds}
+        previewPendingIds={previewPendingIds}
         onToggleFavorite={onToggleFavorite}
         onLoadPackageDetail={onLoadPackageDetail}
         detailReloadKey={detailReloadKey}

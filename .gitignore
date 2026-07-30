@@ -15,6 +15,7 @@ dist/
 # local backend upload storage
 backend/var/uploads/
 backend/var/uploads.tmp/
+backend/var/previews/
 
 # Runtime environment files
 .env

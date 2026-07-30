@@ -19,7 +19,7 @@
  * ------------------------------------------------------------------
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { documentService } from '../services/documentService.js'
 import { appConfig } from '../config/appConfig.js'
 import { fileService } from '../services/fileService.js'
@@ -29,6 +29,7 @@ import { formatDisplayFileSize, inferFileSource } from '../utils/fileUtils.js'
 import { buildMaintenancePackageForm, reloadKnowledgePackageDetail } from './maintenanceReloadUtils.js'
 import {
   downloadBlobResponse,
+  getFilePreviewKey,
   handleOpenDocument,
   isPreviewSupported,
   previewBlobResponse,
@@ -170,6 +171,8 @@ export function useMaintenanceController({
   const [fileVersionsByAsset, setFileVersionsByAsset] = useState({})
   const [fileVersionLoadingAssetId, setFileVersionLoadingAssetId] = useState('')
   const [fileVersionError, setFileVersionError] = useState('')
+  const [previewPendingKey, setPreviewPendingKey] = useState('')
+  const previewPendingRef = useRef(new Set())
   const [productForm, setProductForm] = useState(() =>
     createEmptyProductForm(ipsItems[0]?.id ?? ''),
   )
@@ -1023,13 +1026,21 @@ export function useMaintenanceController({
       return
     }
 
-    const response = await fileService.previewFileVersion(document, fileVersion)
+    const previewKey = getFilePreviewKey(document, fileVersion)
+    if (!previewKey || previewPendingRef.current.has(previewKey)) return
+    previewPendingRef.current.add(previewKey)
+    setPreviewPendingKey(previewKey)
 
-    if (response?.success && response.data?.blob && previewBlobResponse(response.data)) {
-      return
+    try {
+      const response = await fileService.previewFileVersion(document, fileVersion)
+      if (response?.success && response.data?.blob && previewBlobResponse(response.data)) return
+      await showMessage('该文件暂时无法在线预览，请下载后查看。')
+    } catch {
+      await showMessage('该文件暂时无法在线预览，请下载后查看。')
+    } finally {
+      previewPendingRef.current.delete(previewKey)
+      setPreviewPendingKey((current) => current === previewKey ? '' : current)
     }
-
-    await showMessage(response?.error ?? '该历史版本当前无法在线预览。')
   }
 
   async function handleDownloadFile(document) {
@@ -1053,17 +1064,23 @@ export function useMaintenanceController({
       return
     }
 
-    const response = await fileService.previewFileAsset(document)
+    const previewKey = getFilePreviewKey(document)
+    if (!previewKey || previewPendingRef.current.has(previewKey)) return
+    previewPendingRef.current.add(previewKey)
+    setPreviewPendingKey(previewKey)
 
-    if (response?.success && response.data?.blob && previewBlobResponse(response.data)) {
-      return
+    try {
+      const response = await fileService.previewFileAsset(document)
+      if (response?.success && response.data?.blob && previewBlobResponse(response.data)) return
+
+      if (response?.success && response.data?.previewUrl && handleOpenDocument(response.data.previewUrl)) return
+      await showMessage('该文件暂时无法在线预览，请下载后查看。')
+    } catch {
+      await showMessage('该文件暂时无法在线预览，请下载后查看。')
+    } finally {
+      previewPendingRef.current.delete(previewKey)
+      setPreviewPendingKey((current) => current === previewKey ? '' : current)
     }
-
-    if (response?.success && response.data?.previewUrl && handleOpenDocument(response.data.previewUrl)) {
-      return
-    }
-
-    await showMessage(response?.error ?? '该文件内容尚未上传到服务器，当前无法在线预览。')
   }
 
   function canPreviewFile(document) {
@@ -1160,6 +1177,7 @@ export function useMaintenanceController({
     fileVersionError,
     fileVersionLoadingAssetId,
     fileVersionsByAsset,
+    previewPendingKey,
     filteredPackages,
     filteredProducts,
     getProductBadges,

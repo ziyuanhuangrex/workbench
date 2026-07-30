@@ -10,6 +10,8 @@ Group=knowledge-workbench
 WorkingDirectory=/opt/enterprise-knowledge-workbench/current/backend
 EnvironmentFile=/etc/enterprise-knowledge-workbench/backend.env
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=HOME=/var/cache/enterprise-knowledge-workbench/office-preview/home
+Environment=XDG_CACHE_HOME=/var/cache/enterprise-knowledge-workbench/office-preview/xdg
 ExecStartPre=/usr/bin/env node /opt/enterprise-knowledge-workbench/current/backend/dist/src/config/config-check.js
 ExecStart=/usr/bin/env node /opt/enterprise-knowledge-workbench/current/backend/dist/src/main.js
 Restart=on-failure
@@ -21,10 +23,20 @@ StandardError=journal
 SyslogIdentifier=enterprise-knowledge-workbench-backend
 NoNewPrivileges=true
 PrivateTmp=true
+PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/enterprise-knowledge-workbench/uploads
-UMask=0027
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/enterprise-knowledge-workbench/uploads /var/cache/enterprise-knowledge-workbench/office-preview
+MemoryHigh=1G
+MemoryMax=1536M
+TasksMax=256
+LimitNOFILE=65536
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target

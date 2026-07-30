@@ -1,6 +1,55 @@
-# Manufacturing Knowledge Workbench
+# Enterprise Knowledge Workbench
 
-制造解决方案组知识工作台，基于 React + Vite 构建。
+企业内部知识工作台。当前代码包含 React/Vite 前端、NestJS/Prisma 后端、PostgreSQL 数据模型、受控文件上传与版本管理、搜索、权限、审计，以及通过 LibreOffice headless 转换的 DOCX/XLSX/PPTX 在线 PDF 预览。
+
+当前 Ubuntu 虚拟机是“内网部署架构和业务闭环验收环境”，不是已经完成企业认证的正式生产环境。它仍使用 development authentication provider；在企业 SSO、正式域名/TLS、公司凭据、监控和备份责任完成接管前，不得向不受信任网络或真实生产用户开放。
+
+## 系统结构
+
+```text
+Browser
+  -> Nginx (SPA + /api/v1 reverse proxy)
+  -> NestJS backend (systemd, non-root)
+     -> PostgreSQL
+     -> persistent uploads
+     -> LibreOffice headless -> derived PDF cache
+```
+
+关键目录：
+
+- `src/`：前端页面、组件、hooks、service/repository 和认证适配。
+- `backend/src/`：后端模块、配置、权限、文件访问与 Office 转换。
+- `backend/prisma/`：Prisma schema、不可变 migration 和 seed（seed 仅限明确批准的开发/演示初始化）。
+- `deploy/`：标准 artifact、发布、回滚、备份、健康检查、systemd、Nginx 和 tmpfiles 策略。
+- `docs/deployment/`：管理员部署、恢复、监控、凭据与交接手册。
+- `docs/project/`：跨前后端阶段验收报告。
+
+## 本地开发
+
+前端：
+
+```bash
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run build
+pnpm dev
+```
+
+后端使用独立依赖目录。先按 `docs/development/LOCAL_POSTGRES_AUTH_SETUP_GUIDE.md` 准备专用本地 PostgreSQL 和被 Git 忽略的 `backend/.env`，再执行：
+
+```bash
+cd backend
+pnpm install --frozen-lockfile
+pnpm db:generate
+pnpm db:migrate:deploy
+pnpm test
+pnpm typecheck
+pnpm build
+pnpm lint
+pnpm start:dev
+```
+
+部署和共享数据库禁止使用 `migrate reset`、`migrate dev`、`db push` 或自动 seed。Office 真实转换还要求受控的 LibreOffice `soffice` 路径和独立 cache 目录；不配置转换器时，非 Office 功能仍可开发和测试。
 
 ## 环境变量
 
@@ -40,7 +89,7 @@
 
 ```bash
 VITE_APP_ENV=production
-VITE_DATA_SOURCE=local
+VITE_DATA_SOURCE=api
 VITE_API_BASE_URL=https://your-internal-api.example.com/api/v1
 VITE_ENABLE_DEMO_DATA=false
 VITE_ENABLE_MOCK_API=false
@@ -48,7 +97,7 @@ VITE_ENABLE_RESET_BUTTON=false
 VITE_ENABLE_DEV_TOOLS=false
 ```
 
-后续接入真实接口时，优先实现 `src/repositories/api/` 下的 API Repository，页面层无需直接感知后端地址。
+当前 API repository 已接入 NestJS 后端。正式公司上线的主要剩余工作是公司基础设施与身份接管，而不是把页面切换到真实 API。
 
 ## 部署平台
 
@@ -73,9 +122,9 @@ Service 层
   ↓
 Repository Factory
   ↓
-LocalStorage Repository
+  API Repository / LocalStorage Repository
   ↓
-localStorage / 默认数据
+  NestJS API / localStorage demo data
 ```
 
 说明：
@@ -84,27 +133,22 @@ localStorage / 默认数据
 - `documentService` 仍然保留原有方法名，作为兼容门面，避免页面大规模改造。
 - Service 层负责业务规则，例如知识包名称校验、重复判断、状态默认值和筛选增强。
 - Repository 层只负责数据访问，例如读取、新增、更新、删除和订阅。
-- 当前数据源由 `VITE_DATA_SOURCE=local` 控制，实际使用 LocalStorage Repository。
+- 数据源由 `VITE_DATA_SOURCE` 控制；Ubuntu 验收环境使用 `api`，本地纯前端演示可使用 `local`。
 - `src/storage/localStorageClient.js` 是唯一封装本地存储读写的位置。
 - `src/storage/storageKeys.js` 统一管理 storage key，保留 `workbench_knowledge_packs_v1` 以兼容已有数据。
 - `src/mappers/` 负责兼容旧字段，例如 `documents/files`、`title/name`、`format/type`。
-- 当前文件上传仅保存元数据，不保存 File 对象、Base64、blob URL 或真实文件内容。
-- 文件模型已预留 `fileAssetId`、`fileVersionId`、上传状态、预览状态、病毒扫描状态、权限和对象存储位置字段。
-- API Repository 已预留在 `src/repositories/api/`，当前不会启用真实后端。
+- `local` 模式的演示上传只保存元数据；`api` 模式通过受控 upload session 保存原文件并创建 FileAsset/FileVersion。
+- 文件模型使用 `fileAssetId`、`fileVersionId` 区分资产身份与版本身份；storageKey 和内部路径不返回前端。
+- API Repository 位于 `src/repositories/api/`，当前 Ubuntu 发布使用真实后端、PostgreSQL 和文件存储。
 
-未来接入公司内网 API 时，主要替换：
-
-- `src/repositories/api/apiKnowledgePackageRepository.js`
-- `src/repositories/api/apiProductRepository.js`
-- `src/repositories/api/apiFileRepository.js`
-- 必要时将 `VITE_DATA_SOURCE` 改为 `api`
-
-注意：API Repository 未来通常会是异步实现，页面状态层需要再做一次异步化适配。
+正式企业 SSO 应通过现有认证 adapter 边界接入，不应把 token、cookie 或身份解析散落到页面组件。
 
 ## 常用命令
 
 ```bash
-npm run dev
-npm run build
-npm run preview
+pnpm dev
+pnpm test
+pnpm run build
 ```
+
+生产发布不得使用 `vite preview`、开发服务器、`ts-node` 或 `pnpm` 作为 systemd 启动链。标准流程见 `docs/deployment/NATIVE_RELEASE_AND_ROLLBACK_GUIDE.md`，管理员接管入口见 `docs/deployment/PRODUCTION_HANDOVER_GUIDE.md`。

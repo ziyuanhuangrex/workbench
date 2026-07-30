@@ -42,6 +42,7 @@ import { fileService } from './services/fileService.js'
 import { searchService } from './services/searchService.js'
 import {
   downloadBlobResponse,
+  getFilePreviewKey,
   handleOpenDocument,
   isPreviewSupported,
   previewBlobResponse,
@@ -112,6 +113,8 @@ function App() {
   const [recentUsage, setRecentUsage] = useState(() => getRecentUsage())
   const [favorites, setFavorites] = useState([])
   const [favoritePendingIds, setFavoritePendingIds] = useState([])
+  const [previewPendingIds, setPreviewPendingIds] = useState([])
+  const previewPendingRef = useRef(new Set())
   const [focusedPackageId, setFocusedPackageId] = useState(null)
   const [query, setQuery] = useState('')
   const [searchPage, setSearchPage] = useState(1)
@@ -515,22 +518,34 @@ function App() {
       return
     }
 
-    const response = await fileService.previewFileAsset(documentItem)
+    const previewKey = getFilePreviewKey(documentItem)
+    if (!previewKey || previewPendingRef.current.has(previewKey)) return
+    previewPendingRef.current.add(previewKey)
+    setPreviewPendingIds((current) => [...current, previewKey])
 
-    if (response?.success && response.data?.blob && previewBlobResponse(response.data)) {
-      return
+    try {
+      const response = await fileService.previewFileAsset(documentItem)
+      if (response?.success && response.data?.blob && previewBlobResponse(response.data)) return
+
+      if (response?.success && response.data?.previewUrl && handleOpenDocument(response.data.previewUrl)) return
+
+      await confirm({
+        title: '文件暂不可预览',
+        description: '该文件暂时无法在线预览，请下载后查看。',
+        confirmText: '知道了',
+        cancelText: '',
+      })
+    } catch {
+      await confirm({
+        title: '文件暂不可预览',
+        description: '该文件暂时无法在线预览，请下载后查看。',
+        confirmText: '知道了',
+        cancelText: '',
+      })
+    } finally {
+      previewPendingRef.current.delete(previewKey)
+      setPreviewPendingIds((current) => current.filter((item) => item !== previewKey))
     }
-
-    if (response?.success && response.data?.previewUrl && handleOpenDocument(response.data.previewUrl)) {
-      return
-    }
-
-    await confirm({
-      title: '文件暂不可预览',
-      description: response?.error ?? '该文件内容尚未上传到服务器，当前无法在线预览。',
-      confirmText: '知道了',
-      cancelText: '',
-    })
   }
 
   async function handleClearRecentUsage() {
@@ -641,6 +656,7 @@ function App() {
           recentUsage={recentUsage}
           favorites={favorites}
           favoritePendingIds={favoritePendingIds}
+          previewPendingIds={previewPendingIds}
           focusedPackageId={focusedPackageId}
           onToggleFavorite={handleToggleFavorite}
           onLoadPackageDetail={handleLoadPackageDetail}

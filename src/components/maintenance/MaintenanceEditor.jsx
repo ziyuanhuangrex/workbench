@@ -56,6 +56,7 @@ export default function MaintenanceEditor(props) {
     fileVersionError,
     fileVersionLoadingAssetId,
     fileVersionsByAsset,
+    previewPendingKey,
     maintenanceNotice,
     productForm,
     productFormOpen,
@@ -353,6 +354,7 @@ export default function MaintenanceEditor(props) {
             fileVersionError={fileVersionError}
             fileVersionLoadingAssetId={fileVersionLoadingAssetId}
             fileVersionsByAsset={fileVersionsByAsset}
+            previewPendingKey={previewPendingKey}
             onBackToBasic={() => onSetActiveAdminTab('basic')}
             onNewFileDraft={onNewFileDraft}
             onAddFile={onAddFile}

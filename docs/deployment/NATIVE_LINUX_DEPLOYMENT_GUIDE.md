@@ -51,6 +51,18 @@ PostgreSQL 数据目录由数据库服务管理，不能放在应用源码或 re
 
 本文只给出规划，不会在开发机创建 `/opt`、`/etc` 或 `/var/lib`。
 
+Office preview 还需要独立目录：
+
+```text
+/var/cache/enterprise-knowledge-workbench/office-preview/
+  home/                          # 受限 HOME
+  xdg/                           # XDG/Fontconfig cache
+  .conversion-*/                 # 活跃隔离转换目录
+  <cache-key>.pdf                # 可重建派生 PDF
+```
+
+该根目录归 `knowledge-workbench:knowledge-workbench`、mode `0700`，必须与 release、uploads 和 backup 分离。systemd 只为 uploads 和该 cache 开放写权限。`deploy/tmpfiles/enterprise-knowledge-workbench-office-preview.conf` 清理超过 30 天的派生项并排除活跃 `.conversion-*` 工作区；安装策略前应按目标系统能力验证语法，不能假设所有 systemd 版本支持 `--dry-run`。
+
 ## 5. 环境配置
 
 从 `deploy/env/` 选择对应模板复制到服务器 `/etc/enterprise-knowledge-workbench/backend.env` 和 `frontend.env`，替换每个明显占位值。真实环境文件不得提交 Git。
@@ -58,6 +70,8 @@ PostgreSQL 数据目录由数据库服务管理，不能放在应用源码或 re
 受控演示使用 `backend.demo.env.example` 与 `frontend.demo.env.example`，并必须实施网络 allowlist。正式生产使用 production 模板；其中 `baidu-sso` 只表示安全的 fail-closed 选择，不表示 SSO 已可用。
 
 后端关键配置包括 PostgreSQL URL、CORS、认证 provider、3000 端口、`api/v1` prefix、上传根目录和 50 MiB 单文件上限。环境文件必须是 shell-compatible `KEY=value`，值含 shell 特殊字符时由部署管理员正确引用；不要在命令历史或日志打印真实密码。
+
+Office 配置包括 converter 绝对路径、cache 根、超时、源/输出上限、全局并发数和 converter schema version。Ubuntu 验收基线使用官方 `/usr/bin/soffice`、30 秒超时、50 MiB 源上限、100 MiB 输出上限和并发 2；公司管理员应按服务器容量审核，不得把用户文件发送到公网 viewer。
 
 发布前以环境文件运行：
 
@@ -158,6 +172,8 @@ bash deploy/scripts/rollback.sh <previous-release-id>
 - production 全部 401：当前 `baidu-sso` adapter 按设计 fail-closed；禁止临时改成 development 绕过。
 - systemd 找不到 Node：先用 `systemctl show` 和 journald 核对 unit 的受控 PATH；只有在运行时安装目录确实不同且通过审核时才调整 `Environment=PATH`。systemd不应调用 pnpm；若日志出现 pnpm或ts-node，说明服务器仍在使用旧 unit。
 - ExecStartPre 出现 `EROFS`：确认 unit 直接执行 `dist/src/config/config-check.js`，并确认 release已包含该构建产物。不要关闭 `ProtectSystem=strict`，也不要把 release加入 `ReadWritePaths`。
+- Office preview 422/超时：确认原文件仍可下载，再核对 LibreOffice 官方包、服务身份、cache 空间/权限、转换超时与 journal 中的安全错误码。不要回显内部路径，不要删除源文件，不要改用公网 viewer。
+- cache 无命中：确认 converter schema、FileVersion/checksum/mtime 和 cache inventory；新版本或源 mtime 变化应产生新 key，不能通过复用旧 PDF 掩盖身份变化。
 
 ## 13. 安全边界
 

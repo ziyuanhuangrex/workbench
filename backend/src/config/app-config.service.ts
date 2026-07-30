@@ -5,6 +5,7 @@ import type { AuthConfig } from './auth/auth.config'
 import type { CorsConfig } from './cors/cors.config'
 import type { DatabaseConfig } from './database/database.config'
 import type { LoggingConfig } from './logging/logging.config'
+import type { OfficePreviewConfig } from './office-preview/office-preview.config'
 import type { ServerConfig } from './server/server.config'
 import type { UploadConfig } from './upload/upload.config'
 import type { BackendAppConfig, BackendConfiguration } from './configuration'
@@ -43,5 +44,9 @@ export class AppConfigService {
 
   get upload(): UploadConfig {
     return this.configService.get('upload', { infer: true })
+  }
+
+  get officePreview(): OfficePreviewConfig {
+    return this.configService.get('officePreview', { infer: true })
   }
 }

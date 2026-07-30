@@ -8,6 +8,7 @@
 - `current`：只指向 `releases` 下某个明确版本的符号链接；发布和回滚通过原子替换该链接完成。
 - `/etc/enterprise-knowledge-workbench/backend.env` 与 `frontend.env`：服务器受限配置，不进入发布包。
 - `/var/lib/enterprise-knowledge-workbench/uploads`：持久上传数据，不随 release 创建、替换或删除。
+- `/var/cache/enterprise-knowledge-workbench/office-preview`：LibreOffice 派生 PDF cache，可重建但必须在发布、重启和回滚前后记录 inventory；不进入 artifact 或 uploads backup。
 - PostgreSQL：独立持久数据，不位于源码或 release 目录。
 - `/var/backups/enterprise-knowledge-workbench`：独立备份空间，不进入发布包。
 
@@ -18,7 +19,7 @@
 ### 2.1 源码与构建检查
 
 1. 确认代码来源、目标 commit 和变更审批记录。
-2. 查看工作区状态。构建脚本允许 dirty 工作区，但会将状态如实写入 manifest；正式发布应优先使用已审核的 clean commit。
+2. 查看工作区状态。构建脚本允许 dirty 工作区并会如实记录，但可追溯正式发布必须从已审核的 clean commit 构建；记录 annotated tag，且不得把构建产物、env、uploads、cache 或备份纳入 commit。
 3. 确认 Node.js、pnpm 版本符合项目要求。
 4. 选择一个不存在的、被 Git 忽略的绝对输出目录，例如项目内 `.release-artifacts/<release-id>`，或工作区外的受控目录。
 
@@ -81,6 +82,7 @@ macOS 生成的 tar 可能携带开发机 UID/GID、`0700`/`0600` mode 和 Apple
 
 - [ ] release ID 只含字母、数字、点、下划线和连字符，且不含 `..`。
 - [ ] 目标 commit、变更范围和 migration 已审核。
+- [ ] annotated tag、commit 和 `git status` 已记录；正式 artifact 来源工作树为 clean。
 - [ ] 前后端真实构建成功。
 - [ ] 本地发布包验证输出 PASS。
 - [ ] manifest 中的前端配置 SHA-256 与目标服务器 `frontend.env` 一致。
@@ -100,6 +102,7 @@ macOS 生成的 tar 可能携带开发机 UID/GID、`0700`/`0600` mode 和 Apple
 - [ ] Nginx 配置检查成功，前端首页可访问。
 - [ ] 认证和一项只读业务查询通过。
 - [ ] 上传目录和既有文件未被修改。
+- [ ] Office cache inventory 已记录；DOCX/XLSX/PPTX 和历史版本预览、原文件下载通过。
 - [ ] 记录 release ID、manifest SHA-256、审批人、执行人和结果，不记录秘密。
 - [ ] 观察 journald 与 Nginx 错误日志，不复制敏感原文到普通报告。
 
@@ -117,13 +120,21 @@ sudo deploy/scripts/rollback.sh '<existing-release-id>'
 
 应用代码回滚不等于数据库回滚。`prisma migrate deploy` 产生的数据库变化不会随 symlink 反转；禁止使用 Prisma reset 处理生产回滚。不兼容 migration 必须提前采用向后兼容设计，或由数据库管理员制定并审核独立恢复方案。
 
-## 6. 失败证据与保管
+带 Office preview 的 release 回滚还要验证：旧代码是否支持当前数据库、原 Office 文件下载是否保持、旧版不支持 Office preview 时是否返回明确的预期状态、uploads/cache inventory 是否未改变。重新激活新 release 后应证明 cache 可复用、三类 Office preview 恢复且没有孤儿 LibreOffice 进程。
+
+## 6. 主机重启门禁
+
+当系统提示 restart required 时，只能在新 release 首轮验收和新备份验证完成后安排受控重启。重启前后记录 current、backend PID/cwd、PostgreSQL/Nginx/backend 状态、核心数据库计数、uploads 文件数/字节/inventory SHA、Office cache inventory 和选定原文件 SHA。重启后必须证明三个服务自启动、四个 HTTP 入口正常、current/cwd 正确、业务计数及原文件未变、Office preview 仍可用且没有孤儿进程。
+
+时钟审计应分别记录部署端和服务器的 timezone、UTC 与 NTP 状态。时区显示不同不等于 UTC 偏差；如果 UTC 有大幅跳变风险，暂停发布并由主机管理员修复，不得在数据库运行中手工粗暴改时钟。
+
+## 7. 失败证据与保管
 
 发布失败时保留失败 release、三件套、manifest、SHA-256、执行时间、非敏感错误摘要、健康检查结果和审批记录。不得在报告或聊天中记录密码、完整连接串、Token、Cookie、Authorization header 或私钥。
 
 发布包按公司软件制品管理策略存入访问受控的制品库，限制发布负责人读取，并设置保留期限。超过期限后由公司管理员按审批流程销毁发布包及 staging 副本；不得删除仍是 `current`、回滚候选或事故调查证据的版本。
 
-## 7. 职责与审批
+## 8. 职责与审批
 
 - 代码仓库管理员确认来源 commit 和权限。
 - 发布负责人生成并验证发布包，记录 manifest 和 SHA-256。

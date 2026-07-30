@@ -6,6 +6,8 @@
 
 三层关系：Nginx 是内网入口并代理健康端点；后端承载 API；PostgreSQL 是 readiness 的关键依赖。Nginx 正常但后端或数据库异常时，首页静态资源可能仍能打开，但 API 和 readiness 会失败。
 
+Office preview 还依赖受支持的 LibreOffice、uploads 原文件和独立派生 cache。普通 health/readiness 成功不证明 DOCX/XLSX/PPTX 转换可用；发布、LibreOffice 更新、主机重启和 cache 策略变更后必须额外执行三类 Office 预览、历史版本和原文件下载检查。
+
 ## 2. 运行健康脚本
 
 `deploy/scripts/check-runtime-health.sh` 检查后端、PostgreSQL、Nginx、health/readiness、uploads 所在磁盘、备份目录权限、最近 manifest、备份年龄和 SHA-256 文件。默认阈值为磁盘 80% WARNING、90% CRITICAL，备份超过 26 小时 WARNING；无 manifest、无校验文件、服务停止或端点失败为 CRITICAL。未配置的可选项显示 SKIPPED。
@@ -35,6 +37,7 @@ Nginx access log 记录请求访问情况，error log 记录代理、连接和�
 - 80%：WARNING，检查日志、备份保留、uploads 增长和可释放空间，安排扩容或受控清理。
 - 90%：CRITICAL，立即限制非必要写入并由管理员处置，禁止盲目删除数据库或上传文件。
 - 最近备份超过阈值：先确认 timer/手工任务、磁盘、备份账号和 manifest；重新备份前确认没有正在运行的备份或恢复。
+- Office cache 快速增长：先核对转换请求、30 天 tmpfiles 策略、`.conversion-*` 活跃目录和孤儿 soffice 进程。只清理经过批准的派生 cache；绝不删除 uploads 或数据库记录释放空间。
 
 “目录中有备份文件”不代表可恢复。必须同时检查 manifest、SHA-256、`pg_restore --list`，并按季度执行隔离恢复。
 
@@ -48,6 +51,7 @@ Nginx access log 记录请求访问情况，error log 记录代理、连接和�
 6. 生成安全诊断摘要，不读取 env、数据库内容或上传内容。
 7. 确认当前是否存在 migration、上传、备份或恢复，再决定是否重启服务。
 8. 禁止把 reset、db push、删库或清空 uploads 当作排障步骤。
+9. Office 故障按顺序检查 converter 包来源/版本、服务用户执行能力、cache owner/mode/空间、systemd sandbox、转换超时和孤儿进程；不要把用户文件复制到公网 viewer。
 
 ## 7. 常见故障处理
 

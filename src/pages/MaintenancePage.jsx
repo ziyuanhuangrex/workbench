@@ -70,6 +70,7 @@ export default function MaintenancePage(props) {
     fileVersionError,
     fileVersionLoadingAssetId,
     fileVersionsByAsset,
+    previewPendingKey,
     filteredPackages,
     filteredProducts,
     getProductBadges,
@@ -205,6 +206,7 @@ export default function MaintenancePage(props) {
         fileVersionError={fileVersionError}
         fileVersionLoadingAssetId={fileVersionLoadingAssetId}
         fileVersionsByAsset={fileVersionsByAsset}
+        previewPendingKey={previewPendingKey}
         maintenanceNotice={maintenanceNotice}
         productForm={productForm}
         productFormOpen={productFormOpen}

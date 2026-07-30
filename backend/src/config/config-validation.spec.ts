@@ -44,6 +44,21 @@ describe('runtime configuration validation', () => {
     expect(() => validateEnvironment({ ...productionEnv, FILE_STORAGE_LOCAL_ROOT: os.homedir() })).toThrow(/FILE_STORAGE_LOCAL_ROOT/)
   })
 
+  it('validates Office preview paths and bounded resource settings', () => {
+    expect(validateEnvironment({
+      ...productionEnv,
+      OFFICE_PREVIEW_CONVERTER_PATH: '/opt/libreoffice/program/soffice',
+      OFFICE_PREVIEW_CACHE_ROOT: '/var/cache/workbench/previews',
+    })).toBeDefined()
+    expect(() => validateEnvironment({
+      ...productionEnv,
+      OFFICE_PREVIEW_CONVERTER_PATH: 'soffice',
+      OFFICE_PREVIEW_CACHE_ROOT: productionEnv.FILE_STORAGE_LOCAL_ROOT,
+      OFFICE_PREVIEW_TIMEOUT_MS: '999999',
+      OFFICE_PREVIEW_MAX_CONCURRENT_CONVERSIONS: '9',
+    })).toThrow(/OFFICE_PREVIEW_CONVERTER_PATH[\s\S]*OFFICE_PREVIEW_CACHE_ROOT[\s\S]*OFFICE_PREVIEW_TIMEOUT_MS[\s\S]*OFFICE_PREVIEW_MAX_CONCURRENT_CONVERSIONS/)
+  })
+
   it('config check returns success or failure without exposing secrets', () => {
     const success: string[] = []
     expect(runConfigurationCheck(productionEnv, (message) => success.push(message))).toBe(0)

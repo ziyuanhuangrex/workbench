@@ -19,7 +19,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { formatCurrentPath } from '../../utils/pathUtils.js'
-import { isPreviewSupported } from '../../utils/documentViewUtils.js'
+import { getFilePreviewKey, isPreviewSupported } from '../../utils/documentViewUtils.js'
 import { shouldNavigateToSearchResults } from '../../utils/searchResultNavigation.js'
 import ResultEmptyState from './ResultEmptyState.jsx'
 
@@ -40,6 +40,7 @@ export default function ResultPanel({
   focusedPackageId,
   favorites = [],
   favoritePendingIds = [],
+  previewPendingIds = [],
   onToggleFavorite,
   onLoadPackageDetail,
   detailReloadKey,
@@ -355,11 +356,11 @@ export default function ResultPanel({
                           {isPreviewSupported(document) && (
                             <button
                               type="button"
-                              disabled={document.storageStatus === 'metadata-only'}
+                              disabled={document.storageStatus === 'metadata-only' || previewPendingIds.includes(getFilePreviewKey(document))}
                               title={document.storageStatus === 'metadata-only' ? '文件内容尚未上传到服务器' : '在线预览'}
                               onClick={() => onPreviewDocument?.(item, document)}
                             >
-                              预览
+                              {previewPendingIds.includes(getFilePreviewKey(document)) ? '预览中...' : '预览'}
                             </button>
                           )}
                           <button

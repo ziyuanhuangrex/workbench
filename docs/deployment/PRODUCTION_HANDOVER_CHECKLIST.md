@@ -26,6 +26,9 @@
 - [ ] `/health` 和 `/health/ready` 已验证
 - [ ] 内网域名、TLS 证书和私钥责任人已确定
 - [ ] TLS 证书续期责任人已确定
+- [ ] LibreOffice 包来源、补丁责任人和版本基线已确认
+- [ ] Office cache owner/mode、容量和 30 天清理策略已确认
+- [ ] DOCX、XLSX、PPTX 当前/历史预览和原文件下载已验证
 
 ## 数据保护与运维
 
@@ -36,6 +39,25 @@
 - [ ] 备份加密密钥恢复责任人已确定
 - [ ] 个人生产凭据已撤销
 - [ ] 交接双方已确认
+
+## 发布与可追溯性
+
+- [ ] 源码 commit 和 annotated tag 已记录
+- [ ] 构建工作树 clean，artifact manifest 记录完整 commit
+- [ ] artifact 本地/远端 SHA-256 一致
+- [ ] commit、tag、artifact、release 和备份映射已记录
+- [ ] 历史 release 与历史备份未删除
+- [ ] 受控整机重启后 PostgreSQL、Nginx、backend 自启动通过
+- [ ] 最近一次新版本到旧版本再回新版本的代码回滚通过
+- [ ] Git push 由独立审批控制，未把本地交接提交自动推送
+
+## 当前验收环境边界
+
+- [ ] 当前虚拟机被标记为内网架构和业务闭环验收环境
+- [ ] development provider 与 `x-dev-user` 未被描述为正式认证
+- [ ] 在企业 SSO 完成前，环境未向不受信任网络或真实生产用户开放
+- [ ] 正式域名/IP、TLS、数据库、文件存储、公司仓库/制品库、SSO、监控和备份责任均有负责人
+- [ ] 禁止 reset/dev/db push/down/seed/破坏性 SQL 的规则已由新管理员复述确认
 
 ## 证据记录
 

@@ -3,6 +3,7 @@ import { AuthConfig, loadAuthConfig } from './auth/auth.config'
 import { CorsConfig, loadCorsConfig } from './cors/cors.config'
 import { DatabaseConfig, loadDatabaseConfig } from './database/database.config'
 import { loadLoggingConfig, LoggingConfig } from './logging/logging.config'
+import { loadOfficePreviewConfig, OfficePreviewConfig } from './office-preview/office-preview.config'
 import { loadServerConfig, ServerConfig } from './server/server.config'
 import { loadUploadConfig, UploadConfig } from './upload/upload.config'
 
@@ -19,6 +20,7 @@ export interface BackendConfiguration {
   logging: LoggingConfig
   auth: AuthConfig
   upload: UploadConfig
+  officePreview: OfficePreviewConfig
   app: BackendAppConfig
 }
 
@@ -30,6 +32,7 @@ export function configuration(): BackendConfiguration {
   const logging = loadLoggingConfig(process.env)
   const auth = loadAuthConfig(process.env)
   const upload = loadUploadConfig(process.env)
+  const officePreview = loadOfficePreviewConfig(process.env)
 
   return {
     application,
@@ -39,6 +42,7 @@ export function configuration(): BackendConfiguration {
     logging,
     auth,
     upload,
+    officePreview,
     app: {
       ...application,
       ...server,

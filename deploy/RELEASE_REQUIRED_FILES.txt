@@ -23,6 +23,7 @@ file:deploy/scripts/check-release-archive-metadata.js
 file:deploy/scripts/normalize-native-release-permissions.sh
 file:deploy/scripts/wait-for-native-service-activation.sh
 dir:deploy/systemd
+dir:deploy/tmpfiles
 dir:deploy/nginx
 glob:deploy/env/*.example
 dir:docs/deployment

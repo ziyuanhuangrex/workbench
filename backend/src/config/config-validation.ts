@@ -7,6 +7,8 @@ const VALID_STORAGE_DRIVERS = new Set(['local'])
 const PLACEHOLDER = /example|placeholder|replace[-_ ]?with|change[-_ ]?me|your[-_ ]|user:password|<[^>]+>/i
 const MAX_UPLOAD_BYTES = 1024 * 1024 * 1024
 const MAX_SESSION_TTL_SECONDS = 24 * 60 * 60
+const MAX_OFFICE_PREVIEW_TIMEOUT_MS = 5 * 60 * 1000
+const MAX_OFFICE_PREVIEW_CONCURRENCY = 8
 
 export class ConfigurationValidationError extends Error {
   constructor(readonly issues: string[]) {
@@ -46,6 +48,7 @@ export function validateEnvironment(env: Record<string, unknown>): Record<string
   stringList(env.FILE_UPLOAD_ALLOWED_EXTENSIONS, 'FILE_UPLOAD_ALLOWED_EXTENSIONS', 'pdf,pptx,docx,xlsx,png,jpg,jpeg,txt', issues)
   stringList(env.FILE_UPLOAD_ALLOWED_MIME_TYPES, 'FILE_UPLOAD_ALLOWED_MIME_TYPES', 'application/pdf,image/png,image/jpeg,text/plain', issues)
   integer(env.FILE_UPLOAD_SESSION_TTL_SECONDS ?? 900, 'FILE_UPLOAD_SESSION_TTL_SECONDS', 1, MAX_SESSION_TTL_SECONDS, issues)
+  validateOfficePreview(env, production, issues)
 
   if (issues.length) throw new ConfigurationValidationError(issues)
   return env
@@ -111,6 +114,39 @@ function validateStorageRoot(value: unknown, required: boolean, issues: string[]
     issues.push('FILE_STORAGE_LOCAL_ROOT points to a dangerous broad directory')
   }
   if (required && PLACEHOLDER.test(root)) issues.push('FILE_STORAGE_LOCAL_ROOT contains an example placeholder')
+}
+
+function validateOfficePreview(env: Record<string, unknown>, production: boolean, issues: string[]): void {
+  const converterPath = typeof env.OFFICE_PREVIEW_CONVERTER_PATH === 'string'
+    ? env.OFFICE_PREVIEW_CONVERTER_PATH.trim()
+    : ''
+  const cacheRoot = text(env.OFFICE_PREVIEW_CACHE_ROOT, './var/previews')
+  const uploadRoot = text(env.FILE_STORAGE_LOCAL_ROOT, './var/uploads')
+
+  if (converterPath) {
+    if (!path.isAbsolute(converterPath)) issues.push('OFFICE_PREVIEW_CONVERTER_PATH must be an absolute path')
+    if (PLACEHOLDER.test(converterPath)) issues.push('OFFICE_PREVIEW_CONVERTER_PATH contains an example placeholder')
+  }
+  if (production && converterPath && !path.isAbsolute(cacheRoot)) {
+    issues.push('OFFICE_PREVIEW_CACHE_ROOT must be an absolute path when Office preview is configured in production')
+  }
+  validateSafeDirectory(cacheRoot, 'OFFICE_PREVIEW_CACHE_ROOT', issues)
+  if (path.resolve(cacheRoot) === path.resolve(uploadRoot)) {
+    issues.push('OFFICE_PREVIEW_CACHE_ROOT must be separate from FILE_STORAGE_LOCAL_ROOT')
+  }
+  integer(env.OFFICE_PREVIEW_TIMEOUT_MS ?? 30_000, 'OFFICE_PREVIEW_TIMEOUT_MS', 1000, MAX_OFFICE_PREVIEW_TIMEOUT_MS, issues)
+  integer(env.OFFICE_PREVIEW_MAX_SOURCE_SIZE_BYTES ?? 10 * 1024 * 1024, 'OFFICE_PREVIEW_MAX_SOURCE_SIZE_BYTES', 1, MAX_UPLOAD_BYTES, issues)
+  integer(env.OFFICE_PREVIEW_MAX_OUTPUT_SIZE_BYTES ?? 50 * 1024 * 1024, 'OFFICE_PREVIEW_MAX_OUTPUT_SIZE_BYTES', 1, MAX_UPLOAD_BYTES, issues)
+  integer(env.OFFICE_PREVIEW_MAX_CONCURRENT_CONVERSIONS ?? 2, 'OFFICE_PREVIEW_MAX_CONCURRENT_CONVERSIONS', 1, MAX_OFFICE_PREVIEW_CONCURRENCY, issues)
+  nonEmpty(text(env.OFFICE_PREVIEW_CONVERTER_SCHEMA_VERSION, 'libreoffice-pdf-v1'), 'OFFICE_PREVIEW_CONVERTER_SCHEMA_VERSION', issues)
+}
+
+function validateSafeDirectory(value: string, name: string, issues: string[]): void {
+  const resolved = path.resolve(value)
+  const home = process.env.HOME ? path.resolve(process.env.HOME) : ''
+  if (resolved === path.parse(resolved).root || (home && resolved === home)) {
+    issues.push(`${name} points to a dangerous broad directory`)
+  }
 }
 
 function text(value: unknown, fallback: string): string { return typeof value === 'string' && value.trim() ? value.trim() : fallback }

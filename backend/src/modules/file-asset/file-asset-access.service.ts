@@ -8,6 +8,8 @@ import { BusinessException } from '../../common/exceptions/business.exception'
 import { BackendLoggerService } from '../../infrastructure/logger/backend-logger.service'
 import type { CurrentUser } from '../auth/interfaces/current-user.interface'
 import { FileAssetAccessRepository } from './file-asset-access.repository'
+import { OfficePreviewConverter } from './office-preview/office-preview.converter'
+import { isOfficePreviewSupported, OfficePreviewError } from './office-preview/office-preview.types'
 import { buildContentDisposition } from './utils/content-disposition.util'
 
 export type FileAccessAction = 'DOWNLOAD' | 'PREVIEW'
@@ -32,6 +34,7 @@ export class FileAssetAccessService {
   constructor(
     private readonly fileAssetAccessRepository: FileAssetAccessRepository,
     private readonly storageAdapter: LocalStorageAdapter,
+    private readonly officePreviewConverter: OfficePreviewConverter,
     private readonly logger: BackendLoggerService,
   ) {}
 
@@ -116,7 +119,8 @@ export class FileAssetAccessService {
       ? await this.resolveReadableVersion(params.fileAssetId, params.fileVersionId)
       : await this.resolveReadableCurrentVersion(params.fileAssetId)
 
-    if (params.preview && !PREVIEW_MIME_ALLOWLIST.has(fileVersion.mimeType)) {
+    const officePreview = Boolean(params.preview && isOfficePreviewSupported(fileVersion.mimeType, fileVersion.extension))
+    if (params.preview && !officePreview && !PREVIEW_MIME_ALLOWLIST.has(fileVersion.mimeType)) {
       throw new BusinessException({
         statusCode: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
         code: ERROR_CODES.UNSUPPORTED_PREVIEW_TYPE,
@@ -131,6 +135,10 @@ export class FileAssetAccessService {
 
     const metadata = await this.getStoredObjectMetadata(fileVersion)
     this.ensureSizeMatches(fileVersion, metadata)
+
+    if (officePreview) {
+      return this.prepareOfficePreview(params, fileAsset, fileVersion)
+    }
 
     const stream = await this.openStoredObjectStream(fileVersion)
     await this.recordAccess({
@@ -154,6 +162,103 @@ export class FileAssetAccessService {
         preview: Boolean(params.preview),
       }),
     }
+  }
+
+  private async prepareOfficePreview(
+    params: {
+      fileAssetId: string
+      fileVersionId?: string
+      currentUser: CurrentUser
+      requestId?: string
+      action: FileAccessAction
+      disposition: 'attachment' | 'inline'
+      preview?: boolean
+    },
+    fileAsset: FileAsset,
+    fileVersion: FileVersion,
+  ): Promise<FileAccessDescriptor> {
+    try {
+      const artifact = await this.officePreviewConverter.convert({
+        fileVersionId: fileVersion.id,
+        version: fileVersion.version,
+        extension: fileVersion.extension,
+        mimeType: fileVersion.mimeType,
+        size: Number(fileVersion.size),
+        checksum: fileVersion.checksum,
+        storageKey: fileVersion.storageKey,
+      })
+      const refreshed = params.fileVersionId
+        ? await this.resolveReadableVersion(params.fileAssetId, params.fileVersionId)
+        : await this.resolveReadableCurrentVersion(params.fileAssetId)
+
+      if (
+        refreshed.fileVersion.id !== fileVersion.id
+        || refreshed.fileVersion.version !== fileVersion.version
+        || refreshed.fileVersion.checksum !== fileVersion.checksum
+      ) {
+        throw new OfficePreviewError('SOURCE_CHANGED')
+      }
+
+      const stream = await this.officePreviewConverter.openReadStream(artifact)
+      await this.recordAccess({
+        action: 'PREVIEW',
+        currentUser: params.currentUser,
+        fileAsset: refreshed.fileAsset,
+        fileVersion: refreshed.fileVersion,
+        requestId: params.requestId,
+        success: true,
+      })
+
+      return {
+        stream,
+        fileAsset: refreshed.fileAsset,
+        fileVersion: refreshed.fileVersion,
+        headers: this.buildHeaders({
+          disposition: 'inline',
+          filename: this.buildOfficePreviewFilename(refreshed.fileVersion.originalFilename),
+          mimeType: 'application/pdf',
+          size: artifact.size,
+          preview: true,
+        }),
+      }
+    } catch (error) {
+      const mappedError = this.mapOfficePreviewError(error, fileAsset.id, fileVersion.id)
+      await this.recordAccess({
+        action: 'PREVIEW',
+        currentUser: params.currentUser,
+        fileAsset,
+        fileVersion,
+        requestId: params.requestId,
+        success: false,
+        failureCode: mappedError.code,
+      })
+      throw mappedError
+    }
+  }
+
+  private mapOfficePreviewError(error: unknown, fileAssetId: string, fileVersionId: string): BusinessException {
+    if (error instanceof BusinessException) return error
+    const kind = error instanceof OfficePreviewError ? error.kind : 'CONVERSION_FAILED'
+    const definitions = {
+      NOT_CONFIGURED: [HttpStatus.SERVICE_UNAVAILABLE, ERROR_CODES.OFFICE_PREVIEW_NOT_CONFIGURED, 'Office preview converter is not configured'],
+      SOURCE_TOO_LARGE: [HttpStatus.PAYLOAD_TOO_LARGE, ERROR_CODES.OFFICE_PREVIEW_SOURCE_TOO_LARGE, 'Office file is too large for online preview'],
+      TIMEOUT: [HttpStatus.GATEWAY_TIMEOUT, ERROR_CODES.OFFICE_PREVIEW_TIMEOUT, 'Office preview conversion timed out'],
+      CONVERSION_FAILED: [HttpStatus.UNPROCESSABLE_ENTITY, ERROR_CODES.OFFICE_PREVIEW_CONVERSION_FAILED, 'Office preview conversion failed'],
+      INVALID_OUTPUT: [HttpStatus.UNPROCESSABLE_ENTITY, ERROR_CODES.OFFICE_PREVIEW_INVALID_OUTPUT, 'Office preview output is invalid'],
+      SOURCE_CHANGED: [HttpStatus.CONFLICT, ERROR_CODES.OFFICE_PREVIEW_SOURCE_CHANGED, 'Office file version changed during preview conversion'],
+    } as const
+    const [statusCode, code, message] = definitions[kind]
+    return new BusinessException({
+      statusCode,
+      code,
+      message,
+      logContext: { fileAssetId, fileVersionId, reason: kind },
+    })
+  }
+
+  private buildOfficePreviewFilename(originalFilename: string): string {
+    const base = originalFilename.replace(/\.[^.]+$/, '') || 'preview'
+    return `${base}.pdf`
   }
 
   private async resolveReadableCurrentVersion(fileAssetId: string): Promise<{

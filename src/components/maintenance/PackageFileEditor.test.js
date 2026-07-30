@@ -70,6 +70,17 @@ test('PackageFileEditor keeps file operations bound to the selected FileAsset do
   assert.match(source, /const fileAssetId = document\.fileAssetId/)
 })
 
+test('PackageFileEditor keeps Office preview beside download with a FileVersion-scoped loading guard', () => {
+  const source = readFileSync(new URL('./PackageFileEditor.jsx', import.meta.url), 'utf8')
+
+  assert.match(source, /getFilePreviewKey\(document\)/)
+  assert.match(source, /getFilePreviewKey\(document, version\)/)
+  assert.match(source, /previewPendingKey === getFilePreviewKey/)
+  assert.match(source, /预览中\.\.\./)
+  assert.match(source, /onDownloadFile\(document\)/)
+  assert.match(source, /onDownloadFileVersion\(document, version\)/)
+})
+
 test('PackageFileEditor keeps local file registration without broken draft controls', () => {
   const source = readFileSync(new URL('./PackageFileEditor.jsx', import.meta.url), 'utf8')
 

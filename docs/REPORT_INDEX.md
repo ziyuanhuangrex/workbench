@@ -9,8 +9,8 @@
 | Frontend | 17 | React、Vite、页面交互、前端 Repository 接入、浏览器行为 |
 | Backend | 35 | NestJS、Prisma、API、权限、文件后端、审计、seed、认证 |
 | Deployment | 16 | Docker、Linux、systemd、Nginx、运行配置、重启持久化、交接治理、备份恢复、Ubuntu 真实验收、监控响应、标准发布与回滚、发布权限归一化、跨平台元数据与激活等待治理 |
-| Project | 4 | 跨前后端的综合 E2E、阶段总体验证与业务闭环 |
-| 合计 | 71 | 当前工作区中实际存在的 Stage 报告 |
+| Project | 6 | 跨前后端的综合 E2E、阶段总体验证与业务闭环 |
+| 合计 | 73 | 当前工作区中实际存在的 Stage 报告 |
 
 ## Frontend
 
@@ -97,7 +97,7 @@
 | 59H | [旧版 release 可信兼容基线与受控回滚闭环（PASS）](deployment/STAGE_59H_LEGACY_RELEASE_TRUST_BASELINE_AND_CONTROLLED_ROLLBACK_REPORT.md) |
 | 59I | [最新功能集成标准发布、Ubuntu 部署与回滚验收（PASS）](deployment/STAGE_59I_INTEGRATED_STANDARD_RELEASE_AND_UBUNTU_ACCEPTANCE_REPORT.md) |
 
-Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过新备份、标准发布、真实功能验收、final7-r1 -> final6-r3 rollback、final6-r3 在 28 migration schema 上的兼容性检查及 final7-r1 重新激活。当前 Ubuntu 运行 final7-r1，Stage 59 标准发布与回滚路线已闭环。
+Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过新备份、标准发布、真实功能验收、final7-r1 -> final6-r3 rollback、final6-r3 在 28 migration schema 上的兼容性检查及 final7-r1 重新激活。Stage 62B 随后以 final7-r1 为基线发布 final8-r1，并完成 final8-r1 -> final7-r1 -> final8-r1 回滚闭环；当前 Ubuntu 运行 final8-r1，final7-r1 保留。
 
 ### 交接文档
 
@@ -123,6 +123,8 @@ Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过�
 | 60F | [真实文件身份、搜索字段语义与错误命中修复（PASS）](deployment/STAGE_60F_CANONICAL_FILE_IDENTITY_AND_SEARCH_CORRECTION_REPORT.md) |
 | 61B | [文件资产安全删除与同名上传冲突处理（PASS）](project/STAGE_61B_FILE_ASSET_SAFE_DELETE_AND_DUPLICATE_UPLOAD_CONFLICT_REPORT.md) |
 | 61C | [重复文件继续上传语义与冲突弹窗布局修复（PASS）](project/STAGE_61C_DUPLICATE_UPLOAD_OVERRIDE_AND_CONFLICT_MODAL_LAYOUT_REPORT.md) |
+| 62A | [Office 文档安全预览基础与本地闭环（PASS WITH LIMITATIONS）](project/STAGE_62A_OFFICE_DOCUMENT_PREVIEW_FOUNDATION_REPORT.md) |
+| 62B | [Office 文档预览 Ubuntu 生产加固、标准发布与完整验收（PASS）](project/STAGE_62B_OFFICE_PREVIEW_UBUNTU_HARDENED_RELEASE_AND_ACCEPTANCE_REPORT.md) |
 
 ## 盘点说明
 

@@ -17,6 +17,7 @@
  */
 
 import { appConfig } from '../../config/appConfig.js'
+import { getFilePreviewKey } from '../../utils/documentViewUtils.js'
 import { formatDisplayDate, formatDisplayFileSize, getFileSourceLabel } from '../../utils/fileUtils.js'
 import FileAssetSelectorModal from './FileAssetSelectorModal.jsx'
 import FileUploadModal from './FileUploadModal.jsx'
@@ -52,6 +53,7 @@ export default function PackageFileEditor({
   fileVersionError,
   fileVersionLoadingAssetId,
   fileVersionsByAsset,
+  previewPendingKey,
   onBackToBasic,
   onAddFile,
   onCloseFileMetadata,
@@ -198,7 +200,13 @@ export default function PackageFileEditor({
                     下移
                   </button>
                   {canPreviewFile?.(document) && (
-                    <button type="button" onClick={() => onPreviewFile(document)}>预览</button>
+                    <button
+                      type="button"
+                      disabled={previewPendingKey === getFilePreviewKey(document)}
+                      onClick={() => onPreviewFile(document)}
+                    >
+                      {previewPendingKey === getFilePreviewKey(document) ? '预览中...' : '预览'}
+                    </button>
                   )}
                   <button
                     type="button"
@@ -247,7 +255,13 @@ export default function PackageFileEditor({
                           </div>
                           <div className="packageFileActions">
                             {canPreviewFile?.({ ...document, ...version }) && (
-                              <button type="button" onClick={() => onPreviewFileVersion(document, version)}>预览</button>
+                              <button
+                                type="button"
+                                disabled={previewPendingKey === getFilePreviewKey(document, version)}
+                                onClick={() => onPreviewFileVersion(document, version)}
+                              >
+                                {previewPendingKey === getFilePreviewKey(document, version) ? '预览中...' : '预览'}
+                              </button>
                             )}
                             <button type="button" onClick={() => onDownloadFileVersion(document, version)}>下载</button>
                             {!version.isCurrent && (
