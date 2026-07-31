@@ -97,7 +97,7 @@
 | 59H | [旧版 release 可信兼容基线与受控回滚闭环（PASS）](deployment/STAGE_59H_LEGACY_RELEASE_TRUST_BASELINE_AND_CONTROLLED_ROLLBACK_REPORT.md) |
 | 59I | [最新功能集成标准发布、Ubuntu 部署与回滚验收（PASS）](deployment/STAGE_59I_INTEGRATED_STANDARD_RELEASE_AND_UBUNTU_ACCEPTANCE_REPORT.md) |
 
-Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过新备份、标准发布、真实功能验收、final7-r1 -> final6-r3 rollback、final6-r3 在 28 migration schema 上的兼容性检查及 final7-r1 重新激活。Stage 62B 随后以 final7-r1 为基线发布 final8-r1，并完成 final8-r1 -> final7-r1 -> final8-r1 回滚闭环。Stage 63 从 clean commit 构建并发布 final9-r1，完成受控 Ubuntu 重启和 final9-r1 -> final8-r1 -> final9-r1 回滚闭环；当前 Ubuntu 运行 final9-r1，final7-r1 与 final8-r1 保留。
+Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过新备份、标准发布、真实功能验收、final7-r1 -> final6-r3 rollback、final6-r3 在 28 migration schema 上的兼容性检查及 final7-r1 重新激活。Stage 62B 随后以 final7-r1 为基线发布 final8-r1，并完成 final8-r1 -> final7-r1 -> final8-r1 回滚闭环。Stage 63 从 clean commit 构建并发布 final9-r1，完成受控 Ubuntu 重启和 final9-r1 -> final8-r1 -> final9-r1 回滚闭环。Stage 63B 将 Stage 63A 操作日志 UI 补丁发布为 final10-r1，并完成 final10-r1 -> final9-r1 -> final10-r1 回滚闭环；当前 Ubuntu 运行 final10-r1，final7-r1、final8-r1 与 final9-r1 保留。
 
 ### 交接文档
 
@@ -127,6 +127,8 @@ Stage 59I 已将 Stage 60F、61A、61B、61C 集成发布到 Ubuntu，并通过�
 | 62A | [Office 文档安全预览基础与本地闭环（PASS WITH LIMITATIONS）](project/STAGE_62A_OFFICE_DOCUMENT_PREVIEW_FOUNDATION_REPORT.md) |
 | 62B | [Office 文档预览 Ubuntu 生产加固、标准发布与完整验收（PASS）](project/STAGE_62B_OFFICE_PREVIEW_UBUNTU_HARDENED_RELEASE_AND_ACCEPTANCE_REPORT.md) |
 | 63 | [最终收口、可追溯标准发布与管理员交接（PASS）](project/STAGE_63_FINAL_HANDOFF_TRACEABLE_RELEASE_AND_OPERATIONAL_CLOSURE_REPORT.md) |
+| 63A | [操作日志筛选区与导出按钮 UI 一致性优化（PASS）](project/STAGE_63A_OPERATION_LOG_TOOLBAR_UI_POLISH_REPORT.md) |
+| 63B | [操作日志 UI 补丁 final10 发布与验收（PASS）](project/STAGE_63B_OPERATION_LOG_UI_FINAL10_RELEASE_AND_ACCEPTANCE_REPORT.md) |
 
 ## 盘点说明
 
