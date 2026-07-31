@@ -1018,13 +1018,20 @@ h2 {
 }
 
 .operationAuditPanel { margin-top: 18px; }
-.operationAuditPanel select { min-width: 180px; padding: 10px 12px; border: 1px solid #d9e1ea; border-radius: 8px; background: #fff; }
-.operationAuditFilters { display:flex; flex-wrap:wrap; gap:10px; min-width:0; }
-.operationAuditPanel .maintenanceListToolbar > button { min-height:40px; white-space:nowrap; }
+.operationAuditToolbar { align-items:center; gap:10px; display:flex; flex-wrap:wrap; }
+.operationAuditPanel select { background:#fff; border:1px solid #d9e1ea; border-radius:8px; flex:1 1 180px; max-width:220px; min-width:180px; min-height:40px; padding:0 12px; font:inherit; }
+.operationAuditFilters { flex:1 1 auto; flex-wrap:wrap; gap:10px; min-width:0; display:flex; }
+.operationAuditExportButton { flex:0 0 auto; margin-left:auto; }
+.operationAuditResults { gap:8px; margin-top:22px; display:grid; }
 .operationAuditPagination { justify-content: flex-end; align-items: center; gap: 12px; margin-top: 16px; }
 .operationAuditPagination button:disabled { opacity: .45; cursor: not-allowed; }
 .operationAuditRowActions { align-items:center; gap:10px; }
-.operationAuditRowActions button { color:#2768c6; background:#eef5ff; border:1px solid #bed5f7; border-radius:8px; min-height:34px; padding:0 12px; }
+.operationAuditOutlineButton { color:#2768c6; background:#fff; border:1px solid #bed5f7; border-radius:8px; min-height:34px; padding:0 12px; font-weight:650; white-space:nowrap; transition:background-color .15s ease,border-color .15s ease,color .15s ease; }
+.operationAuditOutlineButton:hover:not(:disabled) { color:#1f5cae; background:#eef5ff; border-color:#78a9ea; }
+.operationAuditOutlineButton:active:not(:disabled) { background:#e1edff; border-color:#4d8dde; }
+.operationAuditOutlineButton:focus-visible { outline:3px solid #2f7df03d; outline-offset:2px; border-color:#2f7df0; }
+.operationAuditOutlineButton:disabled { color:#7d8da3; background:#f7f9fc; border-color:#dfe6f0; cursor:not-allowed; opacity:.72; }
+.operationAuditOutlineButton.operationAuditExportButton { min-height:40px; padding:0 16px; }
 .operationAuditDetailOverlay { z-index:1100; background:#0f172a8a; justify-content:center; align-items:center; padding:24px; display:flex; position:fixed; inset:0; }
 .operationAuditDetailDialog { background:#fff; border:1px solid #dfe6f0; border-radius:14px; grid-template-rows:auto minmax(0,1fr) auto; width:min(760px,100%); max-height:calc(100dvh - 48px); display:grid; overflow:hidden; box-shadow:0 28px 80px #0f172a4d; outline:none; }
 .operationAuditDetailHeader { border-bottom:1px solid #e4eaf3; justify-content:space-between; align-items:flex-start; gap:20px; padding:20px 22px 16px; display:flex; }
@@ -1040,6 +1047,7 @@ h2 {
 .operationAuditDetailFooter { background:#fbfcfe; border-top:1px solid #e4eaf3; justify-content:flex-end; padding:14px 22px; display:flex; }
 .operationAuditDetailFooter button { color:#53647c; background:#fff; border:1px solid #d7deea; border-radius:8px; min-height:38px; padding:0 17px; font-weight:700; }
 @media (max-width:640px) { .operationAuditDetailBody { grid-template-columns:1fr; } .operationAuditDetailField.fullWidth { grid-column:auto; } }
+@media (max-width:640px) { .operationAuditFilters { flex-basis:100%; } .operationAuditExportButton { margin-left:0; } }
 
 .packageListRows {
   max-height:calc(100vh - 280px)

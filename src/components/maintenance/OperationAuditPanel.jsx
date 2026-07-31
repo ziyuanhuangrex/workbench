@@ -61,7 +61,7 @@ export default function OperationAuditPanel({ service = operationAuditService, c
   return (
     <section className="documentAdminList operationAuditPanel">
       <div className="sectionTitle compactTitle"><div><p className="eyebrow">操作日志</p><h2>核心管理操作审计</h2></div></div>
-      <div className="maintenanceListToolbar">
+      <div className="operationAuditToolbar">
         <div className="operationAuditFilters">
           <select aria-label="操作类型" value={action} onChange={(event) => { setAction(event.target.value); setPage(1) }}>
             <option value="">全部操作</option>{ACTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -70,21 +70,23 @@ export default function OperationAuditPanel({ service = operationAuditService, c
             <option value="">全部资源</option>{RESOURCE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
-        {canReadDetail && <button type="button" className="secondaryButton" disabled={exportState.loading || state.loading || state.items.length === 0} onClick={exportCurrentResults}>{exportState.loading ? '正在导出……' : '导出当前结果'}</button>}
+        {canReadDetail && <button type="button" className="operationAuditOutlineButton operationAuditExportButton" disabled={exportState.loading || state.loading || state.items.length === 0} onClick={exportCurrentResults}>{exportState.loading ? '正在导出……' : '导出当前结果'}</button>}
       </div>
-      {exportState.error && <div className="errorNotice">{exportState.error}</div>}
-      {state.loading && <div className="productEmpty">正在加载操作日志……</div>}
-      {state.error && <div className="errorNotice">{state.error}</div>}
-      {!state.loading && !state.error && state.items.length === 0 && <div className="productEmpty">暂无操作日志。</div>}
-      {!state.loading && !state.error && state.items.map((item) => (
-        <article key={item.id} className="adminDocumentRow">
-          <div><strong>{item.summary}</strong><p>{new Date(item.createdAt).toLocaleString()} · {item.actorUser?.displayName || item.actorUser?.username || '已删除用户'}</p></div>
-          <div className="adminRowActions operationAuditRowActions">
-            <span className={`statusTag ${item.result}`}>{item.result === 'success' ? '成功' : '失败'}</span>
-            {canReadDetail && <button type="button" onClick={() => setSelectedItem(item)}>查看详情</button>}
-          </div>
-        </article>
-      ))}
+      <div className="operationAuditResults">
+        {exportState.error && <div className="errorNotice">{exportState.error}</div>}
+        {state.loading && <div className="productEmpty">正在加载操作日志……</div>}
+        {state.error && <div className="errorNotice">{state.error}</div>}
+        {!state.loading && !state.error && state.items.length === 0 && <div className="productEmpty">暂无操作日志。</div>}
+        {!state.loading && !state.error && state.items.map((item) => (
+          <article key={item.id} className="adminDocumentRow">
+            <div><strong>{item.summary}</strong><p>{new Date(item.createdAt).toLocaleString()} · {item.actorUser?.displayName || item.actorUser?.username || '已删除用户'}</p></div>
+            <div className="adminRowActions operationAuditRowActions">
+              <span className={`statusTag ${item.result}`}>{item.result === 'success' ? '成功' : '失败'}</span>
+              {canReadDetail && <button type="button" className="operationAuditOutlineButton" onClick={() => setSelectedItem(item)}>查看详情</button>}
+            </div>
+          </article>
+        ))}
+      </div>
       <div className="adminRowActions operationAuditPagination">
         <button disabled={!canGoToPreviousAuditPage({ page, loading: state.loading })} onClick={() => setPage((value) => value - 1)}>上一页</button>
         <span>{getOperationAuditPaginationLabel(page, state.pagination.totalPages)}</span>

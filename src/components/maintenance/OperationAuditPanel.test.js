@@ -66,3 +66,20 @@ test('CSV export uses current filters, blob download, loading guard and permissi
   assert.equal(source.includes('service.exportCsv({ page'), false)
   assert.equal(source.includes('setPage') && source.includes('exportCurrentResults'), true)
 })
+
+test('audit controls use the shared outline button language and a spaced responsive toolbar', async () => {
+  const [source, css] = await Promise.all([
+    readFile(new URL('./OperationAuditPanel.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../styles.css', import.meta.url), 'utf8'),
+  ])
+  assert.equal(source.includes('className="operationAuditToolbar"'), true)
+  assert.equal(source.includes('className="operationAuditResults"'), true)
+  assert.equal(source.includes('operationAuditOutlineButton operationAuditExportButton'), true)
+  assert.equal(source.includes('className="operationAuditOutlineButton" onClick={() => setSelectedItem(item)}'), true)
+  assert.match(css, /\.operationAuditToolbar\s*\{[^}]*display:flex;[^}]*flex-wrap:wrap;/)
+  assert.match(css, /\.operationAuditExportButton\s*\{[^}]*margin-left:auto;/)
+  assert.match(css, /\.operationAuditOutlineButton\.operationAuditExportButton\s*\{[^}]*min-height:40px;/)
+  assert.match(css, /\.operationAuditResults\s*\{[^}]*margin-top:22px;/)
+  assert.equal(css.includes('.operationAuditOutlineButton:focus-visible'), true)
+  assert.equal(css.includes('.operationAuditOutlineButton:disabled'), true)
+})
