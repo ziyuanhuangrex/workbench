@@ -27,3 +27,5 @@ dir:deploy/tmpfiles
 dir:deploy/nginx
 glob:deploy/env/*.example
 dir:docs/deployment
+dir:docs/handover
+file:docs/REPORT_INDEX.md

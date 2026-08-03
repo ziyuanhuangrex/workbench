@@ -4,6 +4,10 @@
 
 当前 Ubuntu 虚拟机是“内网部署架构和业务闭环验收环境”，不是已经完成企业认证的正式生产环境。它仍使用 development authentication provider；在企业 SSO、正式域名/TLS、公司凭据、监控和备份责任完成接管前，不得向不受信任网络或真实生产用户开放。
 
+> 新管理员和接手人员请从 [docs/handover/START_HERE.md](docs/handover/START_HERE.md) 开始。当前系统基线、阅读顺序、日常操作入口和正式上线差距均由该目录统一维护。
+
+当前内网验收环境运行 `stage63a-operation-log-ui-20260731T034352Z-final10-r1`。文档总索引见 [docs/REPORT_INDEX.md](docs/REPORT_INDEX.md)；完整历史报告已归档到 [docs/reports](docs/reports/README.md)。
+
 ## 系统结构
 
 ```text
@@ -21,8 +25,9 @@ Browser
 - `backend/src/`：后端模块、配置、权限、文件访问与 Office 转换。
 - `backend/prisma/`：Prisma schema、不可变 migration 和 seed（seed 仅限明确批准的开发/演示初始化）。
 - `deploy/`：标准 artifact、发布、回滚、备份、健康检查、systemd、Nginx 和 tmpfiles 策略。
-- `docs/deployment/`：管理员部署、恢复、监控、凭据与交接手册。
-- `docs/project/`：跨前后端阶段验收报告。
+- `docs/handover/`：新管理员唯一入口、阅读包、当前基线、检查表和正式上线待办。
+- `docs/deployment/`：管理员部署、发布、恢复、监控和事故响应手册。
+- `docs/reports/`：完整历史 Stage 证据；不是当前操作手册。
 
 ## 本地开发
 
@@ -151,4 +156,4 @@ pnpm test
 pnpm run build
 ```
 
-生产发布不得使用 `vite preview`、开发服务器、`ts-node` 或 `pnpm` 作为 systemd 启动链。标准流程见 `docs/deployment/NATIVE_RELEASE_AND_ROLLBACK_GUIDE.md`，管理员接管入口见 `docs/deployment/PRODUCTION_HANDOVER_GUIDE.md`。
+生产发布不得使用 `vite preview`、开发服务器、`ts-node` 或 `pnpm` 作为 systemd 启动链。标准流程见 `docs/deployment/NATIVE_RELEASE_AND_ROLLBACK_GUIDE.md`，管理员接管入口见 `docs/handover/START_HERE.md`。
