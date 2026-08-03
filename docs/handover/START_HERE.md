@@ -1,4 +1,4 @@
-# 新接手人员请从本文件开始阅读
+# 接手人员请从本文件开始阅读
 
 Enterprise Knowledge Workbench 是面向企业内部知识包、文件版本、检索、权限、审计和 Office 文档预览的工作台。前端、NestJS 后端、PostgreSQL、持久 uploads、LibreOffice PDF 转换、Nginx 和 systemd 已在内网验收环境形成完整业务闭环。
 
