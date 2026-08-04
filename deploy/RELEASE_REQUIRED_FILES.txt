@@ -22,6 +22,7 @@ file:deploy/scripts/verify-native-release-artifact.sh
 file:deploy/scripts/check-release-archive-metadata.js
 file:deploy/scripts/normalize-native-release-permissions.sh
 file:deploy/scripts/wait-for-native-service-activation.sh
+file:deploy/scripts/reconcile-stage63gr-migration-checksum.sh
 dir:deploy/systemd
 dir:deploy/tmpfiles
 dir:deploy/nginx

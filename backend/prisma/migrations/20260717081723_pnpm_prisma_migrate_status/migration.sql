@@ -23,7 +23,13 @@ ALTER TABLE "role_permissions" ALTER COLUMN "id" DROP DEFAULT;
 ALTER TABLE "roles" ALTER COLUMN "id" DROP DEFAULT;
 
 -- AlterTable
-ALTER TABLE "upload_sessions" ALTER COLUMN "id" DROP DEFAULT;
+DO $$
+BEGIN
+  IF to_regclass('public.upload_sessions') IS NOT NULL THEN
+    ALTER TABLE "upload_sessions" ALTER COLUMN "id" DROP DEFAULT;
+  END IF;
+END
+$$;
 
 -- AlterTable
 ALTER TABLE "user_roles" ALTER COLUMN "id" DROP DEFAULT;
@@ -31,14 +37,7 @@ ALTER TABLE "user_roles" ALTER COLUMN "id" DROP DEFAULT;
 -- AlterTable
 ALTER TABLE "users" ALTER COLUMN "id" DROP DEFAULT;
 
--- RenameIndex
-ALTER INDEX "user_roles_deleted_created_idx" RENAME TO "user_roles_deletedAt_createdAt_idx";
-
--- RenameIndex
-ALTER INDEX "user_roles_deleted_expires_idx" RENAME TO "user_roles_deletedAt_expiresAt_idx";
-
--- RenameIndex
-ALTER INDEX "user_roles_role_deleted_idx" RENAME TO "user_roles_roleId_deletedAt_idx";
-
--- RenameIndex
-ALTER INDEX "user_roles_user_deleted_created_idx" RENAME TO "user_roles_userId_deletedAt_createdAt_idx";
+-- The following index renames are owned by the subsequent
+-- 20260717195000_align_schema_defaults_and_indexes migration. Keeping them
+-- here would make a clean replay rename the indexes twice, while existing
+-- databases may have applied this migration after that alignment migration.
