@@ -11,7 +11,7 @@
 | final10 源码 commit | `997dfd7c0209c8fa11f8d09632f136b18176faeb` |
 | final10 tag | `stage63a-operation-log-ui-final` |
 | Stage 63 基础 tag | `stage63-handoff-final` |
-| 当前 Ubuntu release | `/opt/enterprise-knowledge-workbench/releases/stage63a-operation-log-ui-20260731T034352Z-final10-r1` |
+| 当前 Ubuntu release | `/opt/enterprise-knowledge-workbench/releases/stage63def-product-maintenance-20260804T080344Z-final11-r3` |
 
 `stage63a-operation-log-ui-final` 必须继续 peeled 到 final10 源码 commit；`stage63-handoff-final` 必须继续 peeled 到 `09af86b823c448d445e6a08c8d1427343e93cd9e`。
 
@@ -21,7 +21,7 @@
 | --- | --- |
 | 前端入口 | Nginx 静态 SPA，同源代理 `/api/v1` |
 | 后端 | `enterprise-knowledge-workbench-backend.service`，非 root systemd 服务 |
-| PostgreSQL | 20 public tables / 28 migrations |
+| PostgreSQL | 20 public tables / 29 successful migrations + 1 rolled-back history row |
 | 原文件 | `/var/lib/enterprise-knowledge-workbench/uploads` |
 | Office cache | `/var/cache/enterprise-knowledge-workbench/office-preview` |
 | 备份根目录 | `/var/backups/enterprise-knowledge-workbench` |
@@ -29,7 +29,7 @@
 | 运行身份 | 专用 backend service identity；配置和持久目录不属于 release |
 | 认证 | development authentication，仅限受控内网验收 |
 
-当前 final10 已通过 Stage 63B 发布、静态 UI、核心 API、Office 预览/下载以及 final10 -> final9 -> final10 回滚闭环。最新证据见 [Stage 63B final10 发布与验收报告](../reports/stages/stage-60-63/STAGE_63B_OPERATION_LOG_UI_FINAL10_RELEASE_AND_ACCEPTANCE_REPORT.md)。
+当前 final11-r3 已通过 Stage 63G-C 发布、产品维护真实 API/UI 验收、Office 兼容性、静态资源和 final11-r3 -> final10 -> final11-r3 回滚闭环。最新证据见 [Stage 63G-C 报告](../reports/stages/stage-60-63/STAGE_63GC_FRONTEND_BUILD_CONFIG_PARITY_AND_FINAL11_R3_RELEASE_REPORT.md)。
 
 ## 正式公司上线待办
 
