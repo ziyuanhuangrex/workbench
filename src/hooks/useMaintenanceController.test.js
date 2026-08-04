@@ -3,6 +3,33 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { reloadKnowledgePackageDetail } from './maintenanceReloadUtils.js'
 
+test('product creation is single-flight and selects the real returned product', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+  const handler = source.match(/async function handleCreateProduct\(\) \{[\s\S]*?\n  \}/)?.[0] ?? ''
+  assert.match(handler, /productCreatePendingRef\.current/)
+  assert.match(handler, /await documentService\.createProduct\(productForm\)/)
+  assert.match(handler, /response\.data/)
+  assert.match(handler, /maintenanceApiService\.getProducts\(\)/)
+  assert.match(handler, /productId: createdProduct\.id/)
+  assert.match(handler, /setProductFormOpen\(false\)/)
+  assert.match(handler, /getProductCreateErrorFeedback\(error\)/)
+})
+
+test('switching product IPS clears an invalid primary attribute', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+  assert.match(source, /\? \{ \.\.\.current, ipsId: value, categoryName: '' \}/)
+})
+
+test('product dialog open and close lifecycle clears stale validation feedback', () => {
+  const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
+  const openHandler = source.match(/function handleOpenProductForm\([\s\S]*?\n  \}/)?.[0] ?? ''
+  const closeHandler = source.match(/function handleCloseProductForm\([\s\S]*?\n  \}/)?.[0] ?? ''
+  assert.match(openHandler, /setProductCreateError\(null\)/)
+  assert.match(openHandler, /setProductFormOpen\(true\)/)
+  assert.match(closeHandler, /setProductCreateError\(null\)/)
+  assert.match(closeHandler, /setProductFormOpen\(false\)/)
+})
+
 test('useMaintenanceController keeps new uploads pending until explicit PackageFile binding', () => {
   const source = readFileSync(new URL('./useMaintenanceController.js', import.meta.url), 'utf8')
 

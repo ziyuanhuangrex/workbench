@@ -26,11 +26,15 @@ import { apiClient } from './apiClient.js'
 const PAGE_QUERY = 'page=1&pageSize=100&sortBy=sortOrder&sortOrder=asc'
 
 export const maintenanceApiService = {
+  async getProducts() {
+    return (await readAllPages('/products', PAGE_QUERY)).map(mapProduct)
+  },
+
   async getMaintenanceDictionaries() {
     const [sceneResponse, stageResponse, productResponse, materialTypeResponse] = await Promise.all([
       apiClient.get(`/business-scenes?${PAGE_QUERY}`),
       apiClient.get(`/business-stages?${PAGE_QUERY}`),
-      apiClient.get(`/products?${PAGE_QUERY}`),
+      readAllPages('/products', PAGE_QUERY),
       apiClient.get(`/material-types?${PAGE_QUERY}`),
     ])
 
@@ -40,7 +44,7 @@ export const maintenanceApiService = {
     const workflowTasks = workflowStages.flatMap((stage) =>
       materialTypes.map((materialType) => mapWorkflowTask(stage, materialType)),
     )
-    const products = readItems(productResponse).map(mapProduct)
+    const products = productResponse.map(mapProduct)
 
     return {
       scenes,
@@ -62,6 +66,24 @@ export const maintenanceApiService = {
 function readItems(response) {
   if (Array.isArray(response)) return response
   return Array.isArray(response?.items) ? response.items : []
+}
+
+export async function readAllPages(path, query, get = apiClient.get) {
+  const firstResponse = await get(`${path}?${query}`)
+  const firstItems = readItems(firstResponse)
+  const totalPages = Number(firstResponse?.pagination?.totalPages ?? 1)
+  if (totalPages <= 1) return firstItems
+
+  const pageSize = Number(firstResponse?.pagination?.pageSize ?? 100)
+  const remaining = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, index) => {
+      const params = new URLSearchParams(query)
+      params.set('page', String(index + 2))
+      params.set('pageSize', String(pageSize))
+      return get(`${path}?${params.toString()}`)
+    }),
+  )
+  return [firstItems, ...remaining.map(readItems)].flat()
 }
 
 function mapScene(item) {
@@ -94,7 +116,7 @@ function mapWorkflowTask(stage, materialType) {
 }
 
 function mapProduct(item) {
-  const ipsId = inferIpsId(item.category)
+  const ipsId = item.ipsId ?? inferIpsId(item.category)
   return {
     id: item.id,
     code: item.code,
@@ -104,10 +126,15 @@ function mapProduct(item) {
     groupId: item.category,
     groupName: item.category,
     categoryName: item.category,
-    tags: [item.category].filter(Boolean),
+    owner: item.owner ?? '',
+    tags: Array.isArray(item.tags) ? item.tags : [],
     status: item.isEnabled ? 'active' : 'archived',
+    isEnabled: item.isEnabled !== false,
+    deletedAt: item.deletedAt ?? null,
   }
 }
+
+export { mapProduct }
 
 function inferIpsId(category = '') {
   if (category.includes('云') || category.toLowerCase().includes('iaas')) return 'iaas'

@@ -4,6 +4,7 @@ import { ERROR_CODES } from '../../common/constants/error-codes'
 import { BusinessException } from '../../common/exceptions/business.exception'
 import { ProductRepository } from './product.repository'
 import { ProductService } from './product.service'
+import { OperationAuditService } from '../operation-audit/operation-audit.service'
 
 function createProduct(overrides: Partial<Product> = {}): Product {
   const now = new Date('2026-07-15T00:00:00.000Z')
@@ -12,8 +13,11 @@ function createProduct(overrides: Partial<Product> = {}): Product {
     id: '73f945ad-8356-42f3-80e3-064e0c90db2f',
     code: 'qianfan',
     name: '千帆大模型平台',
+    ipsId: 'paas',
     category: 'AI',
     description: '大模型平台产品',
+    owner: null,
+    tags: [],
     sortOrder: 10,
     isEnabled: true,
     createdAt: now,
@@ -27,6 +31,7 @@ function createProduct(overrides: Partial<Product> = {}): Product {
 describe('ProductService', () => {
   let repository: jest.Mocked<ProductRepository>
   let service: ProductService
+  let audit: jest.Mocked<OperationAuditService>
 
   beforeEach(() => {
     repository = {
@@ -39,9 +44,10 @@ describe('ProductService', () => {
       softDeleteWithVersion: jest.fn(),
     } as unknown as jest.Mocked<ProductRepository>
 
+    audit = { recordSuccess: jest.fn().mockResolvedValue(undefined) } as unknown as jest.Mocked<OperationAuditService>
     service = new ProductService(repository, {
       log: jest.fn(),
-    } as never)
+    } as never, audit)
   })
 
   it('lists active products with keyword search and pagination metadata', async () => {
@@ -128,6 +134,7 @@ describe('ProductService', () => {
     const result = await service.create({
       code: 'gpu-package',
       name: 'GPU售卖套餐list',
+      ipsId: 'iaas',
       category: '基础云',
       sortOrder: 10,
       isEnabled: true,
@@ -138,10 +145,29 @@ describe('ProductService', () => {
       code: 'gpu-package',
       name: 'GPU售卖套餐list',
       category: '基础云',
+      ipsId: 'iaas',
       description: null,
+      owner: null,
+      tags: [],
       sortOrder: 10,
       isEnabled: true,
     })
+    expect(audit.recordSuccess).not.toHaveBeenCalled()
+  })
+
+  it('records one safe product create audit when request context is provided', async () => {
+    const product = createProduct({ ipsId: 'iaas', category: '新属性' })
+    repository.findByCode.mockResolvedValue(null)
+    repository.create.mockResolvedValue(product)
+
+    await service.create({
+      code: 'new-product', name: '新产品', ipsId: 'iaas', category: '新属性', tags: [], sortOrder: 0, isEnabled: true,
+    }, { actorUserId: '11111111-1111-4111-8111-111111111111', requestId: 'request-1' })
+
+    expect(audit.recordSuccess).toHaveBeenCalledTimes(1)
+    expect(audit.recordSuccess).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'product:create', resourceType: 'product', resourceId: product.id,
+    }))
   })
 
   it('rejects empty category when service is called directly', async () => {
@@ -149,9 +175,11 @@ describe('ProductService', () => {
 
     await expect(
       service.create({
-        code: 'empty-category',
-        name: '空分类产品',
-        category: '   ',
+      code: 'empty-category',
+      name: '空分类产品',
+      ipsId: 'iaas',
+      category: '   ',
+      tags: [],
         sortOrder: 10,
         isEnabled: true,
       }),
@@ -166,9 +194,11 @@ describe('ProductService', () => {
 
     await expect(
       service.create({
-        code: 'qianfan',
-        name: '千帆大模型平台',
-        category: 'AI',
+      code: 'qianfan',
+      name: '千帆大模型平台',
+      ipsId: 'paas',
+      category: 'AI',
+      tags: [],
         sortOrder: 10,
         isEnabled: true,
       }),
@@ -187,9 +217,11 @@ describe('ProductService', () => {
 
     await expect(
       service.create({
-        code: 'qianfan',
-        name: '千帆大模型平台',
-        category: 'AI',
+      code: 'qianfan',
+      name: '千帆大模型平台',
+      ipsId: 'paas',
+      category: 'AI',
+      tags: [],
         sortOrder: 10,
         isEnabled: true,
       }),

@@ -9,6 +9,7 @@ import { AuthUserRepository } from '../src/modules/auth/auth-user.repository'
 import { ALL_PERMISSION_CODES } from '../src/modules/authorization/permission-catalog'
 import { EffectivePermissionService } from '../src/modules/authorization/effective-permission.service'
 import { ProductRepository } from '../src/modules/product/product.repository'
+import { OperationAuditService } from '../src/modules/operation-audit/operation-audit.service'
 
 const AUTHENTICATED_TEST_USER = 'dev-system-admin'
 
@@ -84,8 +85,11 @@ class InMemoryProductRepository {
       id: randomUUID(),
       code: data.code,
       name: data.name,
+      ipsId: typeof data.ipsId === 'string' ? data.ipsId : 'saas',
       category: data.category,
       description: typeof data.description === 'string' ? data.description : null,
+      owner: typeof data.owner === 'string' ? data.owner : null,
+      tags: Array.isArray(data.tags) ? data.tags : [],
       sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : 0,
       isEnabled: typeof data.isEnabled === 'boolean' ? data.isEnabled : true,
       createdAt: now,
@@ -191,6 +195,8 @@ describe('Product API e2e', () => {
       .useValue(e2eAuthUserRepository)
       .overrideProvider(EffectivePermissionService)
       .useValue(e2ePermissionService)
+      .overrideProvider(OperationAuditService)
+      .useValue({ recordSuccess: jest.fn().mockResolvedValue(undefined) })
       .compile()
 
     app = moduleRef.createNestApplication()
@@ -208,6 +214,7 @@ describe('Product API e2e', () => {
       .send({
         code: 'qianfan',
         name: '千帆大模型平台',
+        ipsId: 'paas',
         category: 'AI',
         description: '企业大模型产品',
         sortOrder: 10,
@@ -301,6 +308,7 @@ describe('Product API e2e', () => {
       .send({
         code: 'code-update-check',
         name: '编码更新校验',
+        ipsId: 'iaas',
         category: '基础云',
       })
       .expect(201)
@@ -320,6 +328,7 @@ describe('Product API e2e', () => {
       .send({
         code: 'conflict-check',
         name: '冲突校验产品',
+        ipsId: 'paas',
         category: 'AI',
       })
       .expect(201)

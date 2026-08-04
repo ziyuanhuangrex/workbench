@@ -10,6 +10,7 @@ describe('Product DTO validation', () => {
     const dto = plainToInstance(CreateProductDto, {
       code: 'missing-category',
       name: '缺少分类产品',
+      ipsId: 'iaas',
     })
 
     const errors = await validate(dto)
@@ -21,6 +22,7 @@ describe('Product DTO validation', () => {
     const dto = plainToInstance(CreateProductDto, {
       code: 'empty-category',
       name: '空分类产品',
+      ipsId: 'iaas',
       category: '   ',
     })
 

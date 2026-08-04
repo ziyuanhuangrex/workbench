@@ -11,6 +11,7 @@ export const OPERATION_AUDIT_ACTIONS = [
   'file-asset:soft-delete',
   'file-version:replace',
   'file-upload:duplicate-conflict-override',
+  'product:create',
 ] as const
 
 export const OPERATION_AUDIT_RESOURCE_TYPES = [
@@ -19,6 +20,7 @@ export const OPERATION_AUDIT_RESOURCE_TYPES = [
   'file-asset',
   'file-version',
   'operation-audit',
+  'product',
 ] as const
 
 export const OPERATION_AUDIT_RESULTS = ['success', 'failure'] as const

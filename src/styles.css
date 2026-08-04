@@ -1449,6 +1449,73 @@ h2 {
   padding:0 12px
 }
 
+.primaryAttributeField {
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:end;
+  gap:8px;
+  display:grid
+}
+
+.requiredIndicator {
+  color:#c2413a;
+  font-weight:600
+}
+
+.productFormAlert {
+  color:#9f2d27;
+  background:#fff7f6;
+  border:1px solid #f1c8c4;
+  border-radius:8px;
+  padding:9px 11px;
+  font-size:13px;
+  line-height:1.5
+}
+
+.productModal .fieldError {
+  color:#b42318;
+  font-size:12px;
+  line-height:1.5
+}
+
+.productModal .fieldWithError input,
+.productModal .fieldWithError select {
+  border-color:#d45b52
+}
+
+.productModal .fieldWithError input:focus-visible,
+.productModal .fieldWithError select:focus-visible {
+  outline:2px solid #efaaa4;
+  outline-offset:1px
+}
+
+.inlineAttributeEditor {
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:8px;
+  display:grid
+}
+
+.inlineAttributeEditor button {
+  color:#2f6fc7;
+  background:#fff;
+  border:1px solid #9fc2f5;
+  border-radius:8px;
+  min-height:34px;
+  padding:0 12px
+}
+
+.inlineAttributeEditor button:first-of-type {
+  color:#fff;
+  background:#2f7df0;
+  border-color:#2f7df0
+}
+
+.inlineAttributeEditor .fieldError {
+  grid-column:1 / -1;
+  color:#b42318;
+  font-size:12px
+}
+
 .productModalBackdrop {
   z-index:30;
   background:#0f172a47;
@@ -3131,6 +3198,8 @@ h2 {
 }
 
 @media (width<=760px) {
+  .inlineAttributeEditor { grid-template-columns:1fr 1fr }
+  .inlineAttributeEditor input { grid-column:1 / -1 }
   .fileUploadOverlay { align-items:flex-end; padding:12px }
   .fileUploadDialog { border-radius:14px 14px 10px 10px; max-height:calc(100dvh - 24px) }
   .fileUploadHeader,.fileUploadBody,.fileUploadFooter { padding-left:16px; padding-right:16px }

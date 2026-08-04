@@ -27,7 +27,7 @@ import { useAuth } from '../auth/useAuth.js'
 import { hasPermission, PERMISSION_CODES, resolveAuthorizedView } from '../auth/permissions.js'
 import { useEffect, useState } from 'react'
 import { useMaintenanceController } from '../hooks/useMaintenanceController.js'
-import { createEmptyPackageFileForm, createEmptyProductForm } from '../utils/maintenanceFormUtils.js'
+import { createEmptyPackageFileForm } from '../utils/maintenanceFormUtils.js'
 
 export default function MaintenancePage(props) {
   const { currentUser } = useAuth()
@@ -81,6 +81,8 @@ export default function MaintenancePage(props) {
     handleDeleteFileAsset,
     handleCreatePackageDraft,
     handleCreateProduct,
+    handleOpenProductForm,
+    handleCloseProductForm,
     handleDeletePackage,
     handleEditFile,
     handleDownloadFile,
@@ -130,8 +132,6 @@ export default function MaintenancePage(props) {
     setFileAssetPage,
     setSelectedFileAssetId,
     setPackageSearch,
-    setProductForm,
-    setProductFormOpen,
     setProductSearch,
     updateField,
     updateFileField,
@@ -194,6 +194,7 @@ export default function MaintenancePage(props) {
         fileAssetDeletingId={fileAssetDeletingId}
         pendingFileAssetToBind={pendingFileAssetToBind}
         filteredProducts={filteredProducts}
+        products={props.products}
         getProductBadges={getProductBadges}
         ipsItems={props.ipsItems}
         isPackageSaved={isPackageSaved}
@@ -224,7 +225,7 @@ export default function MaintenancePage(props) {
         onConfirmFileAssetSelection={handleConfirmFileAssetSelection}
         onDeleteFileAsset={handleDeleteFileAsset}
         onCloseFileUpload={handleCloseFileUpload}
-        onCloseProductForm={() => setProductFormOpen(false)}
+        onCloseProductForm={handleCloseProductForm}
         onCreateProduct={handleCreateProduct}
         onFileAssetSearchChange={handleFileAssetSearchChange}
         onFileUploadFieldChange={handleFileUploadFieldChange}
@@ -252,10 +253,7 @@ export default function MaintenancePage(props) {
         onProductSearchChange={setProductSearch}
         onProductSelect={handleProductSelect}
         onRemoveFile={handleRemoveFile}
-        onOpenProductForm={() => {
-          setProductForm(createEmptyProductForm(editingPackage.ipsId, productSearch))
-          setProductFormOpen(true)
-        }}
+        onOpenProductForm={() => handleOpenProductForm(editingPackage.ipsId, productSearch)}
         onSetActiveAdminTab={setActiveAdminTab}
         onSetCurrentFileVersion={handleSetCurrentFileVersion}
         onSetFileAssetPage={setFileAssetPage}

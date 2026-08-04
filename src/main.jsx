@@ -110,6 +110,7 @@ function App() {
       return []
     }
   })
+  const [productDataStatus, setProductDataStatus] = useState(() => appConfig.dataSource === 'api' ? 'loading' : 'ready')
   const [recentUsage, setRecentUsage] = useState(() => getRecentUsage())
   const [favorites, setFavorites] = useState([])
   const [favoritePendingIds, setFavoritePendingIds] = useState([])
@@ -188,6 +189,7 @@ function App() {
     if (appConfig.dataSource !== 'api' || auth.status !== AUTH_STATUS.AUTHENTICATED) return
 
     let cancelled = false
+    setProductDataStatus('loading')
 
     void maintenanceApiService
       .getMaintenanceDictionaries()
@@ -199,6 +201,7 @@ function App() {
         setWorkflowStages(dictionaries.workflowStages)
         setWorkflowTasks(dictionaries.workflowTasks)
         setProducts(dictionaries.products)
+        setProductDataStatus('ready')
         const apiPackages = await maintenanceApiService.getKnowledgePackages(dictionaries)
         if (cancelled) return
         setManagedPackages(apiPackages)
@@ -207,6 +210,7 @@ function App() {
       .catch((error) => {
         if (cancelled) return
         setDataError(error)
+        setProductDataStatus('error')
       })
 
     return () => {
@@ -635,6 +639,8 @@ function App() {
           onSearchSubmit={handleSearchSubmit}
           resultNavigationIntent={submittedSearchNavigation}
           products={visibleProducts}
+          allProducts={products}
+          productDataStatus={productDataStatus}
           hasAnyFilter={hasAnyFilter}
           totalProductCount={totalProductCount}
           scenes={workScenes}

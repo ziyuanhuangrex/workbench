@@ -21,6 +21,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { documentService } from '../services/documentService.js'
+import { maintenanceApiService } from '../services/maintenanceApiService.js'
 import { appConfig } from '../config/appConfig.js'
 import { fileService } from '../services/fileService.js'
 import { knowledgePackageDetailService } from '../services/knowledgePackageDetailService.js'
@@ -35,6 +36,7 @@ import {
   previewBlobResponse,
 } from '../utils/documentViewUtils.js'
 import { useConfirmDialog } from './useConfirmDialog.js'
+import { getProductCreateErrorFeedback, mergeCreatedProduct, validateProductForm } from '../utils/productCreationUtils.js'
 import {
   createEmptyPackageFileForm,
   createEmptyPackageForm,
@@ -141,6 +143,9 @@ export function useMaintenanceController({
   const [packageSearch, setPackageSearch] = useState('')
   const [productSearch, setProductSearch] = useState('')
   const [productFormOpen, setProductFormOpen] = useState(false)
+  const [productCreateLoading, setProductCreateLoading] = useState(false)
+  const [productCreateError, setProductCreateError] = useState(null)
+  const productCreatePendingRef = useRef(false)
   const [activeAdminTab, setActiveAdminTab] = useState('basic')
   const [editingFileId, setEditingFileId] = useState(null)
   const [maintenanceNotice, setMaintenanceNotice] = useState('')
@@ -522,6 +527,7 @@ export function useMaintenanceController({
     setEditingPackage((current) => ({ ...current, ipsId, productId: '' }))
     setProductSearch('')
     setProductForm((current) => ({ ...current, ipsId }))
+    setProductCreateError(null)
   }
 
   function handleFormSceneChange(sceneId) {
@@ -538,22 +544,59 @@ export function useMaintenanceController({
   }
 
   function updateProductFormField(field, value) {
-    setProductForm((current) => ({ ...current, [field]: value }))
+    setProductForm((current) => field === 'ipsId'
+      ? { ...current, ipsId: value, categoryName: '' }
+      : { ...current, [field]: value })
+    setProductCreateError(null)
+  }
+
+  function handleOpenProductForm(ipsId, productName = '') {
+    setProductForm(createEmptyProductForm(ipsId, productName))
+    setProductCreateError(null)
+    setProductFormOpen(true)
+  }
+
+  function handleCloseProductForm() {
+    setProductCreateError(null)
+    setProductFormOpen(false)
   }
 
   async function handleCreateProduct() {
-    if (!productForm.productName.trim() || !productForm.ipsId || !productForm.categoryName) {
-      await showMessage('请填写产品名称，并选择 IPS 大类和一级属性。')
+    if (productCreatePendingRef.current) return
+    const validationError = validateProductForm(productForm)
+    if (validationError) {
+      setProductCreateError(getProductCreateErrorFeedback({ status: 400, code: 'VALIDATION_ERROR' }))
       return
     }
-    const response = documentService.createProduct(productForm)
-    if (!response.success) return
-    const createdProduct = response.data
-    onProductsChange((current) => [createdProduct, ...current])
-    setEditingPackage((current) => ({ ...current, ipsId: createdProduct.ipsId, productId: createdProduct.id }))
-    setProductSearch(createdProduct.name)
-    setProductFormOpen(false)
-    setProductForm(createEmptyProductForm(createdProduct.ipsId))
+    productCreatePendingRef.current = true
+    setProductCreateLoading(true)
+    setProductCreateError(null)
+    try {
+      const response = await documentService.createProduct(productForm)
+      if (!response?.success || !response.data?.id) {
+        setProductCreateError(getProductCreateErrorFeedback(response ?? '产品保存失败'))
+        return
+      }
+      const createdProduct = response.data
+      let nextProducts = mergeCreatedProduct(products, createdProduct)
+      if (appConfig.dataSource === 'api') {
+        try {
+          nextProducts = await maintenanceApiService.getProducts()
+        } catch {
+          nextProducts = mergeCreatedProduct(products, createdProduct)
+        }
+      }
+      onProductsChange(nextProducts)
+      setEditingPackage((current) => ({ ...current, ipsId: createdProduct.ipsId, productId: createdProduct.id }))
+      setProductSearch(createdProduct.name)
+      setProductFormOpen(false)
+      setProductForm(createEmptyProductForm(createdProduct.ipsId))
+    } catch (error) {
+      setProductCreateError(getProductCreateErrorFeedback(error))
+    } finally {
+      productCreatePendingRef.current = false
+      setProductCreateLoading(false)
+    }
   }
 
   async function handleAddFile() {
@@ -1184,6 +1227,8 @@ export function useMaintenanceController({
     handleAddFile,
     handleCreatePackageDraft,
     handleCreateProduct,
+    handleOpenProductForm,
+    handleCloseProductForm,
     handleDeletePackage,
     handleEditFile,
     handleDownloadFile,
@@ -1222,6 +1267,8 @@ export function useMaintenanceController({
     maintenanceNotice,
     packageSearch,
     productForm,
+    productCreateLoading,
+    productCreateError,
     productFormOpen,
     productSearch,
     selectedIps,

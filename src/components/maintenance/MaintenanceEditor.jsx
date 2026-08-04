@@ -44,6 +44,7 @@ export default function MaintenanceEditor(props) {
     fileAssetDeletingId,
     pendingFileAssetToBind,
     filteredProducts,
+    products,
     getProductBadges,
     ipsItems,
     isPackageSaved,
@@ -59,6 +60,8 @@ export default function MaintenanceEditor(props) {
     previewPendingKey,
     maintenanceNotice,
     productForm,
+    productCreateLoading,
+    productCreateError,
     productFormOpen,
     productSearch,
     selectedIps,
@@ -237,9 +240,12 @@ export default function MaintenanceEditor(props) {
               selectedIps={selectedIps}
               selectedProduct={selectedProduct}
               filteredProducts={filteredProducts}
+              products={products}
               productSearch={productSearch}
               productFormOpen={productFormOpen}
-              productForm={productForm}
+        productForm={productForm}
+        productCreateLoading={productCreateLoading}
+        productCreateError={productCreateError}
               editingPackage={editingPackage}
               getProductBadges={getProductBadges}
               onProductSearchChange={onProductSearchChange}

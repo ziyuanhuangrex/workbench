@@ -8,12 +8,15 @@ import { CreateProductDto } from './dto/create-product.dto'
 import { ListProductsQueryDto } from './dto/list-products-query.dto'
 import { UpdateProductDto } from './dto/update-product.dto'
 import { ProductRepository } from './product.repository'
+import { OperationAuditContext } from '../operation-audit/operation-audit.constants'
+import { OperationAuditService } from '../operation-audit/operation-audit.service'
 
 @Injectable()
 export class ProductService {
   constructor(
     private readonly productRepository: ProductRepository,
     private readonly logger: BackendLoggerService,
+    private readonly operationAuditService?: OperationAuditService,
   ) {}
 
   async list(query: ListProductsQueryDto): Promise<PaginatedResponse<Product>> {
@@ -41,19 +44,32 @@ export class ProductService {
     return product
   }
 
-  async create(dto: CreateProductDto): Promise<Product> {
+  async create(dto: CreateProductDto, auditContext?: OperationAuditContext): Promise<Product> {
     await this.ensureCodeIsAvailable(dto.code)
 
     const product = await this.productRepository.create({
       code: dto.code,
       name: dto.name,
+      ipsId: dto.ipsId,
       category: this.normalizeCategory(dto.category),
       description: dto.description ?? null,
+      owner: dto.owner || null,
+      tags: dto.tags ?? [],
       sortOrder: dto.sortOrder,
       isEnabled: dto.isEnabled,
     })
 
     this.logger.log(`Product created: ${product.id}`, 'Product')
+    if (auditContext) {
+      await this.operationAuditService?.recordSuccess({
+        context: auditContext,
+        action: 'product:create',
+        resourceType: 'product',
+        resourceId: product.id,
+        summary: `创建产品：${product.name}`,
+        metadata: { code: product.code, ipsId: product.ipsId, category: product.category },
+      })
+    }
 
     return product
   }

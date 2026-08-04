@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query, Req } from '@nestjs/common'
 import { Product } from '@prisma/client'
 import { PaginatedResponse } from '../../common/response/pagination'
 import { CreateProductDto } from './dto/create-product.dto'
@@ -9,6 +9,9 @@ import { UpdateProductDto } from './dto/update-product.dto'
 import { ProductService } from './product.service'
 import { PERMISSIONS } from '../authorization/authorization.constants'
 import { RequirePermissions } from '../authorization/decorators/require-permissions.decorator'
+import { CurrentUser } from '../auth/decorators/current-user.decorator'
+import type { CurrentUser as CurrentUserValue } from '../auth/interfaces/current-user.interface'
+import type { RequestWithId } from '../../common/types/request-with-id'
 
 @Controller('products')
 export class ProductController {
@@ -28,8 +31,8 @@ export class ProductController {
 
   @Post()
   @RequirePermissions({ permissions: [PERMISSIONS.PRODUCT.CREATE] })
-  create(@Body() dto: CreateProductDto): Promise<Product> {
-    return this.productService.create(dto)
+  create(@Body() dto: CreateProductDto, @CurrentUser() user: CurrentUserValue, @Req() request: RequestWithId): Promise<Product> {
+    return this.productService.create(dto, { actorUserId: user.id, requestId: request.requestId })
   }
 
   @Put(':id')

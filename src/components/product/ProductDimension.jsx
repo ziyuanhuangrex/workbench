@@ -17,20 +17,21 @@
  */
 
 import { useMemo, useState } from 'react'
-import { countIpsProducts, filterProductsByKeyword } from './productDimensionUtils.js'
+import { countIpsProducts, filterProductsByKeyword, uniqueSelectableProducts } from './productDimensionUtils.js'
 
 export default function ProductDimension({
   ipsItems = [],
   products = [],
+  allProducts = products,
+  productDataStatus = 'ready',
   activeIps,
   activeProduct,
   onIpsSelect,
   onProductSelect,
 }) {
   const [productSearch, setProductSearch] = useState('')
-  const filteredProducts = useMemo(() => {
-    return filterProductsByKeyword(products, productSearch)
-  }, [productSearch, products])
+  const selectableProducts = useMemo(() => uniqueSelectableProducts(products), [products])
+  const filteredProducts = useMemo(() => filterProductsByKeyword(selectableProducts, productSearch), [productSearch, selectableProducts])
 
   return (
     <section className="dimensionCard productDimensionCard">
@@ -50,7 +51,7 @@ export default function ProductDimension({
             onClick={() => onIpsSelect(ips)}
           >
             <strong>{ips.name}</strong>
-            <span>{countIpsProducts(ips)} 产品</span>
+            <span>{productDataStatus === 'ready' ? `${countIpsProducts(ips, allProducts)} 产品` : '— 产品'}</span>
           </button>
         ))}
       </div>

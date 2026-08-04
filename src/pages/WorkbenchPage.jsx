@@ -46,6 +46,8 @@ export default function WorkbenchPage({
   onSearchSubmit,
   resultNavigationIntent,
   products,
+  allProducts,
+  productDataStatus,
   hasAnyFilter,
   totalProductCount,
   scenes,
@@ -158,6 +160,8 @@ export default function WorkbenchPage({
         <ProductDimension
           ipsItems={ipsItems}
           products={products}
+          allProducts={allProducts}
+          productDataStatus={productDataStatus}
           activeIps={activeIps}
           activeProduct={activeProduct}
           onIpsSelect={onIpsClick}
