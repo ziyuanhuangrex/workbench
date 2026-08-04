@@ -81,7 +81,22 @@ psql -X -q "$clone_url" -c "DELETE FROM \"_prisma_migrations\" WHERE migration_n
 expect_rejected
 
 recreate_clone
-psql -X -q "$clone_url" -c "INSERT INTO \"_prisma_migrations\" (id, checksum, migration_name, finished_at, applied_steps_count) SELECT 'stage63gr-duplicate-row', checksum, migration_name, finished_at, applied_steps_count FROM \"_prisma_migrations\" WHERE migration_name='$TARGET'" >/dev/null
+psql -X -q "$clone_url" -c "INSERT INTO \"_prisma_migrations\" (id, checksum, migration_name, started_at, rolled_back_at, applied_steps_count) SELECT 'stage63gr-rolled-back-row', checksum, migration_name, started_at, now(), 0 FROM \"_prisma_migrations\" WHERE migration_name='$TARGET'" >/dev/null
+DATABASE_URL="$clone_url" "$SCRIPT" --backend "$BACKEND" | grep -Fq 'DRY_RUN'
+DATABASE_URL="$clone_url" "$SCRIPT" --backend "$BACKEND" --apply | grep -Fq 'APPLIED'
+[[ "$(psql -X -q "$clone_url" -Atc "SELECT count(*) FROM \"_prisma_migrations\" WHERE migration_name='$TARGET' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")" == 1 ]]
+[[ "$(psql -X -q "$clone_url" -Atc "SELECT count(*) FROM \"_prisma_migrations\" WHERE migration_name='$TARGET' AND rolled_back_at IS NOT NULL")" == 1 ]]
+
+recreate_clone
+psql -X -q "$clone_url" -c "INSERT INTO \"_prisma_migrations\" (id, checksum, migration_name, finished_at, applied_steps_count) SELECT 'stage63gr-success-row', checksum, migration_name, finished_at, applied_steps_count FROM \"_prisma_migrations\" WHERE migration_name='$TARGET'" >/dev/null
+expect_rejected
+
+recreate_clone
+psql -X -q "$clone_url" -c "INSERT INTO \"_prisma_migrations\" (id, checksum, migration_name, started_at, applied_steps_count) SELECT 'stage63gr-failed-row', checksum, migration_name, now(), 0 FROM \"_prisma_migrations\" WHERE migration_name='$TARGET'" >/dev/null
+expect_rejected
+
+recreate_clone
+psql -X -q "$clone_url" -c "UPDATE \"_prisma_migrations\" SET finished_at=NULL WHERE migration_name='$TARGET'" >/dev/null
 expect_rejected
 
 recreate_clone
