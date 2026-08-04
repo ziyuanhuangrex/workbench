@@ -49,7 +49,7 @@ SHA-256：
 新增 `deploy/scripts/reconcile-stage63gr-migration-checksum.sh`，并加入 `deploy/RELEASE_REQUIRED_FILES.txt`。脚本：
 
 - 默认 dry-run，只有 `--apply` 才写入；
-- 校验目标 migration 恰好一行、已完成且未回滚、旧 checksum 精确匹配、修复文件新 checksum 精确匹配、后续 195000 已成功、成功 migration 数量为 29；
+- 校验目标 migration 恰好一行、已完成且未回滚、旧 checksum 精确匹配、修复文件新 checksum 精确匹配、后续 195000 已成功；严格接受两种基线：旧 Ubuntu 的 28 migrations（第 29 个不存在）或完整数据库的 29 migrations（第 29 个已成功）；
 - 事务中只更新目标行的 `checksum` 字段；
 - 更新后再次读取校验；
 - 新 checksum 已存在时报告 `ALREADY_RECONCILED`，不重复写入；
@@ -61,13 +61,14 @@ SHA-256：
 
 - 全新安装：真实 `prisma migrate deploy` 0→29 成功；29/29 migrations，20 张 public table，`upload_sessions` 存在，最终索引和字段对齐通过。
 - 升级路径：28→29 成功；既有产品 ID、code、category 保持不变，`ipsId=iaas`、`owner=NULL`、`tags=[]` 回填正确。
+- Ubuntu 基线模拟：旧 checksum + 28 migrations 先 dry-run/apply，再仅部署 Stage 63E migration，最终 29 migrations 且 Prisma status up to date。
 - checksum 副本：从当前本地数据库 custom dump/restore；旧 checksum dry-run 通过，`--apply` 只更新目标 checksum，重复 `--apply` 幂等通过，产品总数和有效产品数不变。
 - PostgreSQL 拒绝矩阵：未知 checksum、未完成、已回滚、目标行缺失、目标行重复和 migration 文件 SHA 不匹配均被非零拒绝；输出未包含 PostgreSQL URL。
 - 清理后临时数据库残留数量：`0`。
 
 ## 7. 自动化与完整门禁
 
-- reconciliation 脚本契约测试与 PostgreSQL 临时副本矩阵：PASS；`bash -n` PASS。当前环境未安装 shellcheck，未声称 shellcheck 已通过。
+- reconciliation 脚本契约测试、PostgreSQL 临时副本矩阵和 28→29 基线测试：PASS；`bash -n` PASS。当前环境未安装 shellcheck，未声称 shellcheck 已通过。
 - 前端完整测试：183/183；production build PASS。
 - 前端 `package.json` 没有独立 typecheck/lint 脚本；未伪造这两项结果，Stage 63G-R 也未修改前端源码。
 - 后端 unit：448/448；完整 E2E：94/94；Product E2E：5/5。

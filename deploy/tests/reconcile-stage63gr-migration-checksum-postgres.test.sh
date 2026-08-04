@@ -98,4 +98,22 @@ set -e
 grep -Fq 'SHA-256 does not match' <<<"$mismatch_output"
 ! grep -Eq 'postgres(ql)?://' <<<"$mismatch_output"
 
+dropdb --if-exists --maintenance-db="$SAFE_DATABASE_URL" "$DB_NAME" >/dev/null 2>&1 || true
+createdb --maintenance-db="$SAFE_DATABASE_URL" "$DB_NAME"
+PARTIAL_BACKEND="$TEMP_DIR/partial-backend"
+mkdir -p "$PARTIAL_BACKEND/prisma/migrations"
+cp "$BACKEND/prisma/schema.prisma" "$PARTIAL_BACKEND/prisma/schema.prisma"
+for migration_dir in "$BACKEND"/prisma/migrations/*; do
+  [[ "${migration_dir##*/}" == 20260803090000_add_product_ips_and_metadata ]] && continue
+  cp -R "$migration_dir" "$PARTIAL_BACKEND/prisma/migrations/"
+done
+DATABASE_URL="$clone_url" pnpm --dir "$BACKEND" exec prisma migrate deploy --schema "$PARTIAL_BACKEND/prisma/schema.prisma" >/dev/null
+psql -X -q "$clone_url" -c "UPDATE \"_prisma_migrations\" SET checksum='$OLD' WHERE migration_name='$TARGET'" >/dev/null
+[[ "$(psql -X -q "$clone_url" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')" == 28 ]]
+DATABASE_URL="$clone_url" "$SCRIPT" --backend "$BACKEND" >/dev/null
+DATABASE_URL="$clone_url" "$SCRIPT" --backend "$BACKEND" --apply >/dev/null
+DATABASE_URL="$clone_url" pnpm --dir "$BACKEND" exec prisma migrate deploy >/dev/null
+[[ "$(psql -X -q "$clone_url" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')" == 29 ]]
+DATABASE_URL="$clone_url" pnpm --dir "$BACKEND" exec prisma migrate status 2>&1 | grep -Fq 'Database schema is up to date!'
+
 printf 'reconcile_stage63gr_postgres_matrix=PASS\n'

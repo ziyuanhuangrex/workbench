@@ -64,7 +64,13 @@ stored_checksum=$(psql -X -q "$SAFE_DATABASE_URL" -Atc "SELECT checksum FROM \"_
 following_count=$(psql -X -q "$SAFE_DATABASE_URL" -Atc "SELECT count(*) FROM \"_prisma_migrations\" WHERE migration_name = '$FOLLOWING_MIGRATION' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")
 [[ "$following_count" == 1 ]] || fail 'following schema-alignment migration is not successfully completed'
 successful_count=$(psql -X -q "$SAFE_DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')
-[[ "$successful_count" == 29 ]] || fail "successful migration count is $successful_count, expected 29"
+unfinished_count=$(psql -X -q "$SAFE_DATABASE_URL" -Atc 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL')
+[[ "$unfinished_count" == 0 ]] || fail "migration set contains $unfinished_count incomplete or rolled-back rows"
+stage63e_count=$(psql -X -q "$SAFE_DATABASE_URL" -Atc "SELECT count(*) FROM \"_prisma_migrations\" WHERE migration_name = '20260803090000_add_product_ips_and_metadata'")
+case "$successful_count:$stage63e_count" in
+  28:0|29:1) ;;
+  *) fail "unexpected migration baseline: successful=$successful_count stage63e_rows=$stage63e_count" ;;
+esac
 
 case "$stored_checksum" in
   "$NEW_CHECKSUM")
