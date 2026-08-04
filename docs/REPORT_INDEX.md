@@ -132,5 +132,6 @@
 | 63F | [Product Form Required Validation Feedback](./reports/stages/stage-60-63/STAGE_63F_PRODUCT_FORM_REQUIRED_VALIDATION_FEEDBACK_REPORT.md) | 产品表单必填校验与错误反馈 | PASS | `reports/stages/stage-60-63/STAGE_63F_PRODUCT_FORM_REQUIRED_VALIDATION_FEEDBACK_REPORT.md` |
 | 63G-R | [Migration Replay and Checksum Compatibility](./reports/stages/stage-60-63/STAGE_63GR_MIGRATION_REPLAY_AND_CHECKSUM_COMPATIBILITY_REPORT.md) | 历史 migration 可重放修复与 checksum 兼容 | PASS | `reports/stages/stage-60-63/STAGE_63GR_MIGRATION_REPLAY_AND_CHECKSUM_COMPATIBILITY_REPORT.md` |
 | 63G-A | [Duplicate Prisma Migration Record Audit](./reports/stages/stage-60-63/STAGE_63GA_DUPLICATE_PRISMA_MIGRATION_RECORD_AUDIT_REPORT.md) | `_prisma_migrations` 同名双记录只读审计 | PASS WITH LIMITATIONS | `reports/stages/stage-60-63/STAGE_63GA_DUPLICATE_PRISMA_MIGRATION_RECORD_AUDIT_REPORT.md` |
+| 63G-B | [Retried Migration Reconciliation and final11-r2 Release](./reports/stages/stage-60-63/STAGE_63GB_RETRIED_MIGRATION_RECONCILIATION_AND_FINAL11_R2_RELEASE_REPORT.md) | Prisma 重试记录兼容与 final11-r2 发布 | BLOCKED | `reports/stages/stage-60-63/STAGE_63GB_RETRIED_MIGRATION_RECONCILIATION_AND_FINAL11_R2_RELEASE_REPORT.md` |
 
 完整旧路径到新路径见 [REPORT_PATH_MIGRATION_MAP.md](./reports/REPORT_PATH_MIGRATION_MAP.md)。

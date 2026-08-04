@@ -4,6 +4,8 @@ Enterprise Knowledge Workbench 是面向企业内部知识包、文件版本、�
 
 当前正式运行的是 `stage63a-operation-log-ui-20260731T034352Z-final10-r1`。该服务器仍是内网架构和业务闭环验收环境，不是已经完成公司身份、域名和运维接管的正式生产环境；认证仍为 development provider，不是公司正式 SSO。
 
+Stage 63G-B 已完成重试 migration 兼容修复和 Ubuntu 28→29 migration，但 final11-r2 因服务器 frontend.env 与制品构建配置 SHA 不一致而未激活；current 仍保持上述 final10，数据库为 29 个成功 migration 名称并保留 1 条回滚历史记录。详见 [Stage 63G-B 报告](../reports/stages/stage-60-63/STAGE_63GB_RETRIED_MIGRATION_RECONCILIATION_AND_FINAL11_R2_RELEASE_REPORT.md)。
+
 ## 推荐阅读顺序
 
 1. [START_HERE](./START_HERE.md)
