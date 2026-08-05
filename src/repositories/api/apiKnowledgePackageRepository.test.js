@@ -246,6 +246,31 @@ test('rejects KnowledgePackage create without code', async () => {
   )
 })
 
+test('creates a knowledge package with explicitly cleared workflow metadata', async () => {
+  const calls = []
+  const repository = createKnowledgePackageApiRepository({
+    client: {
+      post(path, body) {
+        calls.push({ path, body })
+        return Promise.resolve({ id: 'pack-optional', ...body })
+      },
+    },
+  })
+
+  await repository.create({
+    code: 'optional-workflow',
+    name: '仅一级入口知识包',
+    owner: '解决方案组',
+    sceneId: 'scene-id',
+    productId: 'product-id',
+    workflowStageId: null,
+    workflowTaskId: null,
+  })
+
+  assert.deepEqual(calls[0].body.businessStageId, null)
+  assert.deepEqual(calls[0].body.materialTypeId, null)
+})
+
 test('puts KnowledgePackage update payload with version through unified apiClient', async () => {
   const calls = []
   const repository = createKnowledgePackageApiRepository({

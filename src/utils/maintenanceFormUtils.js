@@ -92,7 +92,7 @@ export function normalizePackagePayload(formData) {
   return {
     ...formData,
     code: String(formData.code ?? '').trim(),
-    documentTypeId: formData.workflowStageId || '',
+    documentTypeId: formData.workflowStageId || null,
     documents,
     files: documents,
     tags: String(formData.tags ?? '')
@@ -224,9 +224,9 @@ export function hydrateManagedPackage(item, scenes, products, workflowStages, wo
     sceneName: scene?.name ?? '未知场景',
     productName: product?.name ?? '未知产品',
     productGroupName: product?.groupName ?? '未分组',
-    documentTypeName: workflowStage?.name ?? '全部',
-    workflowStageName: workflowStage?.name ?? '全部',
-    workflowTaskName: workflowTask?.name ?? '全部',
+    documentTypeName: workflowStage?.name ?? '未指定',
+    workflowStageName: workflowStage?.name ?? '未指定',
+    workflowTaskName: workflowTask?.name ?? '未指定',
     owner: item.owner ?? '',
     status: item.status ?? 'active',
     fileCount: (item.documents ?? item.files ?? []).length,

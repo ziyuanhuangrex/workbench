@@ -222,6 +222,50 @@ describe('KnowledgePackageService', () => {
     expect(repository.findActiveMaterialTypeById).toHaveBeenCalledWith(relationIds.materialTypeId)
   })
 
+  it('creates a knowledge package without workflow metadata', async () => {
+    const knowledgePackage = createPackage({ businessStageId: null, materialTypeId: null })
+    repository.findByCode.mockResolvedValue(null)
+    repository.create.mockResolvedValue(knowledgePackage)
+
+    const result = await service.create({
+      code: 'optional-workflow-package',
+      name: '仅一级入口知识包',
+      owner: '解决方案组',
+      status: 'DRAFT',
+      sortOrder: 10,
+      isEnabled: true,
+      businessSceneId: relationIds.businessSceneId,
+      productId: relationIds.productId,
+      businessStageId: null,
+      materialTypeId: null,
+    })
+
+    expect(result.businessStageId).toBeNull()
+    expect(result.materialTypeId).toBeNull()
+    expect(repository.findActiveBusinessStageById).not.toHaveBeenCalled()
+    expect(repository.findActiveMaterialTypeById).not.toHaveBeenCalled()
+  })
+
+  it('rejects a work output without a workflow stage', async () => {
+    repository.findByCode.mockResolvedValue(null)
+
+    await expect(service.create({
+      code: 'invalid-workflow-package',
+      name: '非法工作产出组合',
+      owner: '解决方案组',
+      status: 'DRAFT',
+      sortOrder: 10,
+      isEnabled: true,
+      businessSceneId: relationIds.businessSceneId,
+      productId: relationIds.productId,
+      businessStageId: null,
+      materialTypeId: relationIds.materialTypeId,
+    })).rejects.toMatchObject({
+      code: ERROR_CODES.VALIDATION_ERROR,
+      message: 'Work output requires a workflow stage',
+    })
+  })
+
   it('rejects duplicate knowledge package code', async () => {
     repository.findByCode.mockResolvedValue(createPackage())
 
@@ -284,12 +328,30 @@ describe('KnowledgePackageService', () => {
       status: 'ACTIVE',
       sortOrder: undefined,
       isEnabled: undefined,
-      businessScene: undefined,
-      businessStage: undefined,
-      product: undefined,
-      materialType: undefined,
+      businessSceneId: undefined,
+      businessStageId: undefined,
+      productId: undefined,
+      materialTypeId: undefined,
     })
     expect(repository.findByCode).not.toHaveBeenCalled()
+  })
+
+  it('distinguishes omitted workflow fields from explicit null updates', async () => {
+    const current = createPackage()
+    const cleared = createPackage({ businessStageId: null, materialTypeId: null, version: 2 })
+    repository.findActiveById.mockResolvedValueOnce(current).mockResolvedValueOnce(cleared)
+    repository.updateWithVersion.mockResolvedValue(1)
+
+    await service.update(current.id, {
+      version: current.version,
+      businessStageId: null,
+      materialTypeId: null,
+    })
+
+    expect(repository.updateWithVersion).toHaveBeenCalledWith(current.id, 1, expect.objectContaining({
+      businessStageId: null,
+      materialTypeId: null,
+    }))
   })
 
   it('rejects code in update dto through whitelist validation', async () => {

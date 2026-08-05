@@ -417,14 +417,6 @@ export function useMaintenanceController({
       await showMessage('请先选择产品，或新增产品后再保存知识包。')
       return
     }
-    if (!editingPackage.workflowStageId) {
-      await showMessage('请选择工作流阶段。')
-      return
-    }
-    if (!editingPackage.workflowTaskId) {
-      await showMessage('请选择工作产出。')
-      return
-    }
     if (!String(editingPackage.owner ?? '').trim()) {
       await showMessage('请填写知识包负责人。')
       return

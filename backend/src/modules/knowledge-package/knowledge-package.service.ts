@@ -69,9 +69,9 @@ export interface KnowledgePackageDetailResponse {
   updatedAt: Date
   version: number
   businessScene: SummaryResponse
-  businessStage: SummaryResponse
+  businessStage: SummaryResponse | null
   product: ProductSummaryResponse
-  materialType: SummaryResponse
+  materialType: SummaryResponse | null
   files: KnowledgePackageDetailFileResponse[]
   fileCount: number
 }
@@ -127,6 +127,7 @@ export class KnowledgePackageService {
       productId: dto.productId,
       materialTypeId: dto.materialTypeId,
     })
+    this.validateWorkflowMetadata(dto.businessStageId, dto.materialTypeId)
 
     const knowledgePackage = await this.knowledgePackageRepository.create({
       code: dto.code,
@@ -141,21 +142,13 @@ export class KnowledgePackageService {
           id: dto.businessSceneId,
         },
       },
-      businessStage: {
-        connect: {
-          id: dto.businessStageId,
-        },
-      },
+      ...(dto.businessStageId ? { businessStage: { connect: { id: dto.businessStageId } } } : {}),
       product: {
         connect: {
           id: dto.productId,
         },
       },
-      materialType: {
-        connect: {
-          id: dto.materialTypeId,
-        },
-      },
+      ...(dto.materialTypeId ? { materialType: { connect: { id: dto.materialTypeId } } } : {}),
     })
 
     this.logger.log(`Knowledge package created: ${knowledgePackage.id}`, 'KnowledgePackage')
@@ -165,7 +158,7 @@ export class KnowledgePackageService {
   }
 
   async update(id: string, dto: UpdateKnowledgePackageDto, auditContext?: OperationAuditContext): Promise<KnowledgePackage> {
-    await this.findById(id)
+    const current = await this.findById(id)
 
     await this.ensureRelationsExist({
       businessSceneId: dto.businessSceneId,
@@ -173,6 +166,11 @@ export class KnowledgePackageService {
       productId: dto.productId,
       materialTypeId: dto.materialTypeId,
     })
+    const workflowStageUpdate = this.hasOwn(dto, 'businessStageId') ? dto.businessStageId : undefined
+    const materialTypeUpdate = this.hasOwn(dto, 'materialTypeId') ? dto.materialTypeId : undefined
+    const effectiveStageId = this.hasOwn(dto, 'businessStageId') ? dto.businessStageId : current.businessStageId
+    const effectiveMaterialTypeId = this.hasOwn(dto, 'materialTypeId') ? dto.materialTypeId : current.materialTypeId
+    this.validateWorkflowMetadata(effectiveStageId, effectiveMaterialTypeId)
 
     const updatedCount = await this.knowledgePackageRepository.updateWithVersion(id, dto.version, {
       name: dto.name,
@@ -181,34 +179,10 @@ export class KnowledgePackageService {
       status: dto.status,
       sortOrder: dto.sortOrder,
       isEnabled: dto.isEnabled,
-      businessScene: dto.businessSceneId
-        ? {
-            connect: {
-              id: dto.businessSceneId,
-            },
-          }
-        : undefined,
-      businessStage: dto.businessStageId
-        ? {
-            connect: {
-              id: dto.businessStageId,
-            },
-          }
-        : undefined,
-      product: dto.productId
-        ? {
-            connect: {
-              id: dto.productId,
-            },
-          }
-        : undefined,
-      materialType: dto.materialTypeId
-        ? {
-            connect: {
-              id: dto.materialTypeId,
-            },
-          }
-        : undefined,
+      businessSceneId: dto.businessSceneId,
+      businessStageId: workflowStageUpdate,
+      productId: dto.productId,
+      materialTypeId: materialTypeUpdate,
     })
 
     if (updatedCount === 0) {
@@ -374,9 +348,9 @@ export class KnowledgePackageService {
 
   private async ensureRelationsExist(relationIds: {
     businessSceneId?: string
-    businessStageId?: string
+    businessStageId?: string | null
     productId?: string
-    materialTypeId?: string
+    materialTypeId?: string | null
   }): Promise<void> {
     if (relationIds.businessSceneId) {
       const businessScene = await this.knowledgePackageRepository.findActiveBusinessSceneById(relationIds.businessSceneId)
@@ -409,6 +383,21 @@ export class KnowledgePackageService {
         throw this.relationNotFoundException('Material type not found', 'materialTypeId', relationIds.materialTypeId)
       }
     }
+  }
+
+  private validateWorkflowMetadata(businessStageId?: string | null, materialTypeId?: string | null): void {
+    if (!businessStageId && materialTypeId) {
+      throw new BusinessException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: 'Work output requires a workflow stage',
+        logContext: { field: 'materialTypeId' },
+      })
+    }
+  }
+
+  private hasOwn<T extends object>(value: T, key: PropertyKey): boolean {
+    return Object.prototype.hasOwnProperty.call(value, key)
   }
 
   private relationNotFoundException(message: string, field: string, id: string): BusinessException {

@@ -41,7 +41,7 @@ export class UpdateKnowledgePackageDto {
 
   @IsOptional()
   @IsUUID()
-  businessStageId?: string
+  businessStageId?: string | null
 
   @IsOptional()
   @IsUUID()
@@ -49,7 +49,7 @@ export class UpdateKnowledgePackageDto {
 
   @IsOptional()
   @IsUUID()
-  materialTypeId?: string
+  materialTypeId?: string | null
 
   @Type(() => Number)
   @IsInt()

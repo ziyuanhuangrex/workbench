@@ -224,15 +224,18 @@ function mapCreatePayload(payload = {}) {
     })
   }
 
+  const businessStageId = readOptionalRelation(payload, ['businessStageId', 'workflowStageId', 'documentTypeId'])
+  const materialTypeId = readOptionalRelation(payload, ['materialTypeId'])
+
   return {
     code,
     name,
     description: payload.description ?? undefined,
     owner,
     businessSceneId: payload.businessSceneId ?? payload.sceneId,
-    businessStageId: payload.businessStageId ?? payload.workflowStageId ?? payload.documentTypeId,
+    businessStageId,
     productId: payload.productId,
-    materialTypeId: payload.materialTypeId ?? extractMaterialTypeId(payload.workflowTaskId),
+    materialTypeId: materialTypeId !== undefined ? materialTypeId : readOptionalWorkflowTask(payload),
     status: normalizeApiStatus(payload.status),
     isEnabled: payload.isEnabled === undefined ? true : Boolean(payload.isEnabled),
   }
@@ -249,19 +252,37 @@ function mapUpdatePayload(payload = {}) {
   const name = String(payload.name ?? '').trim()
   const owner = String(payload.owner ?? '').trim()
 
+  const businessStageId = readOptionalRelation(payload, ['businessStageId', 'workflowStageId', 'documentTypeId'])
+  const materialTypeId = readOptionalRelation(payload, ['materialTypeId'])
+  const workflowTaskId = readOptionalWorkflowTask(payload)
+
   return {
     ...(name ? { name } : {}),
     description: payload.description ?? undefined,
     ...(owner ? { owner } : {}),
     businessSceneId: payload.businessSceneId ?? payload.sceneId,
-    businessStageId: payload.businessStageId ?? payload.workflowStageId ?? payload.documentTypeId,
+    ...(businessStageId !== undefined ? { businessStageId } : {}),
     productId: payload.productId,
-    materialTypeId: payload.materialTypeId ?? extractMaterialTypeId(payload.workflowTaskId),
+    ...(materialTypeId !== undefined || workflowTaskId !== undefined
+      ? { materialTypeId: materialTypeId ?? workflowTaskId }
+      : {}),
     status: payload.status === undefined ? undefined : normalizeApiStatus(payload.status),
     isEnabled: payload.isEnabled === undefined ? undefined : Boolean(payload.isEnabled),
     sortOrder: payload.sortOrder === undefined ? undefined : Number(payload.sortOrder),
     version,
   }
+}
+
+function readOptionalRelation(payload, keys) {
+  const key = keys.find((candidate) => Object.prototype.hasOwnProperty.call(payload, candidate))
+  if (!key) return undefined
+  const value = payload[key]
+  return value === null || String(value ?? '').trim() === '' ? null : String(value).trim()
+}
+
+function readOptionalWorkflowTask(payload) {
+  if (!Object.prototype.hasOwnProperty.call(payload, 'workflowTaskId')) return undefined
+  return extractMaterialTypeId(payload.workflowTaskId) || null
 }
 
 function mapCreatePackageFilePayload(knowledgePackageId, file = {}, index = 0) {

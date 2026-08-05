@@ -43,12 +43,14 @@ export class CreateKnowledgePackageDto {
   @IsUUID()
   businessSceneId!: string
 
+  @IsOptional()
   @IsUUID()
-  businessStageId!: string
+  businessStageId?: string | null
 
   @IsUUID()
   productId!: string
 
+  @IsOptional()
   @IsUUID()
-  materialTypeId!: string
+  materialTypeId?: string | null
 }

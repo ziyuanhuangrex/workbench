@@ -128,8 +128,8 @@ export default function MaintenanceEditor(props) {
           <span>场景：{currentScene?.name ?? '未选择'}</span>
           <span>IPS：{selectedIps?.name ?? '未选择'}</span>
           <span>产品：{selectedProduct?.name ?? '未选择'}</span>
-          <span>工作流阶段：{currentWorkflowStage?.name ?? '全部'}</span>
-          <span>工作产出：{currentWorkflowTask?.name ?? '全部'}</span>
+          <span>工作流阶段：{currentWorkflowStage?.name ?? '未指定'}</span>
+          <span>工作产出：{currentWorkflowTask?.name ?? '未指定'}</span>
           <span>知识包 ID：{selectedPackageId ?? '保存后生成'}</span>
           <span className={`statusTag ${editingPackage.status}`}>{editingPackage.status}</span>
         </div>
@@ -262,9 +262,8 @@ export default function MaintenanceEditor(props) {
                 <select
                   value={editingPackage.workflowStageId}
                   onChange={(event) => onFormWorkflowStageChange(event.target.value)}
-                  required
                 >
-                  <option value="">全部/未指定</option>
+                  <option value="">未指定</option>
                   {workflowStages.map((workflowStage) => (
                     <option key={workflowStage.id} value={workflowStage.id}>{workflowStage.name}</option>
                   ))}
@@ -277,9 +276,8 @@ export default function MaintenanceEditor(props) {
                   value={editingPackage.workflowTaskId}
                   onChange={(event) => onUpdateField('workflowTaskId', event.target.value)}
                   disabled={!editingPackage.workflowStageId}
-                  required
                 >
-                  <option value="">全部/未指定</option>
+                  <option value="">未指定</option>
                   {availableWorkflowTasks.map((workflowTask) => (
                     <option key={workflowTask.id} value={workflowTask.id}>{workflowTask.name}</option>
                   ))}

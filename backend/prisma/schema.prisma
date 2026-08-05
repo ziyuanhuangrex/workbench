@@ -94,17 +94,17 @@ model KnowledgePackage {
   sortOrder       Int           @default(0)
   isEnabled       Boolean       @default(true)
   businessSceneId String        @db.Uuid
-  businessStageId String        @db.Uuid
+  businessStageId String?       @db.Uuid
   productId       String        @db.Uuid
-  materialTypeId  String        @db.Uuid
+  materialTypeId  String?       @db.Uuid
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   deletedAt       DateTime?
   version         Int           @default(1)
   businessScene   BusinessScene @relation(fields: [businessSceneId], references: [id])
-  businessStage   BusinessStage @relation(fields: [businessStageId], references: [id])
+  businessStage   BusinessStage? @relation(fields: [businessStageId], references: [id])
   product         Product       @relation(fields: [productId], references: [id])
-  materialType    MaterialType  @relation(fields: [materialTypeId], references: [id])
+  materialType    MaterialType?  @relation(fields: [materialTypeId], references: [id])
   packageFiles    PackageFile[]
   favorites       Favorite[]
   recentUsages    RecentUsage[]

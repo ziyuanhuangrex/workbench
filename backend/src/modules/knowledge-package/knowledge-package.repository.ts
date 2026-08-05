@@ -195,7 +195,7 @@ export class KnowledgePackageRepository {
     return this.databaseService.knowledgePackage.create({ data })
   }
 
-  async updateWithVersion(id: string, version: number, data: Prisma.KnowledgePackageUpdateInput): Promise<number> {
+  async updateWithVersion(id: string, version: number, data: Prisma.KnowledgePackageUncheckedUpdateInput): Promise<number> {
     const result = await this.databaseService.knowledgePackage.updateMany({
       where: {
         id,

@@ -130,9 +130,9 @@ class InMemoryKnowledgePackageRepository {
       updatedAt: new Date(item.updatedAt),
       version: item.version,
       businessScene: this.createBusinessSceneSummary(item.businessSceneId),
-      businessStage: this.createBusinessStageSummary(item.businessStageId),
+      businessStage: item.businessStageId ? this.createBusinessStageSummary(item.businessStageId) : null,
       product: this.createProductSummary(item.productId),
-      materialType: this.createMaterialTypeSummary(item.materialTypeId),
+      materialType: item.materialTypeId ? this.createMaterialTypeSummary(item.materialTypeId) : null,
       packageFiles: [],
     }
   }

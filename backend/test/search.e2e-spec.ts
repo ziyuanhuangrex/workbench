@@ -174,9 +174,9 @@ class InMemorySearchRepository {
   private filterItems(where: Prisma.KnowledgePackageWhereInput): SearchKnowledgePackageRecord[] {
     return this.items
       .filter((item) => !where.businessSceneId || item.businessScene.id === where.businessSceneId)
-      .filter((item) => !where.businessStageId || item.businessStage.id === where.businessStageId)
+      .filter((item) => !where.businessStageId || item.businessStage?.id === where.businessStageId)
       .filter((item) => !where.productId || item.product.id === where.productId)
-      .filter((item) => !where.materialTypeId || item.materialType.id === where.materialTypeId)
+      .filter((item) => !where.materialTypeId || item.materialType?.id === where.materialTypeId)
       .filter((item) => !where.status || item.status === where.status)
       .filter((item) => where.isEnabled === undefined || item.isEnabled === where.isEnabled)
       .filter((item) => this.matchesHasFiles(item, where))

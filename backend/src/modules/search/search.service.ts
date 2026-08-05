@@ -77,9 +77,9 @@ export interface SearchKnowledgePackageResponse {
   updatedAt: Date
   version: number
   businessScene: SummaryResponse
-  businessStage: SummaryResponse
+  businessStage: SummaryResponse | null
   product: ProductSummaryResponse
-  materialType: SummaryResponse
+  materialType: SummaryResponse | null
   files: SearchFileResponse[]
   fileCount: number
   matchedFiles: Array<{
