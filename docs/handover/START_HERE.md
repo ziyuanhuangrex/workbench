@@ -2,9 +2,9 @@
 
 Enterprise Knowledge Workbench 是面向企业内部知识包、文件版本、检索、权限、审计和 Office 文档预览的工作台。前端、NestJS 后端、PostgreSQL、持久 uploads、LibreOffice PDF 转换、Nginx 和 systemd 已在内网验收环境形成完整业务闭环。
 
-当前正式运行的是 `stage63def-product-maintenance-20260804T080344Z-final11-r3`。该服务器仍是内网架构和业务闭环验收环境，不是已经完成公司身份、域名和运维接管的正式生产环境；认证仍为 development provider，不是公司正式 SSO。
+当前正式运行的是 `stage63h-optional-workflow-20260805T023908Z-final12-r1`。该服务器仍是内网架构和业务闭环验收环境，不是已经完成公司身份、域名和运维接管的正式生产环境；认证仍为 development provider，不是公司正式 SSO。
 
-Stage 63G-C 已完成服务器 Vite 配置溯源、final11-r3 标准发布、产品维护真实验收和 final11-r3→final10→final11-r3 受控回滚；数据库为 29 个成功 migration 名称并保留 1 条回滚历史记录。详见 [Stage 63G-C 报告](../reports/stages/stage-60-63/STAGE_63GC_FRONTEND_BUILD_CONFIG_PARITY_AND_FINAL11_R3_RELEASE_REPORT.md)。
+Stage 63I 已完成可选工作流元数据 final12-r1 标准发布、真实浏览器/API 验收及 final12-r1→final11-r3→final12-r1 受控回滚；数据库包含 30 个成功 migration。详见 [Stage 63I 报告](../reports/stages/stage-60-63/STAGE_63I_OPTIONAL_WORKFLOW_FINAL12_RELEASE_AND_FINAL_CLOSURE_REPORT.md)。
 
 ## 推荐阅读顺序
 

@@ -10,7 +10,7 @@
 6. [当前 final10 验收报告](./reports/stages/stage-60-63/STAGE_63B_OPERATION_LOG_UI_FINAL10_RELEASE_AND_ACCEPTANCE_REPORT.md)
 7. [正式公司上线待办](./handover/FORMAL_PRODUCTION_GAPS.md)
 
-当前内网验收环境运行 `stage63def-product-maintenance-20260804T080344Z-final11-r3`，认证仍为 development provider。历史报告是过程证据，不是当前操作手册。
+当前内网验收环境运行 `stage63h-optional-workflow-20260805T023908Z-final12-r1`，认证仍为 development provider。历史报告是过程证据，不是当前操作手册。
 
 ## Stage 报告索引
 
@@ -134,6 +134,7 @@
 | 63G-A | [Duplicate Prisma Migration Record Audit](./reports/stages/stage-60-63/STAGE_63GA_DUPLICATE_PRISMA_MIGRATION_RECORD_AUDIT_REPORT.md) | `_prisma_migrations` 同名双记录只读审计 | PASS WITH LIMITATIONS | `reports/stages/stage-60-63/STAGE_63GA_DUPLICATE_PRISMA_MIGRATION_RECORD_AUDIT_REPORT.md` |
 | 63G-B | [Retried Migration Reconciliation and final11-r2 Release](./reports/stages/stage-60-63/STAGE_63GB_RETRIED_MIGRATION_RECONCILIATION_AND_FINAL11_R2_RELEASE_REPORT.md) | Prisma 重试记录兼容与 final11-r2 发布 | BLOCKED | `reports/stages/stage-60-63/STAGE_63GB_RETRIED_MIGRATION_RECONCILIATION_AND_FINAL11_R2_RELEASE_REPORT.md` |
 | 63G-C | [Vite Config Parity and final11-r3 Release](./reports/stages/stage-60-63/STAGE_63GC_FRONTEND_BUILD_CONFIG_PARITY_AND_FINAL11_R3_RELEASE_REPORT.md) | Vite 配置溯源与 final11-r3 发布验收 | PASS | `reports/stages/stage-60-63/STAGE_63GC_FRONTEND_BUILD_CONFIG_PARITY_AND_FINAL11_R3_RELEASE_REPORT.md` |
-| 63H | [Optional Knowledge Package Workflow Metadata](./reports/stages/stage-60-63/STAGE_63H_OPTIONAL_KNOWLEDGE_PACKAGE_WORKFLOW_METADATA_REPORT.md) | 知识包工作流阶段与工作产出可选化 | PASS WITH LIMITATIONS | `reports/stages/stage-60-63/STAGE_63H_OPTIONAL_KNOWLEDGE_PACKAGE_WORKFLOW_METADATA_REPORT.md` |
+| 63H | [Optional Knowledge Package Workflow Metadata](./reports/stages/stage-60-63/STAGE_63H_OPTIONAL_KNOWLEDGE_PACKAGE_WORKFLOW_METADATA_REPORT.md) | 知识包工作流阶段与工作产出可选化 | PASS | `reports/stages/stage-60-63/STAGE_63H_OPTIONAL_KNOWLEDGE_PACKAGE_WORKFLOW_METADATA_REPORT.md` |
+| 63I | [Optional Workflow final12 Release and Final Closure](./reports/stages/stage-60-63/STAGE_63I_OPTIONAL_WORKFLOW_FINAL12_RELEASE_AND_FINAL_CLOSURE_REPORT.md) | 可选工作流 final12 发布与最终交付关闭 | PASS | `reports/stages/stage-60-63/STAGE_63I_OPTIONAL_WORKFLOW_FINAL12_RELEASE_AND_FINAL_CLOSURE_REPORT.md` |
 
 完整旧路径到新路径见 [REPORT_PATH_MIGRATION_MAP.md](./reports/REPORT_PATH_MIGRATION_MAP.md)。
