@@ -1,23 +1,9 @@
-/**
- * ------------------------------------------------------------------
- * File Name   : filterKnowledgePackages.js
- * Module      : 工具层
- * Description : 按已选维度和关键词过滤知识包记录。
- * Responsibilities :
- *   - 对知识包执行渐进式 AND 筛选。
- *   - 在知识包、包内文件和关联字典中匹配搜索文本。
- *   - 默认隐藏不包含 active 文件的知识包。
- *
- * Dependencies :
- *   - 无
- *
- * Future :
- *   - 后续可替换为服务端搜索、排序和权限感知过滤。
- *
- * Author      : Ziyuan Huang
- * Project     : Manufacturing Knowledge Workbench
- * ------------------------------------------------------------------
- */
+// Repository: https://github.com/ziyuanhuangrex/workbench
+// Source: src/utils/filterKnowledgePackages.js
+// Author: Ziyuan Huang | Manufacturing Knowledge Workbench
+// Filter local knowledge packages by metadata and a case-insensitive keyword.
+// Selected filters are combined with AND; searchable fields are matched with OR.
+// Status defaults to active. Packages without a status use their file statuses.
 
 function normalize(value) {
   return String(value ?? '').trim().toLowerCase()
@@ -40,17 +26,29 @@ export function filterKnowledgePackages(packages, filters = {}, dictionaries = {
     status = 'active',
   } = filters
   const keyword = normalize(query)
-  const productsById = new Map((dictionaries.products ?? []).map((product) => [product.id, product]))
-  const scenesById = new Map((dictionaries.scenes ?? []).map((scene) => [scene.id, scene]))
+
+  // Build lookup maps once, then resolve related metadata for each package.
+  const productsById = new Map(
+    (dictionaries.products ?? []).map((product) => [product.id, product]),
+  )
+  const scenesById = new Map(
+    (dictionaries.scenes ?? []).map((scene) => [scene.id, scene]),
+  )
   const ipsById = new Map((dictionaries.ipsList ?? []).map((ips) => [ips.id, ips]))
   const documentTypesById = new Map(
-    (dictionaries.documentTypes ?? []).map((documentType) => [documentType.id, documentType]),
+    (dictionaries.documentTypes ?? []).map((documentType) => [
+      documentType.id, documentType,
+    ]),
   )
   const workflowStagesById = new Map(
-    (dictionaries.workflowStages ?? []).map((workflowStage) => [workflowStage.id, workflowStage]),
+    (dictionaries.workflowStages ?? []).map((workflowStage) => [
+      workflowStage.id, workflowStage,
+    ]),
   )
   const workflowTasksById = new Map(
-    (dictionaries.workflowTasks ?? []).map((workflowTask) => [workflowTask.id, workflowTask]),
+    (dictionaries.workflowTasks ?? []).map((workflowTask) => [
+      workflowTask.id, workflowTask,
+    ]),
   )
 
   return packages.filter((item) => {
@@ -66,7 +64,8 @@ export function filterKnowledgePackages(packages, filters = {}, dictionaries = {
     const packageDocuments = item.documents ?? item.files ?? []
 
     if (status && item.status && item.status !== status) return false
-    if (status && !item.status && !packageDocuments.some((document) => document.status === status)) return false
+    if (status && !item.status &&
+        !packageDocuments.some((document) => document.status === status)) return false
     if (sceneId && item.sceneId !== sceneId) return false
     if (ipsId && product?.ipsId !== ipsId) return false
     if (productId && item.productId !== productId) return false
@@ -74,6 +73,7 @@ export function filterKnowledgePackages(packages, filters = {}, dictionaries = {
     if (workflowStageId && itemWorkflowStageId !== workflowStageId) return false
     if (workflowTaskId && itemWorkflowTaskId !== workflowTaskId) return false
 
+    // Match package fields, related metadata, or any attached document field.
     return includesKeyword(
       [
         item.name,
