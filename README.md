@@ -1,5 +1,11 @@
 # Enterprise Knowledge Workbench
 
+## English code sample
+
+This project organizes enterprise knowledge packages and their related files, products, and business workflows. It includes a React/Vite frontend and a NestJS/Prisma backend with PostgreSQL.
+
+For a concise reading sample, see [Knowledge Package Filtering](docs/code-sample/README.md). The selected JavaScript module has English comments and can be rendered as a two-page PDF. It demonstrates local metadata filtering and keyword matching; the backend API search is implemented separately.
+
 企业内部知识工作台。当前代码包含 React/Vite 前端、NestJS/Prisma 后端、PostgreSQL 数据模型、受控文件上传与版本管理、搜索、权限、审计，以及通过 LibreOffice headless 转换的 DOCX/XLSX/PPTX 在线 PDF 预览。
 
 当前 Ubuntu 虚拟机是“内网部署架构和业务闭环验收环境”，不是已经完成企业认证的正式生产环境。它仍使用 development authentication provider；在企业 SSO、正式域名/TLS、公司凭据、监控和备份责任完成接管前，不得向不受信任网络或真实生产用户开放。
